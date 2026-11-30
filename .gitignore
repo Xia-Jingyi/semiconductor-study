@@ -1,0 +1,12 @@
+# 私有原书与拆章文本，严禁上传公开仓库
+raw/
+*.pdf
+
+# 依赖与构建产物
+node_modules/
+web/node_modules/
+web/dist/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

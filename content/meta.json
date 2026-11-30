@@ -1,0 +1,43 @@
+{
+  "title": "集成电路制造：科学与技术",
+  "subtitle": "从沙子到十亿晶体管——手机端交互式通俗学习指南",
+  "sourceBook": {
+    "titleEn": "Integrated Circuit Fabrication: Science and Technology",
+    "authors": "James D. Plummer & Peter B. Griffin (Stanford University)",
+    "publisher": "Cambridge University Press / 机械工业出版社",
+    "note": "本站内容为原创中文通俗提炼与工程图解，仅用于个人学习，不包含原书正文与版权插图。"
+  },
+  "stages": [
+    {
+      "id": "stage-1",
+      "name": "一、建立全局地图",
+      "description": "先搞懂摩尔定律为什么能走 60 年，以及现代 CMOS 晶体管的完整造芯流水线。",
+      "chapters": ["ch01", "ch02"]
+    },
+    {
+      "id": "stage-2",
+      "name": "二、打地基与洁净环境",
+      "description": "从石英砂拉出完美单晶硅片，看懂高洁净度制造环境、晶圆清洗与芯片良率经济学。",
+      "chapters": ["ch03", "ch04"]
+    },
+    {
+      "id": "stage-3",
+      "name": "三、核心制造工艺",
+      "description": "逐一拆解光刻、热氧化、掺杂、离子注入、刻蚀、CMP、薄膜沉积与后端互连七大工艺支柱。",
+      "chapters": ["ch05", "ch06", "ch07", "ch08", "ch09", "ch10", "ch11"]
+    }
+  ],
+  "chapters": [
+    { "id": "ch01", "number": 1, "title": "历史回顾、摩尔定律与芯片的未来", "stage": "一、建立全局地图", "bookPages": "p.1–33" },
+    { "id": "ch02", "number": 2, "title": "现代 CMOS 技术", "stage": "一、建立全局地图", "bookPages": "p.34–64" },
+    { "id": "ch03", "number": 3, "title": "半导体材料：晶体生长、晶圆制备与材料特性", "stage": "二、打地基与洁净环境", "bookPages": "p.65–103" },
+    { "id": "ch04", "number": 4, "title": "半导体制造：洁净室、晶圆清洗、吸杂与芯片良率", "stage": "二、打地基与洁净环境", "bookPages": "p.104–149" },
+    { "id": "ch05", "number": 5, "title": "光刻技术", "stage": "三、核心制造工艺", "bookPages": "p.150–241" },
+    { "id": "ch06", "number": 6, "title": "半导体/绝缘体界面与热氧化", "stage": "三、核心制造工艺", "bookPages": "p.242–291" },
+    { "id": "ch07", "number": 7, "title": "半导体掺杂与扩散", "stage": "三、核心制造工艺", "bookPages": "p.292–351" },
+    { "id": "ch08", "number": 8, "title": "离子注入", "stage": "三、核心制造工艺", "bookPages": "p.352–411" },
+    { "id": "ch09", "number": 9, "title": "刻蚀技术与化学机械抛光（CMP）", "stage": "三、核心制造工艺", "bookPages": "p.412–463" },
+    { "id": "ch10", "number": 10, "title": "薄膜沉积技术", "stage": "三、核心制造工艺", "bookPages": "p.464–507" },
+    { "id": "ch11", "number": 11, "title": "后端（互连）工艺技术", "stage": "三、核心制造工艺", "bookPages": "p.508–575" }
+  ]
+}

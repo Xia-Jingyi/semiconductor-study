@@ -1,0 +1,802 @@
+[
+  {
+    "term": "Dennard 缩放定律",
+    "en": "Dennard Scaling",
+    "brief": "1974 年提出的恒定电场微缩原则：尺寸与电压同比例缩小，可同时换来密度提升、速度加快且单位面积功耗不变。",
+    "chapter": "ch01",
+    "chapterNumber": 1,
+    "chapterTitle": "历史回顾、摩尔定律与芯片的未来"
+  },
+  {
+    "term": "互补金属氧化物半导体",
+    "en": "CMOS (Complementary MOS)",
+    "brief": "将 NMOS 与 PMOS 互补组合的电路架构，稳态几乎无直流通路，静态功耗极低，是现代数字芯片的绝对基石。",
+    "chapter": "ch01",
+    "chapterNumber": 1,
+    "chapterTitle": "历史回顾、摩尔定律与芯片的未来"
+  },
+  {
+    "term": "亚阈值摆幅",
+    "en": "Subthreshold Swing (SS)",
+    "brief": "MOS 晶体管在关断向导通切换时，漏极电流每变化 10 倍所需的栅压变化量，室温理论下限为 60 mV/decade。",
+    "chapter": "ch01",
+    "chapterNumber": 1,
+    "chapterTitle": "历史回顾、摩尔定律与芯片的未来"
+  },
+  {
+    "term": "光刻",
+    "en": "Lithography",
+    "brief": "利用感光光刻胶和光学曝光系统，将掩膜板上的电路图形微缩并精准对准转移到晶圆表面的关键工艺。",
+    "chapter": "ch01",
+    "chapterNumber": 1,
+    "chapterTitle": "历史回顾、摩尔定律与芯片的未来"
+  },
+  {
+    "term": "全环绕栅极",
+    "en": "Gate-All-Around (GAA)",
+    "brief": "FinFET 的下一代演进结构，栅极从四面 360° 完整包覆悬空硅纳米片沟道，进一步消除底部漏电。",
+    "chapter": "ch01",
+    "chapterNumber": 1,
+    "chapterTitle": "历史回顾、摩尔定律与芯片的未来"
+  },
+  {
+    "term": "平面工艺",
+    "en": "Planar Process",
+    "brief": "在平整硅晶圆表面利用 SiO2 掩膜、光刻、掺杂与表面金属互连，批量制造钝化集成电路的核心方法。",
+    "chapter": "ch01",
+    "chapterNumber": 1,
+    "chapterTitle": "历史回顾、摩尔定律与芯片的未来"
+  },
+  {
+    "term": "应变硅",
+    "en": "Strained Silicon",
+    "brief": "在硅沟道中刻意引入压应力或张应力以改变能带结构、提升载流子迁移率和开态电流的材料工艺。",
+    "chapter": "ch01",
+    "chapterNumber": 1,
+    "chapterTitle": "历史回顾、摩尔定律与芯片的未来"
+  },
+  {
+    "term": "摩尔定律",
+    "en": "Moore's Law",
+    "brief": "戈登·摩尔提出的经济学观察：单位成本最优的芯片上集成的晶体管数量约每两年翻一倍。",
+    "chapter": "ch01",
+    "chapterNumber": 1,
+    "chapterTitle": "历史回顾、摩尔定律与芯片的未来"
+  },
+  {
+    "term": "洁净室",
+    "en": "Cleanroom",
+    "brief": "严格控制微尘颗粒与碱金属离子（如 Na+、K+）等污染物的超洁净制造环境，是保障 MOS 器件稳定与高良率的前提。",
+    "chapter": "ch01",
+    "chapterNumber": 1,
+    "chapterTitle": "历史回顾、摩尔定律与芯片的未来"
+  },
+  {
+    "term": "离子注入",
+    "en": "Ion Implantation",
+    "brief": "在真空中将掺杂离子加速至千电子伏至兆电子伏量级并轰击晶圆，以精确控制掺杂深度与浓度的现代掺杂技术。",
+    "chapter": "ch01",
+    "chapterNumber": 1,
+    "chapterTitle": "历史回顾、摩尔定律与芯片的未来"
+  },
+  {
+    "term": "芯粒与异构集成",
+    "en": "Chiplets & Heterogeneous Integration",
+    "brief": "将复杂系统拆分为多个专精小芯片，按需选用不同工艺或半导体材料，通过硅中介层和 TSV 高密度封装整合的技术路线。",
+    "chapter": "ch01",
+    "chapterNumber": 1,
+    "chapterTitle": "历史回顾、摩尔定律与芯片的未来"
+  },
+  {
+    "term": "高k金属栅",
+    "en": "High-K Metal Gate (HKMG)",
+    "brief": "用高介电常数材料（如 HfO2）替代 SiO2 并配合金属栅电极，在抑制量子隧穿漏电的同时维持强栅控能力。",
+    "chapter": "ch01",
+    "chapterNumber": 1,
+    "chapterTitle": "历史回顾、摩尔定律与芯片的未来"
+  },
+  {
+    "term": "鳍式场效应晶体管",
+    "en": "FinFET",
+    "brief": "将沟道立起呈鱼鳍状、由栅极从三面包裹控制的 3D 晶体管结构，大幅改善短沟道漏电问题。",
+    "chapter": "ch01",
+    "chapterNumber": 1,
+    "chapterTitle": "历史回顾、摩尔定律与芯片的未来"
+  },
+  {
+    "term": "侧墙",
+    "en": "Sidewall Spacer",
+    "brief": "通过保形沉积与垂直干法刻蚀在栅极两侧无光刻形成的窄绝缘护墙，用于精准定位深源漏注入位置。",
+    "chapter": "ch02",
+    "chapterNumber": 2,
+    "chapterTitle": "现代 CMOS 工艺全景"
+  },
+  {
+    "term": "倒掺杂阱",
+    "en": "Retrograde Well",
+    "brief": "表层掺杂较轻、深处掺杂较重的阱区分布，可同时降低源漏寄生电容并有效抑制 CMOS 闩锁效应。",
+    "chapter": "ch02",
+    "chapterNumber": 2,
+    "chapterTitle": "现代 CMOS 工艺全景"
+  },
+  {
+    "term": "前道工艺 / 后道工艺",
+    "en": "FEOL / BEOL",
+    "brief": "FEOL 负责在硅衬底上制造晶体管器件，BEOL 负责在器件上方逐层铺设绝缘层与金属互连导线。",
+    "chapter": "ch02",
+    "chapterNumber": 2,
+    "chapterTitle": "现代 CMOS 工艺全景"
+  },
+  {
+    "term": "固相外延",
+    "en": "Solid-Phase Epitaxy (SPE)",
+    "brief": "退火时受损或非晶化的表层硅原子以底部完好单晶硅为模板，逐层重新恢复完整晶格的自愈过程。",
+    "chapter": "ch02",
+    "chapterNumber": 2,
+    "chapterTitle": "现代 CMOS 工艺全景"
+  },
+  {
+    "term": "多晶硅伪栅",
+    "en": "Polysilicon Dummy Gate",
+    "brief": "在后栅极流程中临时充当自对准掩模并承受高温退火的多晶硅占位结构，最终会被掏空替换为高k金属栅。",
+    "chapter": "ch02",
+    "chapterNumber": 2,
+    "chapterTitle": "现代 CMOS 工艺全景"
+  },
+  {
+    "term": "大马士革工艺",
+    "en": "Damascene Process",
+    "brief": "先在低k介质中刻出互连沟槽与通孔，再铺阻挡层、电镀填满铜并以 CMP 磨平的铜互连镶嵌制造方法。",
+    "chapter": "ch02",
+    "chapterNumber": 2,
+    "chapterTitle": "现代 CMOS 工艺全景"
+  },
+  {
+    "term": "沟道应变工程",
+    "en": "Strained Silicon Channel",
+    "brief": "通过源漏区嵌入式外延 SiGe（压应变）或 SiC（张应变）微调硅晶格间距，大幅提升空穴和电子迁移率。",
+    "chapter": "ch02",
+    "chapterNumber": 2,
+    "chapterTitle": "现代 CMOS 工艺全景"
+  },
+  {
+    "term": "浅沟槽隔离",
+    "en": "Shallow Trench Isolation (STI)",
+    "brief": "在晶体管之间刻蚀浅沟槽并填满二氧化硅再经 CMP 磨平，用于实现相邻器件间的横向电学隔离。",
+    "chapter": "ch02",
+    "chapterNumber": 2,
+    "chapterTitle": "现代 CMOS 工艺全景"
+  },
+  {
+    "term": "瞬态增强扩散",
+    "en": "Transient Enhanced Diffusion (TED)",
+    "brief": "离子注入损伤在中低温退火时诱发的杂质异常高速扩散现象，需通过极高温毫秒级闪光退火加以抑制。",
+    "chapter": "ch02",
+    "chapterNumber": 2,
+    "chapterTitle": "现代 CMOS 工艺全景"
+  },
+  {
+    "term": "轻掺杂漏 / 晕环注入",
+    "en": "LDD / Halo Implant",
+    "brief": "LDD 在栅极边缘形成缓变浅结以削弱漏端高电场与热电子效应；斜角 Halo 在深层局部增浓以防止源漏穿通。",
+    "chapter": "ch02",
+    "chapterNumber": 2,
+    "chapterTitle": "现代 CMOS 工艺全景"
+  },
+  {
+    "term": "金属硅化物",
+    "en": "Silicide",
+    "brief": "金属（Ti/Ni/Co）与裸露硅低温反应自对准生成的低电阻合金层，用于大幅降低源漏接触与串联电阻。",
+    "chapter": "ch02",
+    "chapterNumber": 2,
+    "chapterTitle": "现代 CMOS 工艺全景"
+  },
+  {
+    "term": "高k金属栅（替代栅）",
+    "en": "High-K Metal Gate (HKMG / RMG)",
+    "brief": "用高介电常数介质（如 ALD HfO2）加双功函数金属在后道前替换多晶硅伪栅，突破超薄 SiO2 量子隧穿极限。",
+    "chapter": "ch02",
+    "chapterNumber": 2,
+    "chapterTitle": "现代 CMOS 工艺全景"
+  },
+  {
+    "term": "位错",
+    "en": "Dislocation",
+    "brief": "晶体中的一维线缺陷，常由大温度梯度热应力或薄膜应力诱发，可通过 Dash 缩颈在拉晶初期消除。",
+    "chapter": "ch03",
+    "chapterNumber": 3,
+    "chapterTitle": "半导体材料：晶体生长、晶圆制备与材料特性"
+  },
+  {
+    "term": "内吸杂",
+    "en": "Intrinsic Gettering",
+    "brief": "利用 CZ 硅片体区过饱和氧析出的 SiO₂ 沉淀及伴生缺陷，将有害重金属杂质吸附锁死在远离表层器件区的技术。",
+    "chapter": "ch03",
+    "chapterNumber": 3,
+    "chapterTitle": "半导体材料：晶体生长、晶圆制备与材料特性"
+  },
+  {
+    "term": "化学机械抛光",
+    "en": "Chemical-Mechanical Polishing (CMP)",
+    "brief": "结合碱液化学氧化软化与纳米 SiO₂ 磨粒机械去除的精密平坦化工艺，用于赋予晶圆无损伤的原子级镜面。",
+    "chapter": "ch03",
+    "chapterNumber": 3,
+    "chapterTitle": "半导体材料：晶体生长、晶圆制备与材料特性"
+  },
+  {
+    "term": "区熔法",
+    "en": "Float-Zone (FZ) Method",
+    "brief": "不用坩埚、靠射频线圈局部熔化多晶棒并借助表面张力与电磁浮力生长单晶的方法，杂质与氧极低、电阻率极高。",
+    "chapter": "ch03",
+    "chapterNumber": 3,
+    "chapterTitle": "半导体材料：晶体生长、晶圆制备与材料特性"
+  },
+  {
+    "term": "密勒指数",
+    "en": "Miller Indices",
+    "brief": "用三个整数（六方晶系为四个）定量描述晶体方向 [hkl] 和晶面 (hkl) 的标准符号体系。",
+    "chapter": "ch03",
+    "chapterNumber": 3,
+    "chapterTitle": "半导体材料：晶体生长、晶圆制备与材料特性"
+  },
+  {
+    "term": "平衡分凝系数",
+    "en": "Equilibrium Segregation Coefficient (k₀)",
+    "brief": "固液界面处杂质在固相与液相中的平衡浓度比（C_S/C_L），决定了单晶生长时的轴向掺杂分布和区域提纯效率。",
+    "chapter": "ch03",
+    "chapterNumber": 3,
+    "chapterTitle": "半导体材料：晶体生长、晶圆制备与材料特性"
+  },
+  {
+    "term": "本征点缺陷",
+    "en": "Native Point Defects (V and I)",
+    "brief": "绝对零度以上热力学必然存在的空位（V）与自间隙原子（I），受温度和费米能级控制，主导掺杂扩散等工艺。",
+    "chapter": "ch03",
+    "chapterNumber": 3,
+    "chapterTitle": "半导体材料：晶体生长、晶圆制备与材料特性"
+  },
+  {
+    "term": "氧化诱生层错",
+    "en": "Oxidation-Induced Stacking Fault (OISF)",
+    "brief": "沿 {111} 面形成的外赋型二维面缺陷，吸收间隙原子 I 会长大，常用于探测工艺是否向硅中注入点缺陷。",
+    "chapter": "ch03",
+    "chapterNumber": 3,
+    "chapterTitle": "半导体材料：晶体生长、晶圆制备与材料特性"
+  },
+  {
+    "term": "液封直拉法",
+    "en": "Liquid-Encapsulated Czochralski (LEC)",
+    "brief": "在 GaAs、InP 等熔体表面覆盖熔融 B₂O₃ 液层并施加气压以抑制 As/P 挥发的改良直拉单晶生长工艺。",
+    "chapter": "ch03",
+    "chapterNumber": 3,
+    "chapterTitle": "半导体材料：晶体生长、晶圆制备与材料特性"
+  },
+  {
+    "term": "电子级多晶硅",
+    "en": "Electronic Grade Silicon (EGS)",
+    "brief": "由石英砂经冶金级硅、三氯氢硅精馏和 CVD 还原制得的超高纯多晶硅，杂质浓度低至 ppb 量级。",
+    "chapter": "ch03",
+    "chapterNumber": 3,
+    "chapterTitle": "半导体材料：晶体生长、晶圆制备与材料特性"
+  },
+  {
+    "term": "直拉法",
+    "en": "Czochralski (CZ) Method",
+    "brief": "将单晶籽晶浸入石英坩埚中的熔融硅并旋转上拉生长单晶锭的方法，是 300mm 主流大尺寸硅片的生产基石。",
+    "chapter": "ch03",
+    "chapterNumber": 3,
+    "chapterTitle": "半导体材料：晶体生长、晶圆制备与材料特性"
+  },
+  {
+    "term": "绝缘体上硅",
+    "en": "Silicon-on-Insulator (SOI)",
+    "brief": "在单晶硅衬底与顶层超薄器件硅之间夹入埋氧绝缘层的特种晶圆，可显著降低寄生电容并简化器件隔离。",
+    "chapter": "ch03",
+    "chapterNumber": 3,
+    "chapterTitle": "半导体材料：晶体生长、晶圆制备与材料特性"
+  },
+  {
+    "term": "RCA 标准清洗",
+    "en": "RCA Clean",
+    "brief": "1970 年由 RCA 确立的硅前道湿法清洗黄金标准，核心包括去有机与颗粒的碱性 SC-1 液、去金属与碱离子的酸性 SC-2 液及稀 HF 漂洗。",
+    "chapter": "ch04",
+    "chapterNumber": 4,
+    "chapterTitle": "半导体制造：洁净室、晶圆清洗、吸杂与芯片良率"
+  },
+  {
+    "term": "兆声波清洗",
+    "en": "Megasonic Cleaning",
+    "brief": "利用约 1 MHz 高频声波在清洗液中产生高动能微流，高效抖落晶圆表面因静电力牢牢粘附的纳米级颗粒且不易损伤微结构。",
+    "chapter": "ch04",
+    "chapterNumber": 4,
+    "chapterTitle": "半导体制造：洁净室、晶圆清洗、吸杂与芯片良率"
+  },
+  {
+    "term": "制程能力指数",
+    "en": "Process Capability Index (Cp / Cpk)",
+    "brief": "衡量工艺参数波动窄度（Cp）与是否精准居中（Cpk）的统计指标，工业界通常要求 Cp > 1.33，六西格玛工艺要求 Cp ≥ 2。",
+    "chapter": "ch04",
+    "chapterNumber": 4,
+    "chapterTitle": "半导体制造：洁净室、晶圆清洗、吸杂与芯片良率"
+  },
+  {
+    "term": "吸杂",
+    "en": "Gettering",
+    "brief": "半导体污染控制的第三道防线，通过“释放—扩散—捕集”将逃逸进硅片的重金属杂质引流并锁死在远离有源器件的无害区域。",
+    "chapter": "ch04",
+    "chapterNumber": 4,
+    "chapterTitle": "半导体制造：洁净室、晶圆清洗、吸杂与芯片良率"
+  },
+  {
+    "term": "洁净区",
+    "en": "Denuded Zone (DZ)",
+    "brief": "直拉硅片经高温外扩散赶走表层氧后，在表面形成的数十微米无氧沉淀完美单晶区，专门用于制造高性能晶体管。",
+    "chapter": "ch04",
+    "chapterNumber": 4,
+    "chapterTitle": "半导体制造：洁净室、晶圆清洗、吸杂与芯片良率"
+  },
+  {
+    "term": "致命面积",
+    "en": "Critical Area",
+    "brief": "一颗裸片上颗粒落入后极高概率导致短路或断路失效的有效敏感区域面积，通常小于裸片总面积。",
+    "chapter": "ch04",
+    "chapterNumber": 4,
+    "chapterTitle": "半导体制造：洁净室、晶圆清洗、吸杂与芯片良率"
+  },
+  {
+    "term": "芯片良率",
+    "en": "Chip Yield",
+    "brief": "一片晶圆上最终功能完好且性能达标的裸片占总裸片数的比例，分为功能良率与参数良率，直接决定晶圆厂盈利能力。",
+    "chapter": "ch04",
+    "chapterNumber": 4,
+    "chapterTitle": "半导体制造：洁净室、晶圆清洗、吸杂与芯片良率"
+  },
+  {
+    "term": "超纯去离子水",
+    "en": "Deionized (DI) Water",
+    "brief": "经反渗透、离子交换与超滤深度提纯的工艺用水，晶圆厂要求其电阻率 ≥ 18 MΩ·cm（逼近纯水室温理论极限 18.5 MΩ·cm）。",
+    "chapter": "ch04",
+    "chapterNumber": 4,
+    "chapterTitle": "半导体制造：洁净室、晶圆清洗、吸杂与芯片良率"
+  },
+  {
+    "term": "高效空气过滤器",
+    "en": "HEPA Filter",
+    "brief": "由超细玻璃纤维构成的洁净室核心滤网，依靠机械拦截与静电力吸附，对空气微粒的去除效率高达 99.97%。",
+    "chapter": "ch04",
+    "chapterNumber": 4,
+    "chapterTitle": "半导体制造：洁净室、晶圆清洗、吸杂与芯片良率"
+  },
+  {
+    "term": "光刻胶",
+    "en": "Photoresist",
+    "brief": "涂覆在晶圆表面的光敏有机高分子薄膜，受光照后溶解度发生化学变化，显影后作为刻蚀或离子注入的掩蔽层。",
+    "chapter": "ch05",
+    "chapterNumber": 5,
+    "chapterTitle": "光刻技术"
+  },
+  {
+    "term": "光学邻近效应修正",
+    "en": "Optical Proximity Correction (OPC)",
+    "brief": "在掩模图形上预先添加衬线、缺口或辅助图形以抵消光学衍射畸变，使晶圆最终成像贴近设计目标的技术。",
+    "chapter": "ch05",
+    "chapterNumber": 5,
+    "chapterTitle": "光刻技术"
+  },
+  {
+    "term": "化学放大胶",
+    "en": "Chemically Amplified Resist (CAR)",
+    "brief": "DUV 与 EUV 专用的高灵敏度光刻胶，光子击中 PAG 产生强酸，在 PEB 烘烤中反复催化脱保护反应，实现量子效率远大于 1。",
+    "chapter": "ch05",
+    "chapterNumber": 5,
+    "chapterTitle": "光刻技术"
+  },
+  {
+    "term": "套刻精度",
+    "en": "Overlay",
+    "brief": "当前光刻层图形与晶圆上已有下层图形之间的平面叠对精准度，先进节点要求控制在 1–2 nm 以内。",
+    "chapter": "ch05",
+    "chapterNumber": 5,
+    "chapterTitle": "光刻技术"
+  },
+  {
+    "term": "数值孔径",
+    "en": "Numerical Aperture (NA)",
+    "brief": "NA = n·sinα，表征投影物镜收集大角度衍射光的能力，NA 越大分辨率越高，但焦深按平方急剧减小。",
+    "chapter": "ch05",
+    "chapterNumber": 5,
+    "chapterTitle": "光刻技术"
+  },
+  {
+    "term": "极紫外光刻",
+    "en": "Extreme Ultraviolet Lithography (EUV)",
+    "brief": "采用 13.5 nm 极紫外波长、高真空环境、激光轰击锡滴等离子体光源与 Mo/Si 多层反射镜的最前沿光刻技术。",
+    "chapter": "ch05",
+    "chapterNumber": 5,
+    "chapterTitle": "光刻技术"
+  },
+  {
+    "term": "浸没式光刻",
+    "en": "Immersion Lithography (ArFi / 193i)",
+    "brief": "在 193 nm 物镜与晶圆之间充满折射率 1.44 的超纯水，突破空气全反射限制使 NA 提升至 1.35 并增大焦深的技术。",
+    "chapter": "ch05",
+    "chapterNumber": 5,
+    "chapterTitle": "光刻技术"
+  },
+  {
+    "term": "焦深",
+    "en": "Depth of Focus (DOF)",
+    "brief": "DOF = ±k2·λ/NA²，晶圆偏离理想焦面但图形仍保持清晰可分辨的允许垂直距离范围。",
+    "chapter": "ch05",
+    "chapterNumber": 5,
+    "chapterTitle": "光刻技术"
+  },
+  {
+    "term": "瑞利判据",
+    "en": "Rayleigh Criterion",
+    "brief": "描述光学投影光刻分辨率极限的核心公式 R = k1·λ/NA，指明了缩短波长、增大 NA 与压低 k1 三条微缩路径。",
+    "chapter": "ch05",
+    "chapterNumber": 5,
+    "chapterTitle": "光刻技术"
+  },
+  {
+    "term": "相移掩模",
+    "en": "Phase Shift Mask (PSM)",
+    "brief": "通过刻蚀或半透明膜在相邻透光区引入 180° 相位差，利用相消干涉在密集图形缝隙处形成锐利暗纹的掩模技术。",
+    "chapter": "ch05",
+    "chapterNumber": 5,
+    "chapterTitle": "光刻技术"
+  },
+  {
+    "term": "空间像",
+    "en": "Aerial Image",
+    "brief": "掩模图形经曝光系统衍射与投影后，落在光刻胶顶面的二维光强分布，是曝光机与光刻胶两大子系统的分界线。",
+    "chapter": "ch05",
+    "chapterNumber": 5,
+    "chapterTitle": "光刻技术"
+  },
+  {
+    "term": "自对准双重图形化",
+    "en": "Self-Aligned Double Patterning (SADP)",
+    "brief": "利用牺牲芯轴两侧保形沉积的侧墙作为最终掩模，去除芯轴后实现图形节距减半且无套刻错位的多重图形化工艺。",
+    "chapter": "ch05",
+    "chapterNumber": 5,
+    "chapterTitle": "光刻技术"
+  },
+  {
+    "term": "随机效应",
+    "en": "Stochastic Effects",
+    "brief": "EUV 等超微缩光刻中因光子数极少（散粒噪声）、二次电子散射与分子随机分布引发的随机桥连、断线与边缘粗糙度现象。",
+    "chapter": "ch05",
+    "chapterNumber": 5,
+    "chapterTitle": "光刻技术"
+  },
+  {
+    "term": "Deal-Grove 模型",
+    "en": "Deal-Grove Model",
+    "brief": "描述热氧化生长动力学的经典线性-抛物线模型，揭示了薄氧化层受界面反应限速（线性区）、厚氧化层受扩散限速（抛物线区）的规律。",
+    "chapter": "ch06",
+    "chapterNumber": 6,
+    "chapterTitle": "半导体/绝缘体界面与热氧化"
+  },
+  {
+    "term": "固定氧化层电荷",
+    "en": "Fixed Oxide Charge (Qf)",
+    "brief": "位于 Si/SiO2 界面 2 nm 内、与未完全氧化硅相关的恒定正电荷，会造成阈值电压平移，可通过高温惰性（Ar/N2）退火大幅降低。",
+    "chapter": "ch06",
+    "chapterNumber": 6,
+    "chapterTitle": "半导体/绝缘体界面与热氧化"
+  },
+  {
+    "term": "局部氧化与鸟嘴效应",
+    "en": "LOCOS & Bird's Beak",
+    "brief": "早期用氮化硅掩蔽生长局部厚场氧的隔离技术；因氧化剂从垫氧化层侧向侵入并翘起氮化硅边缘，形成形似鸟嘴的横向侵占结构。",
+    "chapter": "ch06",
+    "chapterNumber": 6,
+    "chapterTitle": "半导体/绝缘体界面与热氧化"
+  },
+  {
+    "term": "氧化增强扩散",
+    "en": "Oxidation-Enhanced Diffusion (OED)",
+    "brief": "热氧化界面为缓解体积膨胀向硅衬底注入多余自间隙硅原子（I），从而显著加速硼、磷等杂质扩散的非局域效应。",
+    "chapter": "ch06",
+    "chapterNumber": 6,
+    "chapterTitle": "半导体/绝缘体界面与热氧化"
+  },
+  {
+    "term": "热氧化",
+    "en": "Thermal Oxidation",
+    "brief": "将硅晶圆置于高温炉（800–1200°C）中通入 O2 或 H2O，通过氧化剂内扩散在硅表面生长出高质量 SiO2 绝缘层的核心工艺。",
+    "chapter": "ch06",
+    "chapterNumber": 6,
+    "chapterTitle": "半导体/绝缘体界面与热氧化"
+  },
+  {
+    "term": "热预算",
+    "en": "Thermal Budget",
+    "brief": "工艺过程中晶圆所承受的高温与时间累积总效应；热预算过高会导致已注入的掺杂杂质过度扩散，破坏器件结深。",
+    "chapter": "ch06",
+    "chapterNumber": 6,
+    "chapterTitle": "半导体/绝缘体界面与热氧化"
+  },
+  {
+    "term": "界面陷阱电荷与氢钝化",
+    "en": "Interface Trapped Charge (Qit) & Forming Gas Anneal",
+    "brief": "位于界面且能随栅压快速充放电的电学陷阱（密度记作 Dit），在工艺末端通过 400°C N2/H2 合成气体退火形成 Si-H 键实现钝化消除。",
+    "chapter": "ch06",
+    "chapterNumber": 6,
+    "chapterTitle": "半导体/绝缘体界面与热氧化"
+  },
+  {
+    "term": "等效氧化层厚度",
+    "en": "Equivalent Oxide Thickness (EOT)",
+    "brief": "将高 k 介质的电容折算为同等电容能力的 SiO2 厚度（EOT = 3.9/κ · t），用于统一衡量不同栅介质材料的电学控制力。",
+    "chapter": "ch06",
+    "chapterNumber": 6,
+    "chapterTitle": "半导体/绝缘体界面与热氧化"
+  },
+  {
+    "term": "高k金属栅（HKMG）",
+    "en": "High-K Metal Gate (HKMG)",
+    "brief": "45 nm 及以下节点采用 HfO2 等高介电常数栅介质搭配金属栅电极（常采用后栅工艺）的技术，破解了超薄 SiO2 量子隧穿漏电极限。",
+    "chapter": "ch06",
+    "chapterNumber": 6,
+    "chapterTitle": "半导体/绝缘体界面与热氧化"
+  },
+  {
+    "term": "偏析 / 分凝",
+    "en": "Segregation",
+    "brief": "掺杂剂在材料界面两侧有不同的平衡浓度或占据倾向。",
+    "chapter": "ch07",
+    "chapterNumber": 7,
+    "chapterTitle": "半导体掺杂与扩散"
+  },
+  {
+    "term": "固溶度",
+    "en": "Solid Solubility",
+    "brief": "给定温度下杂质能稳定固溶于晶体的浓度上限。",
+    "chapter": "ch07",
+    "chapterNumber": 7,
+    "chapterTitle": "半导体掺杂与扩散"
+  },
+  {
+    "term": "扩散",
+    "en": "Diffusion",
+    "brief": "原子随机迁移形成的质量输运，净通量受浓度梯度等驱动。",
+    "chapter": "ch07",
+    "chapterNumber": 7,
+    "chapterTitle": "半导体掺杂与扩散"
+  },
+  {
+    "term": "掺杂",
+    "en": "Doping",
+    "brief": "引入能改变载流子浓度的杂质，形成指定电性的区域。",
+    "chapter": "ch07",
+    "chapterNumber": 7,
+    "chapterTitle": "半导体掺杂与扩散"
+  },
+  {
+    "term": "片电阻",
+    "en": "Sheet Resistance",
+    "brief": "表征薄导电层的电阻，通常用欧姆每方块表示。",
+    "chapter": "ch07",
+    "chapterNumber": 7,
+    "chapterTitle": "半导体掺杂与扩散"
+  },
+  {
+    "term": "自间隙原子",
+    "en": "Self-Interstitial",
+    "brief": "进入晶格间隙的基体原子，可参与扩散并与空位复合。",
+    "chapter": "ch07",
+    "chapterNumber": 7,
+    "chapterTitle": "半导体掺杂与扩散"
+  },
+  {
+    "term": "菲克定律",
+    "en": "Fick’s Laws",
+    "brief": "将浓度梯度与扩散通量联系起来，再通过局部质量守恒求取浓度的时间变化。",
+    "chapter": "ch07",
+    "chapterNumber": 7,
+    "chapterTitle": "半导体掺杂与扩散"
+  },
+  {
+    "term": "固相外延再生",
+    "en": "Solid-Phase Epitaxial Regrowth",
+    "brief": "非晶部分在加热时以相邻晶体为模板恢复晶格排列。",
+    "chapter": "ch08",
+    "chapterNumber": 8,
+    "chapterTitle": "离子注入"
+  },
+  {
+    "term": "投影射程",
+    "en": "Projected Range",
+    "brief": "离子最终位置沿指定方向的平均投影深度。",
+    "chapter": "ch08",
+    "chapterNumber": 8,
+    "chapterTitle": "离子注入"
+  },
+  {
+    "term": "核阻止",
+    "en": "Nuclear Stopping",
+    "brief": "入射离子通过与靶原子核的碰撞损失能量。",
+    "chapter": "ch08",
+    "chapterNumber": 8,
+    "chapterTitle": "离子注入"
+  },
+  {
+    "term": "沟道效应",
+    "en": "Channeling",
+    "brief": "离子沿晶体开放方向受碰撞较少，形成偏深的分布尾部。",
+    "chapter": "ch08",
+    "chapterNumber": 8,
+    "chapterTitle": "离子注入"
+  },
+  {
+    "term": "退火",
+    "en": "Annealing",
+    "brief": "有控制的热处理，可修复晶格损伤、激活掺杂并改变剖面。",
+    "chapter": "ch08",
+    "chapterNumber": 8,
+    "chapterTitle": "离子注入"
+  },
+  {
+    "term": "刻蚀",
+    "en": "Etching",
+    "brief": "有选择地去除材料，可把光刻图形转移到下方膜层。",
+    "chapter": "ch09",
+    "chapterNumber": 9,
+    "chapterTitle": "刻蚀与化学机械抛光"
+  },
+  {
+    "term": "化学机械抛光（CMP）",
+    "en": "Chemical-Mechanical Polishing (CMP)",
+    "brief": "结合表面化学反应和机械抛光去除材料、恢复平坦度。",
+    "chapter": "ch09",
+    "chapterNumber": 9,
+    "chapterTitle": "刻蚀与化学机械抛光"
+  },
+  {
+    "term": "原子层刻蚀",
+    "en": "Atomic Layer Etching (ALE)",
+    "brief": "通过循环的表面改性和受控去除获得极小且稳定的每周期去除量。",
+    "chapter": "ch09",
+    "chapterNumber": 9,
+    "chapterTitle": "刻蚀与化学机械抛光"
+  },
+  {
+    "term": "深宽比相关刻蚀",
+    "en": "Aspect Ratio Dependent Etching (ARDE)",
+    "brief": "开口深宽比改变粒子输运与局部去除速率的现象。",
+    "chapter": "ch09",
+    "chapterNumber": 9,
+    "chapterTitle": "刻蚀与化学机械抛光"
+  },
+  {
+    "term": "碟形凹陷",
+    "en": "Dishing",
+    "brief": "抛光后线槽中的材料表面低于相邻介质。",
+    "chapter": "ch09",
+    "chapterNumber": 9,
+    "chapterTitle": "刻蚀与化学机械抛光"
+  },
+  {
+    "term": "选择比",
+    "en": "Selectivity",
+    "brief": "相同条件下目标材料与另一材料的刻蚀或抛光速率之比。",
+    "chapter": "ch09",
+    "chapterNumber": 9,
+    "chapterTitle": "刻蚀与化学机械抛光"
+  },
+  {
+    "term": "鞘层",
+    "en": "Sheath",
+    "brief": "等离子体靠近边界处的非准中性区域，可定向加速离子。",
+    "chapter": "ch09",
+    "chapterNumber": 9,
+    "chapterTitle": "刻蚀与化学机械抛光"
+  },
+  {
+    "term": "化学气相沉积",
+    "en": "Chemical Vapor Deposition (CVD)",
+    "brief": "利用到达表面的气相前驱体发生化学反应形成薄膜。",
+    "chapter": "ch10",
+    "chapterNumber": 10,
+    "chapterTitle": "薄膜沉积"
+  },
+  {
+    "term": "原子层沉积",
+    "en": "Atomic Layer Deposition (ALD)",
+    "brief": "交替进行可饱和的表面半反应，逐周期增加薄膜厚度。",
+    "chapter": "ch10",
+    "chapterNumber": 10,
+    "chapterTitle": "薄膜沉积"
+  },
+  {
+    "term": "台阶覆盖率",
+    "en": "Step Coverage",
+    "brief": "有台阶或开口的结构上，指定位置膜厚与顶部参考膜厚之比。",
+    "chapter": "ch10",
+    "chapterNumber": 10,
+    "chapterTitle": "薄膜沉积"
+  },
+  {
+    "term": "外延",
+    "en": "Epitaxy",
+    "brief": "以已有晶体为模板形成与其有取向关系的晶体层。",
+    "chapter": "ch10",
+    "chapterNumber": 10,
+    "chapterTitle": "薄膜沉积"
+  },
+  {
+    "term": "物理气相沉积",
+    "en": "Physical Vapor Deposition (PVD)",
+    "brief": "将源材料以蒸发、溅射等物理方式送到衬底形成薄膜。",
+    "chapter": "ch10",
+    "chapterNumber": 10,
+    "chapterTitle": "薄膜沉积"
+  },
+  {
+    "term": "薄膜沉积",
+    "en": "Deposition",
+    "brief": "在衬底上增加具有指定厚度、组分与功能的薄膜。",
+    "chapter": "ch10",
+    "chapterNumber": 10,
+    "chapterTitle": "薄膜沉积"
+  },
+  {
+    "term": "黏附系数",
+    "en": "Sticking Coefficient",
+    "brief": "入射粒子在碰到表面后被捕获的概率。",
+    "chapter": "ch10",
+    "chapterNumber": 10,
+    "chapterTitle": "薄膜沉积"
+  },
+  {
+    "term": "低介电常数介质",
+    "en": "Low-k Dielectric",
+    "brief": "相对介电常数较低、用于减小互连寄生电容的绝缘材料。",
+    "chapter": "ch11",
+    "chapterNumber": 11,
+    "chapterTitle": "后端互连工艺"
+  },
+  {
+    "term": "后道工艺（后端互连）",
+    "en": "Back-End-of-Line (BEOL)",
+    "brief": "在有源器件之上建立接触、金属线、通孔、介质与保护层。",
+    "chapter": "ch11",
+    "chapterNumber": 11,
+    "chapterTitle": "后端互连工艺"
+  },
+  {
+    "term": "比接触电阻",
+    "en": "Specific Contact Resistivity",
+    "brief": "表征接触界面传输阻力的面积归一化参数。",
+    "chapter": "ch11",
+    "chapterNumber": 11,
+    "chapterTitle": "后端互连工艺"
+  },
+  {
+    "term": "电迁移",
+    "en": "Electromigration",
+    "brief": "电流驱动金属原子迁移，可使导线局部形成空洞或隆起。",
+    "chapter": "ch11",
+    "chapterNumber": 11,
+    "chapterTitle": "后端互连工艺"
+  },
+  {
+    "term": "芯粒",
+    "en": "Chiplet",
+    "brief": "可通过先进封装与其他裸片组合，实现系统功能的模块化裸片。",
+    "chapter": "ch11",
+    "chapterNumber": 11,
+    "chapterTitle": "后端互连工艺"
+  },
+  {
+    "term": "通孔",
+    "en": "Via",
+    "brief": "连接不同互连金属层的垂直导电结构。",
+    "chapter": "ch11",
+    "chapterNumber": 11,
+    "chapterTitle": "后端互连工艺"
+  }
+]
