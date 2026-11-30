@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import rehypeKatex from 'rehype-katex'
 import 'katex/dist/katex.min.css'
-import type { Chapter, Diagram, Progress, Question } from './course'
-import { chapterHref } from './course'
+import type { Chapter, Diagram, Progress, Question, Section } from './course'
+import { chapterHref, readLocal, writeLocal } from './course'
 import { QuizCard } from './QuizCard'
+import { ChapterVisualizer } from './Visualizers'
 
 function Prose({ text }: { text: string }) {
   return <div className="prose"><Markdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}
@@ -45,12 +46,58 @@ function Flowchart({ diagram, dark }: { diagram: Diagram; dark: boolean }) {
   </figure>
 }
 
+type DeckItem =
+  | { kind: 'intro'; label: string }
+  | { kind: 'section'; label: string; section: Section; secIndex: number }
+  | { kind: 'quiz'; label: string; question: Question; qIndex: number }
+  | { kind: 'finish'; label: string }
+
+function buildDeck(chapter: Chapter): DeckItem[] {
+  const items: DeckItem[] = [{ kind: 'intro', label: '本章全景' }]
+  const totalSec = chapter.sections.length
+  const quizzes = chapter.quiz
+  let qCursor = 0
+
+  chapter.sections.forEach((section, idx) => {
+    items.push({ kind: 'section', label: `第 ${idx + 1}/${totalSec} 节`, section, secIndex: idx })
+    // Interleave 1 quiz right after corresponding section
+    const targetQ = Math.round(((idx + 1) / totalSec) * quizzes.length)
+    while (qCursor < targetQ && qCursor < quizzes.length) {
+      items.push({ kind: 'quiz', label: `随堂小测 ${qCursor + 1}`, question: quizzes[qCursor], qIndex: qCursor })
+      qCursor++
+    }
+  })
+
+  while (qCursor < quizzes.length) {
+    items.push({ kind: 'quiz', label: `随堂小测 ${qCursor + 1}`, question: quizzes[qCursor], qIndex: qCursor })
+    qCursor++
+  }
+
+  items.push({ kind: 'finish', label: '本章通关' })
+  return items
+}
+
 export default function Reading({ chapter, dark, progress, onAnswer, onComplete, onReset }: {
   chapter: Chapter; dark: boolean; progress: Progress
   onAnswer: (q: Question, option: number) => void; onComplete: () => void; onReset: () => void
 }) {
+  const [mode, setMode] = useState<'cards' | 'full'>(() => readLocal('read-mode', 'cards'))
+  const [cardIndex, setCardIndex] = useState(0)
   const [percent, setPercent] = useState(0)
+  const touchRef = useRef<{ x: number; y: number } | null>(null)
+
+  const deck = useMemo(() => buildDeck(chapter), [chapter])
+  const hasInteractiveViz = ['ch01', 'ch02', 'ch04', 'ch05'].includes(chapter.id)
+
+  useEffect(() => { writeLocal('read-mode', mode) }, [mode])
+  useEffect(() => { setCardIndex(0) }, [chapter.id])
+
   useEffect(() => {
+    if (mode === 'cards') {
+      setPercent(Math.round(((cardIndex + 1) / deck.length) * 100))
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      return
+    }
     function update() {
       const distance = document.documentElement.scrollHeight - innerHeight
       setPercent(distance > 0 ? Math.min(100, Math.max(0, Math.round(scrollY / distance * 100))) : 100)
@@ -61,40 +108,189 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
     observer.observe(document.body)
     update()
     return () => { removeEventListener('scroll', update); removeEventListener('resize', update); observer.disconnect() }
-  }, [])
+  }, [mode, cardIndex, deck.length])
+
   const attempt = progress.attempts[chapter.id]
   const completed = progress.completed.includes(chapter.id)
+  const answeredCount = chapter.quiz.filter(q => attempt?.answers[q.id] !== undefined).length
+  const current = deck[Math.min(cardIndex, deck.length - 1)]
+
+  function go(delta: number) {
+    setCardIndex(i => Math.min(deck.length - 1, Math.max(0, i + delta)))
+  }
+
+  function onTouchStart(e: React.TouchEvent) {
+    const t = e.touches[0]
+    touchRef.current = { x: t.clientX, y: t.clientY }
+  }
+  function onTouchEnd(e: React.TouchEvent) {
+    if (!touchRef.current) return
+    const t = e.changedTouches[0]
+    const dx = t.clientX - touchRef.current.x
+    const dy = Math.abs(t.clientY - touchRef.current.y)
+    touchRef.current = null
+    if (Math.abs(dx) > 65 && dy < 45) {
+      if (dx < 0) go(1)
+      else go(-1)
+    }
+  }
+
   return <article className="reading">
     <progress className="reading-progress" value={percent} max={100} aria-label="本章阅读进度" />
-    <a className="back" href="#/">← 课程目录</a>
-    <header className="chapter-intro">
-      <p className="eyebrow">第 {chapter.number} 章 · {chapter.readingMinutes} 分钟 · {chapter.bookPages}</p>
-      <h1>{chapter.title}</h1>
-      <p className="chapter-en">{chapter.titleEn}</p>
-      <p className="intro-line">{chapter.oneLiner}</p>
-      <p className="pipeline-label">工艺位置 · {chapter.pipelinePosition}</p>
-    </header>
-    <div className="takeaways"><h2>本章速览</h2><ul>{chapter.tldr.map(line => <li key={line}>{line}</li>)}</ul></div>
-    {chapter.overviewDiagram && <Flowchart diagram={chapter.overviewDiagram} dark={dark} />}
-    {chapter.sections.map(section => <section className="lesson" key={section.id} id={section.id}>
-      <h2>{section.title}</h2>
-      <h3>直觉理解</h3><Prose text={section.intuition} />
-      <h3>工程视角</h3><Prose text={section.engineering} />
-      <div className="takeaways"><h3>本节记住这几点</h3><ul>{section.keyTakeaways.map(line => <li key={line}>{line}</li>)}</ul></div>
-      {section.diagram && <Flowchart diagram={section.diagram} dark={dark} />}
-      {section.deepDive && <details className="deep"><summary>{section.deepDive.title}</summary>
-        <div className="deep-content"><p className="muted">{section.deepDive.bookRef}</p><Prose text={section.deepDive.content} /></div>
-      </details>}
-    </section>)}
-    <section className="lesson">
-      <div className="section-heading"><h2>随堂自测</h2>{attempt && <button className="quiet" onClick={onReset}>重新作答</button>}</div>
-      <p className="muted" aria-live="polite">得分 {attempt?.score ?? 0} / {chapter.quiz.length} · 已答 {chapter.quiz.filter(q => attempt?.answers[q.id] !== undefined).length} 题</p>
-      {chapter.quiz.map(q => <QuizCard key={q.id} q={q} selected={attempt?.answers[q.id]} onAnswer={i => onAnswer(q, i)} />)}
-      <button className="primary" aria-pressed={completed} onClick={onComplete}>{completed ? '✓ 已学完 · 撤销标记' : '标记本章已学完'}</button>
-    </section>
-    <nav className="chapter-nav" aria-label="相邻章节">
-      {chapter.number > 1 && <a href={chapterHref(chapter.number - 1)}>← 上一章</a>}
-      {chapter.number < 11 && <a href={chapterHref(chapter.number + 1)}>下一章 →</a>}
-    </nav>
+    <div className="reading-top-bar">
+      <a className="back" href="#/">← 课程目录</a>
+      <div className="mode-switch" role="tablist" aria-label="学习模式">
+        <button type="button" role="tab" aria-selected={mode === 'cards'} className={mode === 'cards' ? 'active' : ''} onClick={() => setMode('cards')}>🃏 卡片模式</button>
+        <button type="button" role="tab" aria-selected={mode === 'full'} className={mode === 'full' ? 'active' : ''} onClick={() => setMode('full')}>📄 全文模式</button>
+      </div>
+    </div>
+
+    {mode === 'cards' ? (
+      <div className="deck-wrap" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+        <div className="deck-meta">
+          <span>第 {chapter.number} 章 · {current.label}</span>
+          <strong>{cardIndex + 1} / {deck.length}</strong>
+        </div>
+
+        <div className="deck-dots" role="tablist" aria-label="章节卡片进度">
+          {deck.map((item, i) => (
+            <button
+              key={i}
+              type="button"
+              title={item.label}
+              aria-label={`跳至第 ${i + 1} 张：${item.label}`}
+              className={`deck-dot ${i === cardIndex ? 'active' : i < cardIndex ? 'done' : ''} ${item.kind === 'quiz' ? 'quiz-dot' : ''}`}
+              onClick={() => setCardIndex(i)}
+            />
+          ))}
+        </div>
+
+        <div className="study-card" key={`${chapter.id}-${cardIndex}`}>
+          {current.kind === 'intro' && (
+            <>
+              <p className="eyebrow">第 {chapter.number} 章 · 约 {chapter.readingMinutes} 分钟 · {chapter.bookPages}</p>
+              <h1 className="card-title">{chapter.title}</h1>
+              <p className="intro-line">{chapter.oneLiner}</p>
+              <p className="pipeline-label">📍 {chapter.pipelinePosition}</p>
+              {hasInteractiveViz ? <ChapterVisualizer chapterId={chapter.id} /> : chapter.overviewDiagram && <Flowchart diagram={chapter.overviewDiagram} dark={dark} />}
+              <div className="takeaways">
+                <h3>30 秒抓住本章重点</h3>
+                <ul>{chapter.tldr.map(line => <li key={line}>{line}</li>)}</ul>
+              </div>
+              <p className="swipe-hint">💡 提示：左右滑动卡片，或点下方「下一张」轻松闯关</p>
+            </>
+          )}
+
+          {current.kind === 'section' && (
+            <>
+              <span className="card-pill">概念卡片 · {current.secIndex + 1} / {chapter.sections.length}</span>
+              <h2 className="card-title">{current.section.title}</h2>
+
+              <div className="takeaways">
+                <h3>先记住这两点</h3>
+                <ul>{current.section.keyTakeaways.map(line => <li key={line}>{line}</li>)}</ul>
+              </div>
+
+              {current.section.diagram && <Flowchart diagram={current.section.diagram} dark={dark} />}
+
+              <div className="intuition-box">
+                <h3>💡 大白话直觉</h3>
+                <Prose text={current.section.intuition} />
+              </div>
+
+              <details className="deep">
+                <summary>🔧 展开工程视角（工业界怎么权衡）</summary>
+                <div className="deep-content"><Prose text={current.section.engineering} /></div>
+              </details>
+
+              {current.section.deepDive && (
+                <details className="deep">
+                  <summary>{current.section.deepDive.title}</summary>
+                  <div className="deep-content">
+                    <p className="muted">{current.section.deepDive.bookRef}</p>
+                    <Prose text={current.section.deepDive.content} />
+                  </div>
+                </details>
+              )}
+            </>
+          )}
+
+          {current.kind === 'quiz' && (
+            <>
+              <span className="card-pill quiz-pill">🎯 随堂小测 · 检验刚学的直觉</span>
+              <QuizCard q={current.question} selected={attempt?.answers[current.question.id]} onAnswer={i => onAnswer(current.question, i)} />
+              <p className="muted" style={{ marginTop: 10 }}>本章累计得分：{attempt?.score ?? 0} / {chapter.quiz.length}（已答 {answeredCount} 题）</p>
+            </>
+          )}
+
+          {current.kind === 'finish' && (
+            <div className="finish-card">
+              <div className="finish-emoji" aria-hidden="true">🎉</div>
+              <h2>第 {chapter.number} 章学习完成！</h2>
+              <p className="muted">{chapter.title}</p>
+              <div className="viz-metrics" style={{ margin: '18px 0' }}>
+                <div><span>本章卡片</span><strong>{deck.length - 1} 张已刷</strong></div>
+                <div><span>自测得分</span><strong>{attempt?.score ?? 0} / {chapter.quiz.length}</strong></div>
+              </div>
+              <div className="finish-actions">
+                <button className="primary" aria-pressed={completed} onClick={onComplete}>
+                  {completed ? '✓ 已标记学完 · 撤销' : '✓ 标记本章已学完'}
+                </button>
+                {attempt && <button className="quiet" onClick={onReset}>重新作答本题库</button>}
+              </div>
+              <nav className="chapter-nav" style={{ marginTop: 18 }} aria-label="相邻章节">
+                {chapter.number > 1 && <a href={chapterHref(chapter.number - 1)}>← 上一章</a>}
+                {chapter.number < 11 && <a href={chapterHref(chapter.number + 1)}>下一章 →</a>}
+              </nav>
+            </div>
+          )}
+        </div>
+
+        <div className="deck-nav">
+          <button type="button" className="quiet" disabled={cardIndex === 0} onClick={() => go(-1)}>← 上一张</button>
+          <span className="muted">{cardIndex + 1} / {deck.length}</span>
+          {cardIndex < deck.length - 1 ? (
+            <button type="button" className="primary" onClick={() => go(1)}>下一张 →</button>
+          ) : chapter.number < 11 ? (
+            <a className="primary" href={chapterHref(chapter.number + 1)}>进入下一章 →</a>
+          ) : (
+            <a className="primary" href="#/">返回目录</a>
+          )}
+        </div>
+      </div>
+    ) : (
+      <>
+        <header className="chapter-intro">
+          <p className="eyebrow">第 {chapter.number} 章 · {chapter.readingMinutes} 分钟 · {chapter.bookPages}</p>
+          <h1>{chapter.title}</h1>
+          <p className="chapter-en">{chapter.titleEn}</p>
+          <p className="intro-line">{chapter.oneLiner}</p>
+          <p className="pipeline-label">工艺位置 · {chapter.pipelinePosition}</p>
+        </header>
+        {hasInteractiveViz && <ChapterVisualizer chapterId={chapter.id} />}
+        <div className="takeaways"><h2>本章速览</h2><ul>{chapter.tldr.map(line => <li key={line}>{line}</li>)}</ul></div>
+        {chapter.overviewDiagram && <Flowchart diagram={chapter.overviewDiagram} dark={dark} />}
+        {chapter.sections.map(section => <section className="lesson" key={section.id} id={section.id}>
+          <h2>{section.title}</h2>
+          <h3>直觉理解</h3><Prose text={section.intuition} />
+          <h3>工程视角</h3><Prose text={section.engineering} />
+          <div className="takeaways"><h3>本节记住这几点</h3><ul>{section.keyTakeaways.map(line => <li key={line}>{line}</li>)}</ul></div>
+          {section.diagram && <Flowchart diagram={section.diagram} dark={dark} />}
+          {section.deepDive && <details className="deep"><summary>{section.deepDive.title}</summary>
+            <div className="deep-content"><p className="muted">{section.deepDive.bookRef}</p><Prose text={section.deepDive.content} /></div>
+          </details>}
+        </section>)}
+        <section className="lesson">
+          <div className="section-heading"><h2>随堂自测</h2>{attempt && <button className="quiet" onClick={onReset}>重新作答</button>}</div>
+          <p className="muted" aria-live="polite">得分 {attempt?.score ?? 0} / {chapter.quiz.length} · 已答 {answeredCount} 题</p>
+          {chapter.quiz.map(q => <QuizCard key={q.id} q={q} selected={attempt?.answers[q.id]} onAnswer={i => onAnswer(q, i)} />)}
+          <button className="primary" aria-pressed={completed} onClick={onComplete}>{completed ? '✓ 已学完 · 撤销标记' : '标记本章已学完'}</button>
+        </section>
+        <nav className="chapter-nav" aria-label="相邻章节">
+          {chapter.number > 1 && <a href={chapterHref(chapter.number - 1)}>← 上一章</a>}
+          {chapter.number < 11 && <a href={chapterHref(chapter.number + 1)}>下一章 →</a>}
+        </nav>
+      </>
+    )}
   </article>
 }
