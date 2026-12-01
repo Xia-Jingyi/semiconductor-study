@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import { QuizCard } from './QuizCard'
+import { UploadPage } from './Upload'
 import { answerQuestion, chapterHref, chapterId, initialProgress, loadCourse, readLocal, stages, titles, writeLocal } from './course'
 import type { Chapter, Progress, Question } from './course'
 import './style.css'
@@ -13,12 +14,14 @@ const navigation = [
   { path: '/pipeline', icon: 'layers', name: '工艺流水线', short: '工艺' },
   { path: '/glossary', icon: 'search', name: '术语词典', short: '术语' },
   { path: '/review', icon: 'check', name: '错题复习', short: '复习' },
+  { path: '/upload', icon: 'upload', name: '传文件', short: '传文件' },
 ]
 const paths: Record<string, string> = {
   catalog: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z',
   layers: 'm12 3 9 5-9 5-9-5 9-5z M3 12l9 5 9-5 M3 16l9 5 9-5',
   search: 'M16 16l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z',
   check: 'M20 12v8H4V4h11 M8 11l4 4 9-10',
+  upload: 'M12 16V4 M7 9l5-5 5 5 M4 20h16',
 }
 function Icon({ name }: { name: string }) {
   return <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>
@@ -225,6 +228,7 @@ function App() {
             <a className="back" href={chapterHref(c.number)}>{c.title} →</a><QuizCard q={q} selected={reviewAnswers[q.id]} onAnswer={i => { setReviewAnswers(a => ({ ...a, [q.id]: i })); answer(c, q, i) }} />
           </div>)}
         </section>
+        : view === '/upload' ? <UploadPage />
         : <section className="panel"><h1>找不到这个页面</h1><a className="back" href="#/">← 返回课程目录</a></section>}
       <footer>硅工艺课 <span aria-hidden="true">·</span> {offlineReady ? '已可离线学习' : '半导体制造学习笔记'}</footer>
     </main>

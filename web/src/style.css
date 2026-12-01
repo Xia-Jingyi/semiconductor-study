@@ -58,7 +58,7 @@ img { display: block; }
 .site-nav {
   position: fixed;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   inset: auto 0 0;
   padding: 5px 8px calc(5px + env(safe-area-inset-bottom));
   background: var(--paper);
@@ -267,3 +267,27 @@ footer { margin: 22px 0 4px; font-size: .82rem; color: var(--muted); text-align:
 .flash-en { font-size: .95rem; color: var(--accent); font-weight: 700; }
 .flash-brief { font-size: var(--read-size); color: var(--ink); max-width: 46ch; line-height: 1.7; }
 .flash-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* Upload Relay Page */
+.upload-cfg { margin: 14px 0; display: flex; flex-direction: column; gap: 10px; }
+.cfg-steps { margin: 4px 0 6px; padding-left: 1.3em; font-size: .88rem; color: var(--muted); }
+.cfg-steps li { margin: 4px 0; }
+.cfg-field { display: flex; flex-direction: column; gap: 4px; font-size: .86rem; flex: 1; }
+.cfg-field input, .note-form input, .note-form textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--edge); border-radius: 9px; background: var(--surface); color: var(--ink); font: inherit; }
+.cfg-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.upload-status { margin: 12px 0; padding: 11px 14px; border-radius: 10px; font-size: .9rem; font-weight: 600; }
+.upload-status.ok { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); }
+.upload-status.info { background: var(--surface); color: var(--ink); border: 1px solid var(--edge); }
+.upload-status.err { background: #fef2f2; color: var(--error); border: 1px solid var(--error); }
+:root[data-theme="dark"] .upload-status.err { background: #3b1717; }
+.upload-box { margin-top: 14px; padding: 10px; }
+.drop-zone { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; min-height: 150px; padding: 20px; border: 2px dashed var(--accent); border-radius: 14px; background: var(--surface); cursor: pointer; }
+.drop-zone.busy { opacity: .65; pointer-events: none; }
+.drop-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.drop-icon { font-size: 2.2rem; }
+.note-form { display: flex; flex-direction: column; gap: 10px; }
+.inbox-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+.inbox-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--edge); }
+.inbox-list li > div { display: flex; flex-direction: column; min-width: 0; }
+.inbox-list li strong { overflow-wrap: anywhere; font-size: .92rem; }
+.inbox-list li span { font-size: .78rem; }
