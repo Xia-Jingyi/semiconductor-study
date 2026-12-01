@@ -10,3 +10,8 @@ __pycache__/
 *.pyc
 .DS_Store
 Thumbs.db
+
+# 服务端私有配置、依赖与临时上传文件
+server/.env
+server/node_modules/
+server/uploads/

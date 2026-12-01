@@ -59,6 +59,13 @@ function encodePath(path: string) {
 }
 
 export function UploadPage() {
+  const [serverMode, setServerMode] = useState(false)
+  const [channel, setChannel] = useState<'server' | 'github'>('github')
+  const [serverAuth, setServerAuth] = useState(false)
+  const [serverPwd, setServerPwd] = useState('')
+  const [serverItems, setServerItems] = useState<{ name: string; size: number; status: string; message: string }[]>([])
+  const [rcloneRemote, setRcloneRemote] = useState('')
+  const [uploadPct, setUploadPct] = useState<number | null>(null)
   const [cfg, setCfg] = useState<InboxConfig>(() => ({ ...DEFAULT_CFG, ...readLocal<Partial<InboxConfig>>('inbox-cfg', {}) }))
   const [showCfg, setShowCfg] = useState(!cfg.token)
   const [files, setFiles] = useState<CloudFile[]>([])
@@ -71,6 +78,102 @@ export function UploadPage() {
   useEffect(() => {
     writeLocal('inbox-cfg', cfg)
   }, [cfg])
+
+  async function refreshServerList(silent = false) {
+    setLoadingList(true)
+    try {
+      const res = await fetch('/api/upload/list')
+      if (res.status === 401) { setServerAuth(false); return }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const data = await res.json() as { rcloneRemote?: string; items?: { name: string; size: number; status: string; message: string }[] }
+      setRcloneRemote(data.rcloneRemote || '')
+      setServerItems(data.items || [])
+      if (!silent) setStatus({ type: 'ok', text: '列表已刷新' })
+    } catch (e) {
+      if (!silent) setStatus({ type: 'err', text: e instanceof Error ? e.message : '刷新失败' })
+    } finally {
+      setLoadingList(false)
+    }
+  }
+
+  useEffect(() => {
+    fetch('/api/health')
+      .then(r => (r.ok ? r.json() : null))
+      .then(async (h: { serverMode?: boolean } | null) => {
+        if (h?.serverMode) {
+          setServerMode(true)
+          setChannel('server')
+          const a = await fetch('/api/auth/status').then(r => r.json()).catch(() => ({ authenticated: false }))
+          setServerAuth(Boolean(a?.authenticated))
+          if (a?.authenticated) void refreshServerList(true)
+        }
+      })
+      .catch(() => {})
+  }, [])
+
+  async function handleServerLogin(e: React.FormEvent) {
+    e.preventDefault()
+    setStatus(null)
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: serverPwd }),
+    })
+    const data = await res.json().catch(() => ({})) as { error?: string }
+    if (!res.ok) {
+      setStatus({ type: 'err', text: data.error || '登录失败' })
+      return
+    }
+    setServerPwd('')
+    setServerAuth(true)
+    setStatus({ type: 'ok', text: '登录成功！现在可以直接上传大文件到 Google 云盘。' })
+    void refreshServerList(true)
+  }
+
+  function handleServerFiles(e: React.ChangeEvent<HTMLInputElement>) {
+    const selected = Array.from(e.target.files ?? [])
+    e.target.value = ''
+    if (!selected.length) return
+    const form = new FormData()
+    selected.forEach(f => form.append('files', f, f.name))
+
+    setUploading(true)
+    setUploadPct(0)
+    setStatus({ type: 'info', text: `正在上传 ${selected.length} 个文件到服务器…` })
+
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', '/api/upload')
+    xhr.upload.onprogress = ev => {
+      if (ev.lengthComputable) setUploadPct(Math.round((ev.loaded / ev.total) * 100))
+    }
+    xhr.onload = () => {
+      setUploading(false)
+      setUploadPct(null)
+      try {
+        const data = JSON.parse(xhr.responseText || '{}') as { error?: string }
+        if (xhr.status >= 200 && xhr.status < 300) {
+          setStatus({ type: 'ok', text: `✓ 已上传 ${selected.length} 个文件！服务器正在后台同步到 Google 云盘。` })
+          void refreshServerList(true)
+          setTimeout(() => void refreshServerList(true), 3000)
+        } else {
+          setStatus({ type: 'err', text: data.error || `上传失败 (HTTP ${xhr.status})` })
+        }
+      } catch {
+        setStatus({ type: 'err', text: `上传失败 (HTTP ${xhr.status})` })
+      }
+    }
+    xhr.onerror = () => {
+      setUploading(false)
+      setUploadPct(null)
+      setStatus({ type: 'err', text: '网络中断，上传失败' })
+    }
+    xhr.send(form)
+  }
+
+  async function handleServerDelete(name: string) {
+    await fetch(`/api/upload/${encodeURIComponent(name)}`, { method: 'DELETE' })
+    void refreshServerList(true)
+  }
 
   async function apiFetch(path: string, init?: RequestInit) {
     const headers: Record<string, string> = {
@@ -208,13 +311,77 @@ export function UploadPage() {
     }
   }
 
+  if (serverMode && channel === 'server') {
+    return (
+      <section className="utility">
+        <div className="reading-top-bar">
+          <h1>📤 大文件直传 → Google 云盘</h1>
+          <button type="button" className="quiet" onClick={() => setChannel('github')}>切换 GitHub 中转</button>
+        </div>
+        <p className="muted">经由你的 Azure 服务器流式上传（支持 GB 级大文件），后台通过 <code>rclone</code> 自动同步至 <strong>{rcloneRemote || 'Google 云盘'}</strong>。</p>
+
+        {status && <div className={`upload-status ${status.type}`} role="status">{status.text}</div>}
+
+        {!serverAuth ? (
+          <form className="panel upload-cfg" onSubmit={handleServerLogin}>
+            <h3>管理员口令登录</h3>
+            <label className="cfg-field">
+              <span>管理员口令</span>
+              <input type="password" value={serverPwd} onChange={e => setServerPwd(e.target.value)} placeholder="输入 server/.env 中的 ADMIN_PASSWORD" required />
+            </label>
+            <button type="submit" className="primary" style={{ alignSelf: 'flex-start' }}>登录并解锁上传</button>
+          </form>
+        ) : (
+          <>
+            <div className="panel upload-box">
+              <label className={`drop-zone ${uploading ? 'busy' : ''}`}>
+                <input type="file" multiple disabled={uploading} onChange={handleServerFiles} />
+                <span className="drop-icon" aria-hidden="true">☁️</span>
+                <strong>{uploading ? `正在上传… ${uploadPct ?? 0}%` : '点击选择任意大小文件（支持多选）'}</strong>
+                <span className="muted">流式写入不占内存，传完自动同步至 Google 云盘并释放服务器空间</span>
+              </label>
+              {uploadPct !== null && <progress value={uploadPct} max={100} style={{ height: 8, borderRadius: 99, marginTop: 10 }} />}
+            </div>
+
+            <div className="panel" style={{ marginTop: 16 }}>
+              <div className="section-heading">
+                <h2>上传与同步记录</h2>
+                <button type="button" className="quiet" disabled={loadingList} onClick={() => void refreshServerList(false)}>
+                  {loadingList ? '刷新中…' : '↻ 刷新状态'}
+                </button>
+              </div>
+              {serverItems.length === 0 ? (
+                <p className="muted" style={{ marginTop: 8 }}>暂无上传记录。</p>
+              ) : (
+                <ul className="inbox-list">
+                  {serverItems.map(item => (
+                    <li key={item.name}>
+                      <div>
+                        <strong>{item.name}</strong>
+                        <span className="muted">{formatSize(item.size)} · {item.message}</span>
+                      </div>
+                      <button type="button" className="quiet" onClick={() => void handleServerDelete(item.name)}>移除</button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </>
+        )}
+      </section>
+    )
+  }
+
   return (
     <section className="utility">
       <div className="reading-top-bar">
         <h1>📤 传文件到我家 D 盘</h1>
-        <button type="button" className="quiet" onClick={() => setShowCfg(s => !s)}>
-          {showCfg ? '收起密钥设置' : cfg.token ? '⚙ 密钥已配置' : '⚙ 配置密钥'}
-        </button>
+        <div className="finish-actions">
+          {serverMode && <button type="button" className="primary" onClick={() => setChannel('server')}>☁️ 服务器大文件直传</button>}
+          <button type="button" className="quiet" onClick={() => setShowCfg(s => !s)}>
+            {showCfg ? '收起密钥设置' : cfg.token ? '⚙ 密钥已配置' : '⚙ 配置密钥'}
+          </button>
+        </div>
       </div>
       <p className="muted">通过你的私有仓库（{cfg.owner}/{cfg.repo}）安全中转，电脑关机也能传；电脑开机后自动同步到 <strong>D:\Inbox</strong>。</p>
 

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import { QuizCard } from './QuizCard'
 import { UploadPage } from './Upload'
+import { ConsolePage } from './Console'
 import { answerQuestion, chapterHref, chapterId, initialProgress, loadCourse, readLocal, stages, titles, writeLocal } from './course'
 import type { Chapter, Progress, Question } from './course'
 import './style.css'
@@ -152,6 +153,7 @@ function App() {
         <Icon name={item.icon} /><span className="desktop-label">{item.name}</span><span className="mobile-label">{item.short}</span>
       </a>)}</nav>
       <div className="settings">
+        <a className={`console-btn ${view === '/console' ? 'active' : ''}`} href="#/console" title="远程 Agent 控制台">🤖 <span>控制台</span></a>
         <label className="size-label" title="阅读字号"><span aria-hidden="true">Aa</span><select aria-label="阅读字号" value={size} onChange={event => setSize(event.target.value)}>
           <option value="small">小</option><option value="medium">中</option><option value="large">大</option>
         </select></label>
@@ -229,6 +231,7 @@ function App() {
           </div>)}
         </section>
         : view === '/upload' ? <UploadPage />
+        : view === '/console' ? <ConsolePage />
         : <section className="panel"><h1>找不到这个页面</h1><a className="back" href="#/">← 返回课程目录</a></section>}
       <footer>硅工艺课 <span aria-hidden="true">·</span> {offlineReady ? '已可离线学习' : '半导体制造学习笔记'}</footer>
     </main>
