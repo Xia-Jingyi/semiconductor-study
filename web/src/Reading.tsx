@@ -138,7 +138,7 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
   return <article className="reading">
     <progress className="reading-progress" value={percent} max={100} aria-label="本章阅读进度" />
     <div className="reading-top-bar">
-      <a className="back" href="#/">← 课程目录</a>
+      <a className="back" href="#/course">← 课程目录</a>
       <div className="mode-switch" role="tablist" aria-label="学习模式">
         <button type="button" role="tab" aria-selected={mode === 'cards'} className={mode === 'cards' ? 'active' : ''} onClick={() => setMode('cards')}>🃏 卡片模式</button>
         <button type="button" role="tab" aria-selected={mode === 'full'} className={mode === 'full' ? 'active' : ''} onClick={() => setMode('full')}>📄 全文模式</button>
@@ -254,7 +254,7 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
           ) : chapter.number < 11 ? (
             <a className="primary" href={chapterHref(chapter.number + 1)}>进入下一章 →</a>
           ) : (
-            <a className="primary" href="#/">返回目录</a>
+            <a className="primary" href="#/course">返回目录</a>
           )}
         </div>
       </div>

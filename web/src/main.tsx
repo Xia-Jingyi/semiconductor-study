@@ -2,31 +2,14 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import { QuizCard } from './QuizCard'
+import { AgentHub, type ServerHealth } from './AgentHub'
+import { DriveHub } from './DriveHub'
 import { UploadPage } from './Upload'
-import { ConsolePage } from './Console'
 import { answerQuestion, chapterHref, chapterId, initialProgress, loadCourse, readLocal, stages, titles, writeLocal } from './course'
 import type { Chapter, Progress, Question } from './course'
 import './style.css'
 
 const Reading = lazy(() => import('./Reading'))
-
-const navigation = [
-  { path: '/', icon: 'catalog', name: '课程目录', short: '目录' },
-  { path: '/pipeline', icon: 'layers', name: '工艺流水线', short: '工艺' },
-  { path: '/glossary', icon: 'search', name: '术语词典', short: '术语' },
-  { path: '/review', icon: 'check', name: '错题复习', short: '复习' },
-  { path: '/upload', icon: 'upload', name: '传文件', short: '传文件' },
-]
-const paths: Record<string, string> = {
-  catalog: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z',
-  layers: 'm12 3 9 5-9 5-9-5 9-5z M3 12l9 5 9-5 M3 16l9 5 9-5',
-  search: 'M16 16l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z',
-  check: 'M20 12v8H4V4h11 M8 11l4 4 9-10',
-  upload: 'M12 16V4 M7 9l5-5 5 5 M4 20h16',
-}
-function Icon({ name }: { name: string }) {
-  return <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>
-}
 
 const route = () => location.hash.slice(1) || '/'
 const normalize = (s: string) => s.normalize('NFKC').toLowerCase().replace(/[\s\p{P}]/gu, '')
@@ -39,7 +22,7 @@ function fuzzyMatch(text: string, query: string) {
   return true
 }
 
-function Dashboard({ chapters, progress }: { chapters: (Chapter | null)[]; progress: Progress }) {
+function CourseDashboard({ chapters, progress }: { chapters: (Chapter | null)[]; progress: Progress }) {
   const total = titles.length
   const count = titles.filter((_, i) => progress.completed.includes(chapterId(i + 1))).length
   const next = chapters[progress.resume === null ? -1 : progress.resume - 1] ?? chapters.find(c => c && !progress.completed.includes(c.id))
@@ -49,8 +32,8 @@ function Dashboard({ chapters, progress }: { chapters: (Chapter | null)[]; progr
       <div className="hero-copy">
         <p className="eyebrow"><span className="signal" />半导体制造学习笔记</p>
         <h1>从晶圆到芯片</h1>
-        <p>循着真实工艺理解芯片如何制成。<br />先读工程直觉，再展开公式与细节。</p>
-        {next && <a className="hero-button" href={chapterHref(next.number)}>{progress.resume === next.number ? '继续阅读' : '开始学习'} <span aria-hidden="true">→</span></a>}
+        <p>11 章互动卡片课 · 全章节交互式 SVG 图解 · 130 张术语闪卡</p>
+        {next && <a className="hero-button" href={chapterHref(next.number)}>{progress.resume === next.number ? '继续学习' : '开始学习'} <span aria-hidden="true">→</span></a>}
       </div>
     </section>
     <section className="overall" aria-labelledby="progress-title">
@@ -58,8 +41,13 @@ function Dashboard({ chapters, progress }: { chapters: (Chapter | null)[]; progr
       <progress value={count} max={total} aria-label="总体学习进度" />
       <strong>{Math.round(count / total * 100)}%</strong>
     </section>
+    <div className="course-subnav">
+      <a href="#/course">📖 全部 11 章</a>
+      <a href="#/pipeline">🏭 工艺流水线</a>
+      <a href="#/glossary">🃏 术语闪卡</a>
+      <a href="#/review">🎯 错题复习</a>
+    </div>
     <div className="directory">
-      <h2>课程目录</h2>
       {stages.map((stage, index) => <section className="stage" key={stage.name}>
         <header><span className="stage-count">0{index + 1}</span><div><h3>{stage.name}</h3><p>{stage.description}</p></div></header>
         <div className="chapter-grid">
@@ -87,8 +75,61 @@ const pipeline = [
   { label: '连接晶体管', text: '制作接触孔、通孔与多层金属互连，最后覆盖保护层。', chapters: [11] },
 ]
 
+function LoginGate({ onSuccess, dark, onToggleDark }: { onSuccess: () => void; dark: boolean; onToggleDark: () => void }) {
+  const [pwd, setPwd] = useState('')
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    setErr('')
+    setBusy(true)
+    try {
+      const r = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: pwd }),
+      })
+      const d = await r.json().catch(() => ({})) as { error?: string }
+      if (!r.ok) { setErr(d.error || '口令错误'); return }
+      setPwd('')
+      onSuccess()
+    } catch {
+      setErr('无法连接到服务器')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="login-shell">
+      <button type="button" className="icon-btn login-theme" onClick={onToggleDark} aria-label="切换深浅色">{dark ? '☀' : '☾'}</button>
+      <form className="login-card" onSubmit={submit}>
+        <div className="login-logo" aria-hidden="true">⚡</div>
+        <h1>个人云端 AI 工作台</h1>
+        <p className="muted">Codex & Antigravity 多任务 Agent · 5 TiB Google 云盘 · 半导体学习站</p>
+        {err && <div className="upload-status err" style={{ width: '100%', margin: 0 }}>{err}</div>}
+        <input
+          type="password"
+          value={pwd}
+          onChange={e => setPwd(e.target.value)}
+          placeholder="请输入管理员口令"
+          autoFocus
+          required
+        />
+        <button type="submit" className="btn-primary full" disabled={busy || !pwd}>
+          {busy ? '验证中…' : '解锁进入工作台 →'}
+        </button>
+        <span className="muted" style={{ fontSize: '.78rem' }}>登录一次保持 7 天免密（HttpOnly 加密会话）</span>
+      </form>
+    </div>
+  )
+}
+
 function App() {
   const [view, setView] = useState(route)
+  const [health, setHealth] = useState<ServerHealth | null>(null)
+  const [auth, setAuth] = useState<{ authenticated: boolean; configured: boolean } | null>(null)
   const [course, setCourse] = useState<Awaited<ReturnType<typeof loadCourse>>>()
   const [progress, setProgress] = useState(() => readLocal('progress', initialProgress))
   const [dark, setDark] = useState(() => readLocal('dark', matchMedia('(prefers-color-scheme: dark)').matches))
@@ -98,18 +139,29 @@ function App() {
   const [flashIdx, setFlashIdx] = useState(0)
   const [flipped, setFlipped] = useState(false)
   const [mastered, setMastered] = useState<Record<string, true>>(() => readLocal('mastered-terms', {}))
-  const [offlineReady, setOfflineReady] = useState(false)
   const [update, setUpdate] = useState<() => void>()
   const [reviewAnswers, setReviewAnswers] = useState<Record<string, number>>({})
-  const n = titles.findIndex((_, i) => view === '/' + chapterId(i + 1)) + 1
-  const chapter = course?.chapters[n - 1]
-  const terms = course?.terms.filter(t => {
-    const q = normalize(query)
-    return !q || fuzzyMatch(normalize(t.term), q) || fuzzyMatch(normalize(t.en), q)
-  }) ?? []
-  const reviewed = course?.chapters.flatMap(c => c ? c.quiz.flatMap(q => progress.mistakes[q.id] || reviewAnswers[q.id] !== undefined ? [{ c, q }] : []) : []) ?? []
+
+  // Cross-tab handoff from DriveHub -> AgentHub
+  const [handoffConv, setHandoffConv] = useState<{ id: string; attach: string[] } | null>(null)
+
+  async function initServer() {
+    try {
+      const hRes = await fetch('/api/health')
+      if (!hRes.ok) { setHealth({ serverMode: false }); return }
+      const h = await hRes.json() as ServerHealth
+      setHealth(h)
+      if (h.serverMode) {
+        const aRes = await fetch('/api/auth/status')
+        if (aRes.ok) setAuth(await aRes.json())
+      }
+    } catch {
+      setHealth({ serverMode: false })
+    }
+  }
 
   useEffect(() => {
+    void initServer()
     loadCourse().then(setCourse)
     const onRoute = () => { setView(route()); setReviewAnswers({}); window.scrollTo(0, 0) }
     addEventListener('hashchange', onRoute)
@@ -117,126 +169,190 @@ function App() {
       immediate: true,
       onNeedRefresh: () => setUpdate(() => () => { void refresh(true) }),
     })
-    const onController = () => setOfflineReady(!!navigator.serviceWorker.controller)
-    navigator.serviceWorker?.addEventListener('controllerchange', onController)
-    if (navigator.serviceWorker) onController()
-    return () => {
-      removeEventListener('hashchange', onRoute)
-      navigator.serviceWorker?.removeEventListener('controllerchange', onController)
-    }
+    return () => removeEventListener('hashchange', onRoute)
   }, [])
+
   useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; writeLocal('dark', dark) }, [dark])
   useEffect(() => { document.documentElement.dataset.size = size; writeLocal('size', size) }, [size])
   useEffect(() => { writeLocal('progress', progress) }, [progress])
   useEffect(() => { writeLocal('mastered-terms', mastered) }, [mastered])
+
+  const isServer = Boolean(health?.serverMode)
+  const n = titles.findIndex((_, i) => view === '/' + chapterId(i + 1)) + 1
+  const chapter = course?.chapters[n - 1]
   useEffect(() => { if (chapter) setProgress(p => ({ ...p, resume: chapter.number })) }, [chapter])
 
-  function answer(c: Chapter, q: Question, i: number) {
-    setProgress(p => answerQuestion(p, c, q, i))
+  if (health === null) {
+    return <div className="login-shell"><p className="muted">正在连接工作台…</p></div>
   }
+
+  // On Azure server, enforce single password gate for entire workspace!
+  if (isServer && !auth?.authenticated) {
+    return <LoginGate dark={dark} onToggleDark={() => setDark(d => !d)} onSuccess={() => void initServer()} />
+  }
+
+  // Determine active top-level section: 'agent' | 'drive' | 'course'
+  const isCourseRoute = view === '/course' || view === '/pipeline' || view === '/glossary' || view === '/review' || n > 0
+  const isDriveRoute = view === '/drive' || view === '/upload'
+  const activeTab: 'agent' | 'drive' | 'course' = isCourseRoute
+    ? 'course'
+    : isDriveRoute
+      ? 'drive'
+      : isServer
+        ? 'agent'
+        : 'course'
+
+  const terms = course?.terms.filter(t => {
+    const q = normalize(query)
+    return !q || fuzzyMatch(normalize(t.term), q) || fuzzyMatch(normalize(t.en), q)
+  }) ?? []
+  const reviewed = course?.chapters.flatMap(c => c ? c.quiz.flatMap(q => progress.mistakes[q.id] || reviewAnswers[q.id] !== undefined ? [{ c, q }] : []) : []) ?? []
+
+  function answer(c: Chapter, q: Question, i: number) { setProgress(p => answerQuestion(p, c, q, i)) }
   function toggleComplete(c: Chapter) {
     setProgress(p => ({ ...p, completed: p.completed.includes(c.id) ? p.completed.filter(id => id !== c.id) : [...p.completed, c.id] }))
   }
   function resetAttempt(c: Chapter) {
-    setProgress(p => {
-      const attempts = { ...p.attempts }
-      delete attempts[c.id]
-      return { ...p, attempts }
-    })
+    setProgress(p => { const attempts = { ...p.attempts }; delete attempts[c.id]; return { ...p, attempts } })
+  }
+  async function logout() {
+    await fetch('/api/auth/logout', { method: 'POST' })
+    setAuth({ authenticated: false, configured: true })
   }
 
-  return <>
-    <header className="site-header"><div className="header-inner">
-      <a className="brand" href="#/"><img src={import.meta.env.BASE_URL + 'wafer.svg'} width="36" height="36" alt="" /><span>硅工艺课</span></a>
-      <nav className="site-nav" aria-label="主要导航">{navigation.map(item => <a href={'#' + item.path} key={item.path}
-        aria-current={view === item.path || (n > 0 && item.path === '/') ? 'page' : undefined}>
-        <Icon name={item.icon} /><span className="desktop-label">{item.name}</span><span className="mobile-label">{item.short}</span>
-      </a>)}</nav>
-      <div className="settings">
-        <a className={`console-btn ${view === '/console' ? 'active' : ''}`} href="#/console" title="远程 Agent 控制台">🤖 <span>控制台</span></a>
-        <label className="size-label" title="阅读字号"><span aria-hidden="true">Aa</span><select aria-label="阅读字号" value={size} onChange={event => setSize(event.target.value)}>
-          <option value="small">小</option><option value="medium">中</option><option value="large">大</option>
-        </select></label>
-        <button className="theme" aria-label={dark ? '切换浅色' : '切换暗色'} title={dark ? '切换浅色' : '切换暗色'} onClick={() => setDark(!dark)}>{dark ? '☀' : '☾'}</button>
-      </div>
-    </div></header>
-    <main className="container">
-      {update && <div className="update"><span>课程有新版本</span><button className="quiet" onClick={update}>更新并重载</button></div>}
-      {!course ? <p className="panel" role="status">正在加载课程…</p>
-        : view === '/' ? <Dashboard chapters={course.chapters} progress={progress} />
-        : n > 0 ? chapter ? <Suspense fallback={<p className="panel" role="status">正在加载章节…</p>}><Reading key={chapter.id} chapter={chapter} dark={dark} progress={progress}
-          onAnswer={(q, i) => answer(chapter, q, i)} onComplete={() => toggleComplete(chapter)} onReset={() => resetAttempt(chapter)} /></Suspense>
-          : <section className="panel"><a className="back" href="#/">← 课程目录</a><h1>{titles[n - 1]}</h1><p>正在撰写中</p><nav className="chapter-nav" aria-label="相邻章节">
-          {n > 1 && <a href={chapterHref(n - 1)}>← 上一章</a>}{n < 11 && <a href={chapterHref(n + 1)}>下一章 →</a>}</nav></section>
-        : view === '/pipeline' ? <section className="utility">
-          <h1>芯片工艺流水线</h1><p className="muted">按制造目的串起章节。光刻、沉积、刻蚀与清洗会在一片晶圆上反复出现。</p>
-          <ol className="pipeline-list">{pipeline.map(step => <li key={step.label}><h2>{step.label}</h2><p>{step.text}</p>
-            <div className="tag-list">{step.chapters.map(number => <a href={chapterHref(number)} key={number}>{number} · {course.chapters[number - 1]?.title ?? titles[number - 1]}</a>)}</div>
-          </li>)}</ol>
-        </section>
-        : view === '/glossary' ? <section className="utility">
-          <div className="reading-top-bar">
-            <h1>术语闪卡与词典</h1>
-            <div className="mode-switch" role="tablist" aria-label="术语模式">
-              <button type="button" role="tab" aria-selected={glossaryMode === 'flash'} className={glossaryMode === 'flash' ? 'active' : ''} onClick={() => setGlossaryMode('flash')}>🃏 翻卡记忆</button>
-              <button type="button" role="tab" aria-selected={glossaryMode === 'list'} className={glossaryMode === 'list' ? 'active' : ''} onClick={() => setGlossaryMode('list')}>📖 词典列表</button>
-            </div>
+  return (
+    <div className="app-shell">
+      {/* Desktop Left Rail / Mobile Bottom 3-Tab Bar */}
+      <nav className="primary-rail" aria-label="主导航">
+        <a className="rail-brand" href={isServer ? '#/agent' : '#/course'} title="个人 AI 工作台">⚡</a>
+        <div className="rail-tabs">
+          {isServer && (
+            <a href="#/agent" className={activeTab === 'agent' ? 'active' : ''}>
+              <span className="rail-ico">🤖</span>
+              <span>Agent</span>
+            </a>
+          )}
+          <a href="#/drive" className={activeTab === 'drive' ? 'active' : ''}>
+            <span className="rail-ico">☁️</span>
+            <span>云盘</span>
+          </a>
+          <a href="#/course" className={activeTab === 'course' ? 'active' : ''}>
+            <span className="rail-ico">📚</span>
+            <span>课程</span>
+          </a>
+        </div>
+        <div className="rail-foot">
+          <button type="button" className="icon-btn" title="切换深浅色" onClick={() => setDark(d => !d)}>{dark ? '☀' : '☾'}</button>
+          {isServer && <button type="button" className="icon-btn" title="退出登录" onClick={() => void logout()}>⏻</button>}
+        </div>
+      </nav>
+
+      {/* Main Content Area */}
+      <div className={`app-viewport ${activeTab === 'agent' ? 'viewport-agent' : 'viewport-scroll'}`}>
+        {update && (
+          <div className="update-banner">
+            <span>工作台有新版本</span>
+            <button type="button" className="btn-soft" onClick={update}>更新并重载</button>
           </div>
-          <label className="search"><Icon name="search" /><input type="search" value={query} onChange={event => { setQuery(event.target.value); setFlashIdx(0); setFlipped(false) }} placeholder="搜索中文或英文术语" aria-label="搜索中文或英文术语" /></label>
-          <p className="muted" aria-live="polite">{terms.length ? `匹配 ${terms.length} 个术语 · 已掌握 ${Object.keys(mastered).length} / ${course.terms.length}` : '没有匹配的术语'}</p>
-          {glossaryMode === 'flash' && terms.length > 0 ? (() => {
-            const safeIdx = flashIdx % terms.length
-            const item = terms[safeIdx]
-            const isMastered = !!mastered[item.term]
-            return <div className="flash-wrap">
-              <button type="button" className={`flashcard ${flipped ? 'flipped' : ''}`} onClick={() => setFlipped(f => !f)}>
-                <span className="flash-meta">{safeIdx + 1} / {terms.length} {isMastered ? '· ✓ 已掌握' : '· 点卡片翻面'}</span>
-                {!flipped ? (
-                  <div className="flash-face">
-                    <strong className="flash-term">{item.term}</strong>
-                    <span className="muted">点击查看英文与大白话释义 ↻</span>
-                  </div>
-                ) : (
-                  <div className="flash-face">
-                    <strong className="flash-term">{item.term}</strong>
-                    <span className="flash-en">{item.en}</span>
-                    <p className="flash-brief">{item.brief}</p>
-                  </div>
-                )}
-              </button>
-              <div className="flash-actions">
-                <button type="button" className="quiet" onClick={() => { setFlipped(false); setFlashIdx((safeIdx - 1 + terms.length) % terms.length) }}>← 上一张</button>
-                <button type="button" className={isMastered ? 'quiet' : 'primary'} onClick={() => {
-                  setMastered(m => {
-                    const next = { ...m }
-                    if (next[item.term]) delete next[item.term]
-                    else next[item.term] = true
-                    return next
-                  })
-                  setFlipped(false)
-                  setFlashIdx((safeIdx + 1) % terms.length)
-                }}>{isMastered ? '取消掌握' : '✓ 记住了，下一张'}</button>
-                <button type="button" className="quiet" onClick={() => { setFlipped(false); setFlashIdx((safeIdx + 1) % terms.length) }}>下一张 →</button>
+        )}
+
+        {activeTab === 'agent' && isServer ? (
+          <AgentHub
+            health={health}
+            initialConvId={handoffConv?.id}
+            initialAttach={handoffConv?.attach}
+            onClearInitial={() => setHandoffConv(null)}
+          />
+        ) : activeTab === 'drive' ? (
+          isServer ? (
+            <DriveHub
+              rcloneRemote={health.rcloneRemote}
+              onSendToAgent={(convId, attachPath) => {
+                setHandoffConv({ id: convId, attach: [attachPath] })
+                location.hash = '#/agent'
+              }}
+            />
+          ) : (
+            <div className="container"><UploadPage /></div>
+          )
+        ) : (
+          <div className="container">
+            <div className="course-top-tools">
+              <a className="back" href="#/course">📚 半导体制造课程</a>
+              <div className="settings">
+                <label className="size-label" title="阅读字号">
+                  <span aria-hidden="true">Aa</span>
+                  <select aria-label="阅读字号" value={size} onChange={e => setSize(e.target.value)}>
+                    <option value="small">小</option><option value="medium">中</option><option value="large">大</option>
+                  </select>
+                </label>
+                <button className="theme mobile-only" onClick={() => setDark(!dark)}>{dark ? '☀' : '☾'}</button>
               </div>
             </div>
-          })() : <dl className="terms">{terms.map(t => <div className="panel" key={t.term}><dt>{t.term} <span>{t.en}</span></dt><dd>{t.brief}</dd></div>)}</dl>}
-        </section>
-        : view === '/review' ? <section className="utility"><h1>错题与测验复习</h1>
-          <h2>章节测验成绩</h2>
-          <div className="tag-list">{course.chapters.filter(c => c && progress.attempts[c.id]).map(c => c && <a href={chapterHref(c.number)} key={c.id}>{c.title} · {progress.attempts[c.id].score}/{c.quiz.length}</a>)}</div>
-          {!Object.keys(progress.attempts).length && <p className="muted">从章节底部开始随堂自测，成绩会保存在此设备。</p>}
-          <h2>错题回顾</h2>{!reviewed.length && <p className="muted">目前没有待复习的错题。</p>}
-          {reviewed.map(({ c, q }) => <div className="review-item" key={q.id}>
-            <a className="back" href={chapterHref(c.number)}>{c.title} →</a><QuizCard q={q} selected={reviewAnswers[q.id]} onAnswer={i => { setReviewAnswers(a => ({ ...a, [q.id]: i })); answer(c, q, i) }} />
-          </div>)}
-        </section>
-        : view === '/upload' ? <UploadPage />
-        : view === '/console' ? <ConsolePage />
-        : <section className="panel"><h1>找不到这个页面</h1><a className="back" href="#/">← 返回课程目录</a></section>}
-      <footer>硅工艺课 <span aria-hidden="true">·</span> {offlineReady ? '已可离线学习' : '半导体制造学习笔记'}</footer>
-    </main>
-  </>
+
+            {!course ? <p className="panel" role="status">正在加载课程…</p>
+              : n > 0 ? chapter ? (
+                <Suspense fallback={<p className="panel" role="status">正在加载章节…</p>}>
+                  <Reading key={chapter.id} chapter={chapter} dark={dark} progress={progress}
+                    onAnswer={(q, i) => answer(chapter, q, i)} onComplete={() => toggleComplete(chapter)} onReset={() => resetAttempt(chapter)} />
+                </Suspense>
+              ) : <section className="panel"><h1>{titles[n - 1]}</h1><p>正在撰写中</p></section>
+              : view === '/pipeline' ? (
+                <section className="utility">
+                  <h1>芯片工艺流水线</h1>
+                  <p className="muted">按制造目的串起章节。光刻、沉积、刻蚀与清洗会在一片晶圆上反复出现。</p>
+                  <ol className="pipeline-list">{pipeline.map(step => <li key={step.label}><h2>{step.label}</h2><p>{step.text}</p>
+                    <div className="tag-list">{step.chapters.map(number => <a href={chapterHref(number)} key={number}>{number} · {course.chapters[number - 1]?.title ?? titles[number - 1]}</a>)}</div>
+                  </li>)}</ol>
+                </section>
+              ) : view === '/glossary' ? (
+                <section className="utility">
+                  <div className="reading-top-bar">
+                    <h1>术语闪卡与词典</h1>
+                    <div className="mode-switch" role="tablist">
+                      <button type="button" className={glossaryMode === 'flash' ? 'active' : ''} onClick={() => setGlossaryMode('flash')}>🃏 翻卡记忆</button>
+                      <button type="button" className={glossaryMode === 'list' ? 'active' : ''} onClick={() => setGlossaryMode('list')}>📖 词典列表</button>
+                    </div>
+                  </div>
+                  <label className="search"><input type="search" value={query} onChange={e => { setQuery(e.target.value); setFlashIdx(0); setFlipped(false) }} placeholder="搜索中文或英文术语" /></label>
+                  <p className="muted">{terms.length ? `匹配 ${terms.length} 个术语 · 已掌握 ${Object.keys(mastered).length} / ${course.terms.length}` : '没有匹配的术语'}</p>
+                  {glossaryMode === 'flash' && terms.length > 0 ? (() => {
+                    const safeIdx = flashIdx % terms.length
+                    const item = terms[safeIdx]
+                    const isMastered = !!mastered[item.term]
+                    return <div className="flash-wrap">
+                      <button type="button" className={`flashcard ${flipped ? 'flipped' : ''}`} onClick={() => setFlipped(f => !f)}>
+                        <span className="flash-meta">{safeIdx + 1} / {terms.length} {isMastered ? '· ✓ 已掌握' : '· 点卡片翻面'}</span>
+                        {!flipped ? <div className="flash-face"><strong className="flash-term">{item.term}</strong><span className="muted">点击查看英文与大白话释义 ↻</span></div>
+                          : <div className="flash-face"><strong className="flash-term">{item.term}</strong><span className="flash-en">{item.en}</span><p className="flash-brief">{item.brief}</p></div>}
+                      </button>
+                      <div className="flash-actions">
+                        <button type="button" className="quiet" onClick={() => { setFlipped(false); setFlashIdx((safeIdx - 1 + terms.length) % terms.length) }}>← 上一张</button>
+                        <button type="button" className={isMastered ? 'quiet' : 'primary'} onClick={() => {
+                          setMastered(m => { const next = { ...m }; if (next[item.term]) delete next[item.term]; else next[item.term] = true; return next })
+                          setFlipped(false); setFlashIdx((safeIdx + 1) % terms.length)
+                        }}>{isMastered ? '取消掌握' : '✓ 记住了，下一张'}</button>
+                        <button type="button" className="quiet" onClick={() => { setFlipped(false); setFlashIdx((safeIdx + 1) % terms.length) }}>下一张 →</button>
+                      </div>
+                    </div>
+                  })() : <dl className="terms">{terms.map(t => <div className="panel" key={t.term}><dt>{t.term} <span>{t.en}</span></dt><dd>{t.brief}</dd></div>)}</dl>}
+                </section>
+              ) : view === '/review' ? (
+                <section className="utility">
+                  <h1>错题与测验复习</h1>
+                  <div className="tag-list">{course.chapters.filter(c => c && progress.attempts[c.id]).map(c => c && <a href={chapterHref(c.number)} key={c.id}>{c.title} · {progress.attempts[c.id].score}/{c.quiz.length}</a>)}</div>
+                  {!reviewed.length && <p className="muted">目前没有待复习的错题。</p>}
+                  {reviewed.map(({ c, q }) => <div className="review-item" key={q.id}>
+                    <a className="back" href={chapterHref(c.number)}>{c.title} →</a>
+                    <QuizCard q={q} selected={reviewAnswers[q.id]} onAnswer={i => { setReviewAnswers(a => ({ ...a, [q.id]: i })); answer(c, q, i) }} />
+                  </div>)}
+                </section>
+              ) : <CourseDashboard chapters={course.chapters} progress={progress} />}
+          </div>
+        )}
+      </div>
+    </div>
+  )
 }
 
 createRoot(document.getElementById('root')!).render(<App />)
-

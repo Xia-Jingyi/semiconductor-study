@@ -5,6 +5,8 @@ import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import express from 'express'
 import Busboy from 'busboy'
+import { mountConversations } from './conversations.mjs'
+import { runApi } from './agent-runner.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -46,10 +48,15 @@ const LLM_MODEL = process.env.LLM_MODEL || 'gpt-4o-mini'
 const LLM_SYSTEM_PROMPT = process.env.LLM_SYSTEM_PROMPT || '你是一个专业、简洁的中文 AI 助手。'
 
 const CLI_ENABLED = (process.env.CLI_ENABLED || 'true').toLowerCase() === 'true'
-const CLI_WORKDIR = process.env.CLI_WORKDIR || WORKSPACE_DIR
-const CLI_TIMEOUT_SEC = Number(process.env.CLI_TIMEOUT_SEC || 240)
+const configuredTimeout = Number(process.env.CLI_TIMEOUT_SEC || 240)
+const CLI_TIMEOUT_SEC = Number.isFinite(configuredTimeout) && configuredTimeout > 0 && configuredTimeout <= 2_147_483
+  ? configuredTimeout : 240
+const configuredConcurrency = Number(process.env.MAX_CONCURRENT_TASKS || 2)
+const MAX_CONCURRENT_TASKS = Number.isSafeInteger(configuredConcurrency) && configuredConcurrency > 0 ? configuredConcurrency : 2
+const SESSIONS_DIR = path.resolve(__dirname, process.env.SESSIONS_DIR ||
+  (process.platform === 'win32' ? './sessions' : '/var/lib/semiconductor-hub/sessions'))
 let CLI_AGENTS = {
-  codex: ['/usr/bin/codex', 'exec', '--skip-git-repo-check', '--sandbox', 'workspace-write', '{prompt}'],
+  codex: ['/usr/bin/codex', 'exec', '--skip-git-repo-check', '--sandbox', 'workspace-write', '--', '{prompt}'],
   agy: ['/home/azureuser/.local/bin/agy', '-p', '{prompt}'],
   shell: ['bash', '-lc', '{prompt}'],
 }
@@ -65,7 +72,6 @@ fs.mkdirSync(WS_OUTPUT_DIR, { recursive: true })
 
 const app = express()
 app.disable('x-powered-by')
-app.use(express.json({ limit: '2mb' }))
 
 // ======================================================
 // Security: HMAC-signed HttpOnly session cookie + rate limit
@@ -85,7 +91,8 @@ function verifyCookie(cookieHeader) {
   const parts = cookieHeader.split(';').map(s => s.trim())
   const entry = parts.find(p => p.startsWith(`${COOKIE_NAME}=`))
   if (!entry) return false
-  const val = decodeURIComponent(entry.slice(COOKIE_NAME.length + 1))
+  let val
+  try { val = decodeURIComponent(entry.slice(COOKIE_NAME.length + 1)) } catch { return false }
   const dot = val.indexOf('.')
   if (dot <= 0) return false
   const payload = val.slice(0, dot)
@@ -98,21 +105,30 @@ function verifyCookie(cookieHeader) {
   return a.length === b.length && crypto.timingSafeEqual(a, b)
 }
 
-function requireAuth(req, res, next) {
-  if (!ADMIN_PASSWORD || ADMIN_PASSWORD === 'change-me-strong-password') {
-    return res.status(503).json({ error: '服务器尚未配置安全密码 ADMIN_PASSWORD，请先编辑 server/.env' })
-  }
-  if (!verifyCookie(req.headers.cookie)) {
+const authConfigured = Boolean(ADMIN_PASSWORD && ADMIN_PASSWORD !== 'change-me-strong-password')
+app.use('/api', (req, res, next) => {
+  if (/^\/(?:health\/?$|auth(?:\/|$))/i.test(req.path)) return next()
+  if (!authConfigured || !verifyCookie(req.headers.cookie)) {
     return res.status(401).json({ error: '请先登录管理员口令' })
   }
   next()
-}
+})
+app.use(express.json({ limit: '2mb' }))
+
+const taskCounts = mountConversations(app, {
+  sessionsDir: SESSIONS_DIR, workspaceDir: WORKSPACE_DIR, outputDir: WS_OUTPUT_DIR,
+  maxConcurrentTasks: MAX_CONCURRENT_TASKS, cliEnabled: CLI_ENABLED, cliAgents: CLI_AGENTS,
+  timeoutSec: CLI_TIMEOUT_SEC,
+  api: { base: LLM_API_BASE, key: LLM_API_KEY, model: LLM_MODEL, systemPrompt: LLM_SYSTEM_PROMPT },
+})
 
 app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     serverMode: true,
     hasRcloneRemote: Boolean(RCLONE_REMOTE),
+    rcloneRemote: RCLONE_REMOTE,
+    ...taskCounts(),
     hasLlmKey: Boolean(LLM_API_KEY),
     cliEnabled: CLI_ENABLED,
     cliAgents: Object.keys(CLI_AGENTS),
@@ -123,13 +139,13 @@ app.get('/api/health', (_req, res) => {
 
 app.get('/api/auth/status', (req, res) => {
   res.json({
-    authenticated: verifyCookie(req.headers.cookie),
-    configured: Boolean(ADMIN_PASSWORD && ADMIN_PASSWORD !== 'change-me-strong-password'),
+    authenticated: authConfigured && verifyCookie(req.headers.cookie),
+    configured: authConfigured,
   })
 })
 
 app.post('/api/auth/login', (req, res) => {
-  if (!ADMIN_PASSWORD || ADMIN_PASSWORD === 'change-me-strong-password') {
+  if (!authConfigured) {
     return res.status(503).json({ error: '服务器尚未设置 ADMIN_PASSWORD' })
   }
   const ip = req.ip || req.socket.remoteAddress || 'unknown'
@@ -226,7 +242,7 @@ function triggerRcloneSync(filePath, filename) {
   })
 }
 
-app.post('/api/upload', requireAuth, (req, res) => {
+app.post('/api/upload', (req, res) => {
   const bb = Busboy({ headers: req.headers, limits: { fileSize: MAX_UPLOAD_MB * 1024 * 1024, files: 20 } })
   const uploaded = []
   let fileError = null
@@ -278,7 +294,7 @@ app.post('/api/upload', requireAuth, (req, res) => {
   req.pipe(bb)
 })
 
-app.get('/api/upload/list', requireAuth, (_req, res) => {
+app.get('/api/upload/list', (_req, res) => {
   const map = new Map(syncJobs)
   try {
     for (const name of fs.readdirSync(UPLOAD_DIR)) {
@@ -294,7 +310,7 @@ app.get('/api/upload/list', requireAuth, (_req, res) => {
   res.json({ rcloneRemote: RCLONE_REMOTE, items })
 })
 
-app.delete('/api/upload/:name', requireAuth, (req, res) => {
+app.delete('/api/upload/:name', (req, res) => {
   const safe = path.basename(req.params.name || '')
   if (!safe || safe.includes('..')) return res.status(400).json({ error: '无效文件名' })
   const target = path.join(UPLOAD_DIR, safe)
@@ -327,7 +343,7 @@ function listDirFiles(dir) {
   }
 }
 
-app.post('/api/workspace/upload', requireAuth, (req, res) => {
+app.post('/api/workspace/upload', (req, res) => {
   const bb = Busboy({ headers: req.headers, limits: { fileSize: 200 * 1024 * 1024, files: 10 } })
   const uploaded = []
   let fileError = null
@@ -362,7 +378,7 @@ app.post('/api/workspace/upload', requireAuth, (req, res) => {
   req.pipe(bb)
 })
 
-app.get('/api/workspace/files', requireAuth, (_req, res) => {
+app.get('/api/workspace/files', (_req, res) => {
   res.json({
     workspaceDir: WORKSPACE_DIR,
     rcloneRemote: RCLONE_REMOTE,
@@ -371,7 +387,7 @@ app.get('/api/workspace/files', requireAuth, (_req, res) => {
   })
 })
 
-app.get('/api/workspace/download/:folder/:name', requireAuth, (req, res) => {
+app.get('/api/workspace/download/:folder/:name', (req, res) => {
   const baseDir = resolveWsFolder(req.params.folder)
   const safe = path.basename(req.params.name || '')
   if (!baseDir || !safe || safe.includes('..')) return res.status(400).json({ error: '无效路径' })
@@ -380,7 +396,7 @@ app.get('/api/workspace/download/:folder/:name', requireAuth, (req, res) => {
   res.download(full, safe)
 })
 
-app.delete('/api/workspace/:folder/:name', requireAuth, (req, res) => {
+app.delete('/api/workspace/:folder/:name', (req, res) => {
   const baseDir = resolveWsFolder(req.params.folder)
   const safe = path.basename(req.params.name || '')
   if (!baseDir || !safe || safe.includes('..')) return res.status(400).json({ error: '无效路径' })
@@ -389,7 +405,7 @@ app.delete('/api/workspace/:folder/:name', requireAuth, (req, res) => {
   res.json({ ok: true })
 })
 
-app.post('/api/workspace/push-gdrive', requireAuth, async (req, res) => {
+app.post('/api/workspace/push-gdrive', async (req, res) => {
   if (!RCLONE_REMOTE) return res.status(400).json({ error: '未配置 Google 云盘 RCLONE_REMOTE' })
   const baseDir = resolveWsFolder(req.body?.folder)
   const safe = path.basename(String(req.body?.name || ''))
@@ -405,43 +421,100 @@ app.post('/api/workspace/push-gdrive', requireAuth, async (req, res) => {
   }
 })
 
-app.get('/api/workspace/gdrive-list', requireAuth, async (_req, res) => {
+function drivePath(dir, name) {
+  const base = dir.replace(/\/+$/, '')
+  return base + (base.endsWith(':') ? '' : '/') + name
+}
+
+function requireDrive(req, res, next) {
   if (!RCLONE_REMOTE) return res.status(400).json({ error: '未配置 Google 云盘' })
+  const readOnly = req.method === 'GET' || req.method === 'HEAD'
+  const params = readOnly ? req.query : req.body
+  const sub = params?.sub
+  if (sub !== undefined && sub !== '' && sub !== 'output') {
+    return res.status(400).json({ error: '无效云盘目录' })
+  }
+  const dir = sub === 'output' ? drivePath(RCLONE_REMOTE, sub) : RCLONE_REMOTE
+  const name = readOnly ? req.params.name : params?.name
+  if ((name !== undefined || !readOnly) &&
+      (typeof name !== 'string' || !name.trim() || name === '.' || name === '..' || /[\\/\x00-\x1f]/.test(name))) {
+    return res.status(400).json({ error: '无效文件名' })
+  }
+  res.locals.drive = { dir, name, file: name === undefined ? undefined : drivePath(dir, name) }
+  next()
+}
+
+app.get('/api/workspace/gdrive-list', requireDrive, async (_req, res) => {
+  const { dir } = res.locals.drive
   try {
-    const { stdout } = await runCmdCapture('rclone', ['lsjson', RCLONE_REMOTE, '--files-only'], 30000)
+    const { stdout } = await runCmdCapture('rclone', ['lsjson', '--files-only', '--', dir], 30000)
     const raw = JSON.parse(stdout || '[]')
     const items = raw
       .map(x => ({ name: x.Name, size: x.Size || 0, mtime: x.ModTime || '' }))
       .sort((a, b) => b.mtime.localeCompare(a.mtime))
       .slice(0, 50)
-    res.json({ remote: RCLONE_REMOTE, items })
+    res.json({ remote: dir, items })
   } catch (err) {
     res.status(500).json({ error: `读取 Google 云盘失败: ${err.message}` })
   }
 })
 
-app.post('/api/workspace/pull-gdrive', requireAuth, async (req, res) => {
-  if (!RCLONE_REMOTE) return res.status(400).json({ error: '未配置 Google 云盘' })
-  const name = path.basename(String(req.body?.name || ''))
-  if (!name || name.includes('..')) return res.status(400).json({ error: '无效文件名' })
+app.post('/api/workspace/pull-gdrive', requireDrive, async (_req, res) => {
+  const { name, file } = res.locals.drive
   const safe = sanitizeFilename(name, false)
   const dest = path.join(WS_INPUT_DIR, safe)
   try {
-    await runCmdCapture('rclone', ['copyto', `${RCLONE_REMOTE.replace(/\/+$/, '')}/${name}`, dest], 120000)
+    await runCmdCapture('rclone', ['copyto', '--', file, dest], 120000)
     res.json({ ok: true, name: safe, relPath: `input/${safe}` })
   } catch (err) {
     res.status(500).json({ error: `从云盘拉取失败: ${err.message}` })
   }
 })
 
+app.delete('/api/workspace/gdrive-file', requireDrive, async (_req, res) => {
+  try {
+    await runCmdCapture('rclone', ['deletefile', '--', res.locals.drive.file])
+    res.json({ ok: true })
+  } catch (err) {
+    res.status(500).json({ error: '删除云盘文件失败：' + err.message })
+  }
+})
+
+app.get('/api/workspace/gdrive-download/:name', requireDrive, (_req, res) => {
+  const { file, name } = res.locals.drive
+  const child = spawn('rclone', ['cat', '--', file], { stdio: ['ignore', 'pipe', 'pipe'] })
+  let diagnostics = ''
+  let spawnError
+  child.stderr.setEncoding('utf8').on('data', text => { diagnostics = (diagnostics + text).slice(-4096) })
+  child.once('error', err => { spawnError = err })
+  child.stdout.once('readable', () => {
+    if (!child.stdout.readableLength || res.destroyed) return
+    res.attachment(name).type('application/octet-stream')
+    child.stdout.pipe(res, { end: false })
+  })
+  res.on('close', () => { if (!res.writableEnded) child.kill('SIGTERM') })
+  child.once('close', code => {
+    if (res.destroyed) return
+    if (code === 0) {
+      if (!res.headersSent) res.attachment(name).type('application/octet-stream')
+      return res.end()
+    }
+    if (res.headersSent) return res.destroy()
+    const message = spawnError?.message || diagnostics.trim() || 'exit ' + code
+    const missing = /(?:object|directory|file) not found/i.test(message)
+    res.status(missing ? 404 : 502).json({ error: '下载云盘文件失败：' + message })
+  })
+})
+
 // ======================================================
 // C. Dual-Engine Agent Web Console (Clean SSE: stdout=chunk, stderr=log)
 // ======================================================
 function sseSend(res, event, data) {
+  if (res.destroyed || res.writableEnded) return
   res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
 }
 
-app.post('/api/console/chat', requireAuth, async (req, res) => {
+app.post('/api/console/chat', async (req, res) => {
   const mode = req.body?.mode === 'cli' ? 'cli' : 'api'
   const rawPrompt = String(req.body?.prompt || '').trim()
   const history = Array.isArray(req.body?.history) ? req.body.history.slice(-12) : []
@@ -462,10 +535,6 @@ app.post('/api/console/chat', requireAuth, async (req, res) => {
   res.flushHeaders?.()
 
   if (mode === 'api') {
-    if (!LLM_API_KEY) {
-      sseSend(res, 'error', { message: '服务器 .env 中未配置 LLM_API_KEY' })
-      return res.end()
-    }
     const controller = new AbortController()
     res.on('close', () => { if (!res.writableEnded) controller.abort() })
     try {
@@ -476,38 +545,10 @@ app.post('/api/console/chat', requireAuth, async (req, res) => {
           .map(m => ({ role: m.role, content: m.content })),
         { role: 'user', content: prompt },
       ]
-      const upstream = await fetch(`${LLM_API_BASE}/chat/completions`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${LLM_API_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model, messages, stream: true }),
-        signal: controller.signal,
+      await runApi({
+        base: LLM_API_BASE, key: LLM_API_KEY, model, messages, signal: controller.signal,
+        onChunk: text => sseSend(res, 'chunk', { text }),
       })
-      if (!upstream.ok || !upstream.body) {
-        const errTxt = await upstream.text().catch(() => '')
-        sseSend(res, 'error', { message: `API 返回 HTTP ${upstream.status}: ${errTxt.slice(0, 300)}` })
-        return res.end()
-      }
-      const reader = upstream.body.getReader()
-      const decoder = new TextDecoder('utf-8')
-      let buf = ''
-      while (true) {
-        const { done, value } = await reader.read()
-        if (done) break
-        buf += decoder.decode(value, { stream: true })
-        const lines = buf.split('\n')
-        buf = lines.pop() || ''
-        for (const line of lines) {
-          const trimmed = line.trim()
-          if (!trimmed.startsWith('data:')) continue
-          const payload = trimmed.slice(5).trim()
-          if (payload === '[DONE]') continue
-          try {
-            const parsed = JSON.parse(payload)
-            const delta = parsed?.choices?.[0]?.delta?.content
-            if (delta) sseSend(res, 'chunk', { text: delta })
-          } catch { /* skip partial */ }
-        }
-      }
       sseSend(res, 'done', { ok: true })
     } catch (err) {
       if (err?.name !== 'AbortError') {
@@ -582,6 +623,14 @@ app.post('/api/console/chat', requireAuth, async (req, res) => {
 // ======================================================
 // A. Static Hosting for Semiconductor Study PWA
 // ======================================================
+app.use('/api', (_req, res) => res.status(404).json({ error: '接口不存在' }))
+app.use('/api', (err, _req, res, next) => {
+  if (res.headersSent) return next(err)
+  const status = err.status >= 400 && err.status < 500 ? err.status : 500
+  if (status === 500) console.error(err)
+  res.status(status).json({ error: status === 500 ? '服务器处理失败' : '请求格式无效' })
+})
+
 if (fs.existsSync(WEB_DIST_DIR)) {
   app.use(express.static(WEB_DIST_DIR, { maxAge: '1h' }))
   app.get('*', (_req, res) => {
@@ -593,8 +642,8 @@ if (fs.existsSync(WEB_DIST_DIR)) {
   })
 }
 
-app.listen(PORT, HOST, () => {
-  console.log(`[semiconductor-hub] listening on http://${HOST}:${PORT}`)
+const server = app.listen(PORT, HOST, () => {
+  console.log(`[semiconductor-hub] listening on http://${HOST}:${server.address().port}`)
   console.log(`[semiconductor-hub] web dist: ${WEB_DIST_DIR} (exists=${fs.existsSync(WEB_DIST_DIR)})`)
   console.log(`[semiconductor-hub] workspace: ${WORKSPACE_DIR}`)
   console.log(`[semiconductor-hub] rclone remote: ${RCLONE_REMOTE || '(not configured)'}`)

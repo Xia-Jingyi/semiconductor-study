@@ -48,14 +48,14 @@ export default defineConfig({
       includeAssets: ['wafer.svg'],
       manifest: {
         id: './',
-        name: '硅工艺课 · 半导体制造学习笔记',
-        short_name: '硅工艺课',
+        name: '个人 AI 工作台 · Agent & 云盘',
+        short_name: 'AI 工作台',
         lang: 'zh-CN',
         start_url: './',
         scope: './',
         display: 'standalone',
-        theme_color: '#101e19',
-        background_color: '#f4f6f1',
+        theme_color: '#0f766e',
+        background_color: '#f6f7f9',
         icons: [
           { src: 'wafer.svg', sizes: 'any', type: 'image/svg+xml' },
           { src: 'wafer-192.png', sizes: '192x192', type: 'image/png' },
