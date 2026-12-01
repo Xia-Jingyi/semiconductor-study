@@ -338,7 +338,7 @@ app.post('/api/console/chat', requireAuth, async (req, res) => {
       return res.end()
     }
     const controller = new AbortController()
-    req.on('close', () => controller.abort())
+    res.on('close', () => { if (!res.writableEnded) controller.abort() })
     try {
       const messages = [
         { role: 'system', content: LLM_SYSTEM_PROMPT },
@@ -419,9 +419,9 @@ app.post('/api/console/chat', requireAuth, async (req, res) => {
     child.kill('SIGTERM')
   }, CLI_TIMEOUT_SEC * 1000)
 
-  req.on('close', () => {
+  res.on('close', () => {
     clearTimeout(timer)
-    if (!child.killed) child.kill('SIGTERM')
+    if (!res.writableEnded && !child.killed) child.kill('SIGTERM')
   })
 
   child.stdout.on('data', d => sseSend(res, 'chunk', { text: d.toString('utf8') }))
