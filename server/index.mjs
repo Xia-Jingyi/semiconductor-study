@@ -4,6 +4,7 @@ import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import express from 'express'
+import compression from 'compression'
 import Busboy from 'busboy'
 import { mountConversations } from './conversations.mjs'
 import { runApi } from './agent-runner.mjs'
@@ -72,6 +73,13 @@ fs.mkdirSync(WS_OUTPUT_DIR, { recursive: true })
 
 const app = express()
 app.disable('x-powered-by')
+app.use(compression({
+  threshold: 1024,
+  filter: (req, res) => {
+    if (req.path.endsWith('/stream') || req.path === '/api/console/chat') return false
+    return compression.filter(req, res)
+  },
+}))
 
 // ======================================================
 // Security: HMAC-signed HttpOnly session cookie + rate limit
@@ -632,8 +640,20 @@ app.use('/api', (err, _req, res, next) => {
 })
 
 if (fs.existsSync(WEB_DIST_DIR)) {
-  app.use(express.static(WEB_DIST_DIR, { maxAge: '1h' }))
+  app.use('/assets', express.static(path.join(WEB_DIST_DIR, 'assets'), {
+    maxAge: '365d',
+    immutable: true,
+  }))
+  app.use(express.static(WEB_DIST_DIR, {
+    maxAge: '1h',
+    setHeaders: (res, filePath) => {
+      if (filePath.endsWith('index.html') || filePath.endsWith('sw.js') || filePath.endsWith('manifest.webmanifest')) {
+        res.setHeader('Cache-Control', 'no-cache')
+      }
+    },
+  }))
   app.get('*', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-cache')
     res.sendFile(path.join(WEB_DIST_DIR, 'index.html'))
   })
 } else {
@@ -648,3 +668,5 @@ const server = app.listen(PORT, HOST, () => {
   console.log(`[semiconductor-hub] workspace: ${WORKSPACE_DIR}`)
   console.log(`[semiconductor-hub] rclone remote: ${RCLONE_REMOTE || '(not configured)'}`)
 })
+server.keepAliveTimeout = 65000
+server.headersTimeout = 66000
