@@ -544,17 +544,33 @@
     "chapterTitle": "半导体/绝缘体界面与热氧化"
   },
   {
-    "term": "偏析 / 分凝",
-    "en": "Segregation",
-    "brief": "掺杂剂在材料界面两侧有不同的平衡浓度或占据倾向。",
+    "term": "两步扩散",
+    "en": "Two-Step Diffusion",
+    "brief": "先通过恒定源预沉积（erfc）或注入定量引入杂质，再经封闭表面有限源推进（Gaussian）调节结深与表面浓度的经典流程。",
     "chapter": "ch07",
     "chapterNumber": 7,
     "chapterTitle": "半导体掺杂与扩散"
   },
   {
-    "term": "固溶度",
-    "en": "Solid Solubility",
-    "brief": "给定温度下杂质能稳定固溶于晶体的浓度上限。",
+    "term": "二次离子质谱与扩展电阻",
+    "en": "SIMS & Spreading Resistance Profiling (SRP)",
+    "brief": "两种互补的深度剖面表征技术：SIMS 测总化学杂质浓度，SRP 测电学激活的自由载流子浓度分布。",
+    "chapter": "ch07",
+    "chapterNumber": 7,
+    "chapterTitle": "半导体掺杂与扩散"
+  },
+  {
+    "term": "偏析系数",
+    "en": "Segregation Coefficient",
+    "brief": "杂质在两种材料（如 Si 与 SiO2）界面达到热力学平衡时的浓度比 m = C_Si / C_SiO2，决定表面耗尽或雪犁堆积。",
+    "chapter": "ch07",
+    "chapterNumber": 7,
+    "chapterTitle": "半导体掺杂与扩散"
+  },
+  {
+    "term": "反短沟道效应",
+    "en": "Reverse Short-Channel Effect (RSCE)",
+    "brief": "源漏注入损伤产生的点缺陷梯度驱动沟道硼逆浓度梯度向表面富集，造成晶体管沟道越短、阈值电压反而升高的现象。",
     "chapter": "ch07",
     "chapterNumber": 7,
     "chapterTitle": "半导体掺杂与扩散"
@@ -562,7 +578,7 @@
   {
     "term": "扩散",
     "en": "Diffusion",
-    "brief": "原子随机迁移形成的质量输运，净通量受浓度梯度等驱动。",
+    "brief": "原子在热激活下经晶格随机跳跃形成的宏观质量输运，由浓度梯度、电场与点缺陷共同驱动。",
     "chapter": "ch07",
     "chapterNumber": 7,
     "chapterTitle": "半导体掺杂与扩散"
@@ -570,55 +586,95 @@
   {
     "term": "掺杂",
     "en": "Doping",
-    "brief": "引入能改变载流子浓度的杂质，形成指定电性的区域。",
+    "brief": "向半导体中有控制地引入施主或受主杂质，以精确设定局部导电类型与载流子浓度。",
     "chapter": "ch07",
     "chapterNumber": 7,
     "chapterTitle": "半导体掺杂与扩散"
   },
   {
-    "term": "片电阻",
-    "en": "Sheet Resistance",
-    "brief": "表征薄导电层的电阻，通常用欧姆每方块表示。",
+    "term": "氧化增强/抑制扩散",
+    "en": "OED / ORD",
+    "brief": "热氧化向硅注入过量自间隙原子 I 并通过复合压低空位 V，导致间隙主导的 B/P 扩散加快（OED）而空位主导的 Sb 扩散变慢（ORD）。",
     "chapter": "ch07",
     "chapterNumber": 7,
     "chapterTitle": "半导体掺杂与扩散"
   },
   {
-    "term": "自间隙原子",
-    "en": "Self-Interstitial",
-    "brief": "进入晶格间隙的基体原子，可参与扩散并与空位复合。",
+    "term": "电学固溶度",
+    "en": "Electrical Solubility",
+    "brief": "杂质在半导体中占据替位并电离贡献自由载流子的平衡浓度上限（硅中 B/P/As 均约 2×10^20 cm^-3），常低于化学固溶度。",
+    "chapter": "ch07",
+    "chapterNumber": 7,
+    "chapterTitle": "半导体掺杂与扩散"
+  },
+  {
+    "term": "自间隙原子与空位",
+    "en": "Self-Interstitial & Vacancy",
+    "brief": "硅晶体中的两类核心本征点缺陷（I 与 V），分别为挤入晶格间隙的硅原子与缺失硅原子的空格点，是杂质迁移的必要媒介。",
     "chapter": "ch07",
     "chapterNumber": 7,
     "chapterTitle": "半导体掺杂与扩散"
   },
   {
     "term": "菲克定律",
-    "en": "Fick’s Laws",
-    "brief": "将浓度梯度与扩散通量联系起来，再通过局部质量守恒求取浓度的时间变化。",
+    "en": "Fick's Laws",
+    "brief": "第一定律将扩散通量与浓度梯度相连，第二定律结合质量守恒给出浓度随时间与空间的演化方程。",
     "chapter": "ch07",
     "chapterNumber": 7,
     "chapterTitle": "半导体掺杂与扩散"
   },
   {
+    "term": "薄层电阻",
+    "en": "Sheet Resistance",
+    "brief": "表征薄导电层导电能力的几何无关参数（Ω/□），对非均匀层等于电导率沿结深积分的倒数。",
+    "chapter": "ch07",
+    "chapterNumber": 7,
+    "chapterTitle": "半导体掺杂与扩散"
+  },
+  {
+    "term": "“+1”模型与 {311} 缺陷",
+    "en": "+1 Model & {311} Defects",
+    "brief": "I-V 复合后每颗替位掺杂原子净剩一个硅自间隙原子，在退火中聚集成杆状 {311} 团簇并随后缓慢蒸发。",
+    "chapter": "ch08",
+    "chapterNumber": 8,
+    "chapterTitle": "离子注入"
+  },
+  {
     "term": "固相外延再生",
-    "en": "Solid-Phase Epitaxial Regrowth",
-    "brief": "非晶部分在加热时以相邻晶体为模板恢复晶格排列。",
+    "en": "Solid-Phase Epitaxial Regrowth (SPE)",
+    "brief": "非晶硅层在 500–600°C 下以底部单晶为模板逐层恢复单晶结构并顺带激活掺杂的过程。",
     "chapter": "ch08",
     "chapterNumber": 8,
     "chapterTitle": "离子注入"
   },
   {
-    "term": "投影射程",
-    "en": "Projected Range",
-    "brief": "离子最终位置沿指定方向的平均投影深度。",
+    "term": "射程末端缺陷",
+    "en": "End-of-Range (EOR) Defects",
+    "brief": "SPE 再生后残留在原非晶/单晶交界（a/c 界面）下方的稳定外禀型位错环，落在耗尽区易引发漏电。",
     "chapter": "ch08",
     "chapterNumber": 8,
     "chapterTitle": "离子注入"
   },
   {
-    "term": "核阻止",
-    "en": "Nuclear Stopping",
-    "brief": "入射离子通过与靶原子核的碰撞损失能量。",
+    "term": "投影射程与展宽",
+    "en": "Projected Range (Rp) & Straggle (ΔRp)",
+    "brief": "离子最终停留位置在垂直表面方向上的平均深度及其标准差，分别决定剖面峰值位置与宽度。",
+    "chapter": "ch08",
+    "chapterNumber": 8,
+    "chapterTitle": "离子注入"
+  },
+  {
+    "term": "核阻止与电子阻止",
+    "en": "Nuclear & Electronic Stopping",
+    "brief": "离子减速的两大机制：核阻止为弹性碰撞并造成晶格位移损伤，电子阻止为非弹性拖拽并主要生热。",
+    "chapter": "ch08",
+    "chapterNumber": 8,
+    "chapterTitle": "离子注入"
+  },
+  {
+    "term": "毫秒闪光退火",
+    "en": "Flash Lamp Annealing (FLA)",
+    "brief": "预热后用氙灯毫秒级脉冲将晶圆瞬时加热至 1200°C 以上，以实现高激活、极低 TED 的超浅结退火技术。",
     "chapter": "ch08",
     "chapterNumber": 8,
     "chapterTitle": "离子注入"
@@ -626,79 +682,175 @@
   {
     "term": "沟道效应",
     "en": "Channeling",
-    "brief": "离子沿晶体开放方向受碰撞较少，形成偏深的分布尾部。",
+    "brief": "离子沿单晶晶格的开放轴向或平面通道穿行时碰撞剧减，形成远超随机预测的异常深尾。",
     "chapter": "ch08",
     "chapterNumber": 8,
     "chapterTitle": "离子注入"
   },
   {
-    "term": "退火",
-    "en": "Annealing",
-    "brief": "有控制的热处理，可修复晶格损伤、激活掺杂并改变剖面。",
+    "term": "法拉第杯",
+    "en": "Faraday Cup",
+    "brief": "注入机终端用于收集纯净离子束流并对时间积分以精确计量面剂量的法拉第电荷收集器。",
     "chapter": "ch08",
     "chapterNumber": 8,
     "chapterTitle": "离子注入"
+  },
+  {
+    "term": "等离子体浸没注入",
+    "en": "Plasma Immersion Ion Implantation (PIII)",
+    "brief": "将晶圆直接浸入等离子体并施加负偏压实现全片高通量、三维共形低能注入的无束线掺杂工艺。",
+    "chapter": "ch08",
+    "chapterNumber": 8,
+    "chapterTitle": "离子注入"
+  },
+  {
+    "term": "预非晶化注入",
+    "en": "Pre-Amorphization Implantation (PAI)",
+    "brief": "在主掺杂前先用高剂量 Ge⁺ 或 Si⁺ 将表层硅打成非晶，以彻底消除沟道深尾的工艺。",
+    "chapter": "ch08",
+    "chapterNumber": 8,
+    "chapterTitle": "离子注入"
+  },
+  {
+    "term": "侧壁充电缺口",
+    "en": "Notching",
+    "brief": "干法刻蚀到达绝缘停止层时，底部正电荷积累偏折后续离子，在沟槽底角侧壁咬出横向缺口的现象。",
+    "chapter": "ch09",
+    "chapterNumber": 9,
+    "chapterTitle": "刻蚀技术与化学机械抛光（CMP）"
   },
   {
     "term": "刻蚀",
     "en": "Etching",
-    "brief": "有选择地去除材料，可把光刻图形转移到下方膜层。",
+    "brief": "通过化学或物理手段有选择地去除材料，把光刻掩模图形忠实转移到下方膜层的核心工艺。",
     "chapter": "ch09",
     "chapterNumber": 9,
-    "chapterTitle": "刻蚀与化学机械抛光"
+    "chapterTitle": "刻蚀技术与化学机械抛光（CMP）"
   },
   {
     "term": "化学机械抛光（CMP）",
-    "en": "Chemical-Mechanical Polishing (CMP)",
-    "brief": "结合表面化学反应和机械抛光去除材料、恢复平坦度。",
+    "en": "Chemical-Mechanical Polishing",
+    "brief": "结合浆料化学软化与抛光垫/磨料机械磨除，实现纳米级全局平坦化的核心工艺，广泛用于 STI 与铜互连。",
     "chapter": "ch09",
     "chapterNumber": 9,
-    "chapterTitle": "刻蚀与化学机械抛光"
+    "chapterTitle": "刻蚀技术与化学机械抛光（CMP）"
   },
   {
-    "term": "原子层刻蚀",
-    "en": "Atomic Layer Etching (ALE)",
-    "brief": "通过循环的表面改性和受控去除获得极小且稳定的每周期去除量。",
+    "term": "博世工艺",
+    "en": "Bosch Process",
+    "brief": "交替循环 C4F8 侧壁钝化与 SF6 高速刻硅的深硅刻蚀技术，可高速刻出超高深宽比垂直沟槽（伴随微扇贝纹）。",
     "chapter": "ch09",
     "chapterNumber": 9,
-    "chapterTitle": "刻蚀与化学机械抛光"
+    "chapterTitle": "刻蚀技术与化学机械抛光（CMP）"
   },
   {
-    "term": "深宽比相关刻蚀",
-    "en": "Aspect Ratio Dependent Etching (ARDE)",
-    "brief": "开口深宽比改变粒子输运与局部去除速率的现象。",
+    "term": "原子层刻蚀（ALE）",
+    "en": "Atomic Layer Etching",
+    "brief": "将自限表面改性与低能离子受控移除拆分为循环步骤，实现单原子层或亚纳米级精度控制的前沿刻蚀技术。",
     "chapter": "ch09",
     "chapterNumber": 9,
-    "chapterTitle": "刻蚀与化学机械抛光"
+    "chapterTitle": "刻蚀技术与化学机械抛光（CMP）"
   },
   {
-    "term": "碟形凹陷",
-    "en": "Dishing",
-    "brief": "抛光后线槽中的材料表面低于相邻介质。",
+    "term": "各向异性度",
+    "en": "Degree of Anisotropy",
+    "brief": "衡量刻蚀方向性的指标 A = 1 - r_lat / r_vert；A=0 为完全各向同性，A=1 为理想垂直刻蚀。",
     "chapter": "ch09",
     "chapterNumber": 9,
-    "chapterTitle": "刻蚀与化学机械抛光"
+    "chapterTitle": "刻蚀技术与化学机械抛光（CMP）"
+  },
+  {
+    "term": "微负载效应",
+    "en": "Microloading Effect",
+    "brief": "晶圆局部图形密度过高导致反应自由基被快速耗尽，从而使密集区刻蚀速率低于孤立区的现象。",
+    "chapter": "ch09",
+    "chapterNumber": 9,
+    "chapterTitle": "刻蚀技术与化学机械抛光（CMP）"
+  },
+  {
+    "term": "深宽比相关刻蚀（ARDE）",
+    "en": "Aspect Ratio Dependent Etching (RIE Lag)",
+    "brief": "因视角阴影、侧壁黏附与产物排出受阻，导致深而窄的沟槽/孔比宽沟槽刻蚀速率更慢的现象。",
+    "chapter": "ch09",
+    "chapterNumber": 9,
+    "chapterTitle": "刻蚀技术与化学机械抛光（CMP）"
+  },
+  {
+    "term": "电感耦合等离子体（ICP）",
+    "en": "Inductively Coupled Plasma",
+    "brief": "通过顶部电感源功率和底部衬底偏压双旋钮解耦，分别独立控制自由基密度与离子轰击能量的高密度刻蚀设备。",
+    "chapter": "ch09",
+    "chapterNumber": 9,
+    "chapterTitle": "刻蚀技术与化学机械抛光（CMP）"
+  },
+  {
+    "term": "碟形凹陷与侵蚀",
+    "en": "Dishing & Erosion",
+    "brief": "CMP 过抛阶段因材料软硬差异与抛光垫弹性导致的缺陷：宽金属线中凹为碟形凹陷，密集阵列区整体下沉为侵蚀。",
+    "chapter": "ch09",
+    "chapterNumber": 9,
+    "chapterTitle": "刻蚀技术与化学机械抛光（CMP）"
+  },
+  {
+    "term": "离子增强化学刻蚀",
+    "en": "Ion-Enhanced Chemical Etching",
+    "brief": "定向离子轰击与活性自由基化学反应协同作用，使垂直刻蚀速率较两者单独作用提升一个数量级以上。",
+    "chapter": "ch09",
+    "chapterNumber": 9,
+    "chapterTitle": "刻蚀技术与化学机械抛光（CMP）"
+  },
+  {
+    "term": "缓冲氧化层刻蚀液（BOE）",
+    "en": "Buffered Oxide Etch",
+    "brief": "由 NH4F 与 HF 混合的湿法刻蚀液，用于稳定刻蚀 SiO2 并减轻光刻胶脱落，对 Si 与 Si3N4 选择比极高。",
+    "chapter": "ch09",
+    "chapterNumber": 9,
+    "chapterTitle": "刻蚀技术与化学机械抛光（CMP）"
+  },
+  {
+    "term": "虚拟金属填充",
+    "en": "Dummy Fill",
+    "brief": "在版图金属稀疏区插入无电气功能的冗余金属图形，以均衡全局图案密度、抑制 CMP 碟形凹陷与侵蚀的工程对策。",
+    "chapter": "ch09",
+    "chapterNumber": 9,
+    "chapterTitle": "刻蚀技术与化学机械抛光（CMP）"
   },
   {
     "term": "选择比",
     "en": "Selectivity",
-    "brief": "相同条件下目标材料与另一材料的刻蚀或抛光速率之比。",
+    "brief": "相同工艺条件下，目标被刻蚀材料与停止层（或掩模层）刻蚀速率之比（S = r1 / r2）。",
     "chapter": "ch09",
     "chapterNumber": 9,
-    "chapterTitle": "刻蚀与化学机械抛光"
+    "chapterTitle": "刻蚀技术与化学机械抛光（CMP）"
   },
   {
     "term": "鞘层",
     "en": "Sheath",
-    "brief": "等离子体靠近边界处的非准中性区域，可定向加速离子。",
+    "brief": "等离子体与腔壁/晶圆间自发形成的非准中性暗区，其强电场垂直加速正离子赋予干法刻蚀方向性。",
     "chapter": "ch09",
     "chapterNumber": 9,
-    "chapterTitle": "刻蚀与化学机械抛光"
+    "chapterTitle": "刻蚀技术与化学机械抛光（CMP）"
+  },
+  {
+    "term": "临界厚度",
+    "en": "Critical Thickness (hc)",
+    "brief": "异质外延中薄膜能靠弹性应变保持完全相干而不产生失配位错的最大厚度阈值。",
+    "chapter": "ch10",
+    "chapterNumber": 10,
+    "chapterTitle": "薄膜沉积"
+  },
+  {
+    "term": "低压化学气相沉积",
+    "en": "Low-Pressure CVD (LPCVD)",
+    "brief": "在 0.1–2 Torr 低压下大幅提高气相扩散系数，使工艺运行于表面反应受限区以实现百片高均匀批产的 CVD 技术。",
+    "chapter": "ch10",
+    "chapterNumber": 10,
+    "chapterTitle": "薄膜沉积"
   },
   {
     "term": "化学气相沉积",
     "en": "Chemical Vapor Deposition (CVD)",
-    "brief": "利用到达表面的气相前驱体发生化学反应形成薄膜。",
+    "brief": "利用气相前驱体输运至加热衬底表面发生化学反应生成固态薄膜的工艺家族。",
     "chapter": "ch10",
     "chapterNumber": 10,
     "chapterTitle": "薄膜沉积"
@@ -706,7 +858,7 @@
   {
     "term": "原子层沉积",
     "en": "Atomic Layer Deposition (ALD)",
-    "brief": "交替进行可饱和的表面半反应，逐周期增加薄膜厚度。",
+    "brief": "通过交替脉冲与吹扫两个自限化学吸附半反应，以每周期约 0.1 nm 的原子级精度实现近 100% 共形覆盖的技术。",
     "chapter": "ch10",
     "chapterNumber": 10,
     "chapterTitle": "薄膜沉积"
@@ -714,7 +866,7 @@
   {
     "term": "台阶覆盖率",
     "en": "Step Coverage",
-    "brief": "有台阶或开口的结构上，指定位置膜厚与顶部参考膜厚之比。",
+    "brief": "微纳台阶或深孔内指定位置（侧壁最薄处或底部）膜厚与平坦顶面参考膜厚之比，用于衡量共形性。",
     "chapter": "ch10",
     "chapterNumber": 10,
     "chapterTitle": "薄膜沉积"
@@ -722,7 +874,15 @@
   {
     "term": "外延",
     "en": "Epitaxy",
-    "brief": "以已有晶体为模板形成与其有取向关系的晶体层。",
+    "brief": "以单晶衬底为模板生长与之具有严格晶体取向关系的单晶薄膜，分为同质外延与异质外延。",
+    "chapter": "ch10",
+    "chapterNumber": 10,
+    "chapterTitle": "薄膜沉积"
+  },
+  {
+    "term": "横向外延过生长",
+    "en": "Epitaxial Lateral Overgrowth (ELO)",
+    "brief": "通过介质掩模上的窄种子窗口长出晶体并向掩模上方横向扩展，从而物理拦截衬底穿透位错的降缺陷技术。",
     "chapter": "ch10",
     "chapterNumber": 10,
     "chapterTitle": "薄膜沉积"
@@ -730,7 +890,23 @@
   {
     "term": "物理气相沉积",
     "en": "Physical Vapor Deposition (PVD)",
-    "brief": "将源材料以蒸发、溅射等物理方式送到衬底形成薄膜。",
+    "brief": "不依赖化学热解，通过溅射或蒸发等纯物理方式将源材料搬运至晶圆表面的低温沉积工艺。",
+    "chapter": "ch10",
+    "chapterNumber": 10,
+    "chapterTitle": "薄膜沉积"
+  },
+  {
+    "term": "离化金属等离子体溅射",
+    "en": "Ionized Metal Plasma (IMP) / SIP",
+    "brief": "将溅射出的金属原子高比例离化并结合晶圆负偏压垂直加速，以大幅提升高深宽比通孔底部覆盖率的先进 PVD 技术。",
+    "chapter": "ch10",
+    "chapterNumber": 10,
+    "chapterTitle": "薄膜沉积"
+  },
+  {
+    "term": "等离子体增强化学气相沉积",
+    "en": "Plasma-Enhanced CVD (PECVD)",
+    "brief": "利用射频等离子体解离前驱体产生高活性自由基，在 250–450°C 低温下高速沉积介质膜的技术。",
     "chapter": "ch10",
     "chapterNumber": 10,
     "chapterTitle": "薄膜沉积"
@@ -738,15 +914,15 @@
   {
     "term": "薄膜沉积",
     "en": "Deposition",
-    "brief": "在衬底上增加具有指定厚度、组分与功能的薄膜。",
+    "brief": "通过化学或物理手段在晶圆表面生长指定厚度、组分与功能的半导体、介质或金属薄膜。",
     "chapter": "ch10",
     "chapterNumber": 10,
     "chapterTitle": "薄膜沉积"
   },
   {
     "term": "黏附系数",
-    "en": "Sticking Coefficient",
-    "brief": "入射粒子在碰到表面后被捕获的概率。",
+    "en": "Sticking Coefficient (Sc)",
+    "brief": "入射粒子撞击衬底表面后被立即捕获成膜的概率（0≤Sc≤1），Sc 越低则粒子反弹越多、共形性越好。",
     "chapter": "ch10",
     "chapterNumber": 10,
     "chapterTitle": "薄膜沉积"
@@ -754,49 +930,113 @@
   {
     "term": "低介电常数介质",
     "en": "Low-k Dielectric",
-    "brief": "相对介电常数较低、用于减小互连寄生电容的绝缘材料。",
+    "brief": "相对介电常数低于 SiO2（3.9）的绝缘材料（如 FSG、SiCOH、多孔 ULK 与空气隙），用于压低互连寄生电容。",
     "chapter": "ch11",
     "chapterNumber": 11,
-    "chapterTitle": "后端互连工艺"
+    "chapterTitle": "后端互连工艺技术"
+  },
+  {
+    "term": "分布 RC 延迟",
+    "en": "Distributed RC Delay",
+    "brief": "信号沿兼具分布电阻与寄生电容的互连线传播时的时间延迟，未加中继器时按导线长度平方（L²）增长。",
+    "chapter": "ch11",
+    "chapterNumber": 11,
+    "chapterTitle": "后端互连工艺技术"
+  },
+  {
+    "term": "双大马士革工艺",
+    "en": "Dual Damascene",
+    "brief": "在绝缘介质中组合刻蚀出通孔与上层线槽后，一次性同步沉积阻挡层、填铜并经 CMP 抛平的铜互连主流工艺。",
+    "chapter": "ch11",
+    "chapterNumber": 11,
+    "chapterTitle": "后端互连工艺技术"
   },
   {
     "term": "后道工艺（后端互连）",
     "en": "Back-End-of-Line (BEOL)",
-    "brief": "在有源器件之上建立接触、金属线、通孔、介质与保护层。",
+    "brief": "在晶体管有源区制造完成后，逐层构建接触孔、多层金属导线、通孔、低 k 介质与钝化保护层的全套工艺。",
     "chapter": "ch11",
     "chapterNumber": 11,
-    "chapterTitle": "后端互连工艺"
+    "chapterTitle": "后端互连工艺技术"
   },
   {
-    "term": "比接触电阻",
-    "en": "Specific Contact Resistivity",
-    "brief": "表征接触界面传输阻力的面积归一化参数。",
+    "term": "扩散阻挡层",
+    "en": "Diffusion Barrier",
+    "brief": "包裹在铜或接触孔周围的致密薄膜（如 TaN/Ta、TiN），用于阻断金属与硅/介质间的互扩散并提升粘附。",
     "chapter": "ch11",
     "chapterNumber": 11,
-    "chapterTitle": "后端互连工艺"
+    "chapterTitle": "后端互连工艺技术"
+  },
+  {
+    "term": "欧姆接触与比接触电阻",
+    "en": "Ohmic Contact & Specific Contact Resistivity",
+    "brief": "呈线性低阻双向导通的金属-半导体接触，通常靠重掺杂量子隧穿实现；ρc 为面积归一化界面阻值（Ω·cm²）。",
+    "chapter": "ch11",
+    "chapterNumber": 11,
+    "chapterTitle": "后端互连工艺技术"
   },
   {
     "term": "电迁移",
-    "en": "Electromigration",
-    "brief": "电流驱动金属原子迁移，可使导线局部形成空洞或隆起。",
+    "en": "Electromigration (EM)",
+    "brief": "高电流密度下电子风向金属原子传递动量，引起原子净迁移，在通孔或界面处诱发阴极空洞开路与阳极小丘短路。",
     "chapter": "ch11",
     "chapterNumber": 11,
-    "chapterTitle": "后端互连工艺"
+    "chapterTitle": "后端互连工艺技术"
   },
   {
-    "term": "芯粒",
-    "en": "Chiplet",
-    "brief": "可通过先进封装与其他裸片组合，实现系统功能的模块化裸片。",
+    "term": "硅通孔与混合键合",
+    "en": "TSV & Cu-Cu Hybrid Bonding",
+    "brief": "穿透硅衬底的垂直导电柱（TSV）与无焊料直接铜-铜/介质同步键合技术，将 3D 垂直互连节距推进至亚 10 微米级。",
     "chapter": "ch11",
     "chapterNumber": 11,
-    "chapterTitle": "后端互连工艺"
+    "chapterTitle": "后端互连工艺技术"
   },
   {
-    "term": "通孔",
-    "en": "Via",
-    "brief": "连接不同互连金属层的垂直导电结构。",
+    "term": "窄线尺寸效应",
+    "en": "Narrow-Line Size Effect",
+    "brief": "导线缩至十纳米级后，电子表面漫散射、晶界散射及非缩放阻挡层占位共同导致有效电阻率远超体电阻率的现象。",
     "chapter": "ch11",
     "chapterNumber": 11,
-    "chapterTitle": "后端互连工艺"
+    "chapterTitle": "后端互连工艺技术"
+  },
+  {
+    "term": "自对准硅化物",
+    "en": "Salicide (Self-Aligned Silicide)",
+    "brief": "无需额外光刻掩模，仅在暴露硅区与金属反应生成低阻硅化物（TiSi2 → CoSi2 → NiSi）以降低接触与源漏电阻。",
+    "chapter": "ch11",
+    "chapterNumber": 11,
+    "chapterTitle": "后端互连工艺技术"
+  },
+  {
+    "term": "芯粒与硅中介层",
+    "en": "Chiplet & Silicon Interposer",
+    "brief": "将超大单芯片拆分为多颗异构功能小裸片，借助高密度布线的 2.5D 硅转接板（如 CoWoS）互连成高性能系统。",
+    "chapter": "ch11",
+    "chapterNumber": 11,
+    "chapterTitle": "后端互连工艺技术"
+  },
+  {
+    "term": "超填电镀",
+    "en": "Superfill / Superconformal Electroplating",
+    "brief": "利用抑制剂、加速剂与整平剂三种 ppm 级添加剂协同，使铜从深槽孔底部优先向上长满的无空洞填充技术。",
+    "chapter": "ch11",
+    "chapterNumber": 11,
+    "chapterTitle": "后端互连工艺技术"
+  },
+  {
+    "term": "金属剥离",
+    "en": "Lift-off",
+    "brief": "利用倒梯形或底切光刻胶图形沉积金属后再溶胶去除多余金属的图案化方法，广泛用于化合物半导体复杂金属堆栈。",
+    "chapter": "ch11",
+    "chapterNumber": 11,
+    "chapterTitle": "后端互连工艺技术"
+  },
+  {
+    "term": "铝尖刺",
+    "en": "Al Spiking",
+    "brief": "早期纯铝接触硅退火时因硅溶入铝中不均匀，导致铝局部扎入硅衬底刺穿浅 PN 结引发短路的失效现象。",
+    "chapter": "ch11",
+    "chapterNumber": 11,
+    "chapterTitle": "后端互连工艺技术"
   }
 ]

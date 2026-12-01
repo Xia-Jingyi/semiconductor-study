@@ -87,7 +87,7 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
   const touchRef = useRef<{ x: number; y: number } | null>(null)
 
   const deck = useMemo(() => buildDeck(chapter), [chapter])
-  const hasInteractiveViz = ['ch01', 'ch02', 'ch04', 'ch05'].includes(chapter.id)
+  const hasInteractiveViz = true
 
   useEffect(() => { writeLocal('read-mode', mode) }, [mode])
   useEffect(() => { setCardIndex(0) }, [chapter.id])

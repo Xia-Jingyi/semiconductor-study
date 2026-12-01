@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { CrystalWaferViz, DamasceneViz, DepositionViz, DiffusionViz, EtchCmpViz, IonImplantViz, OxidationViz } from './VisualizersExtra'
 
 /* =========================================================
    CH01: Transistor Evolution Interactive Cross-Section
@@ -514,7 +515,14 @@ export function LithographyViz() {
 export function ChapterVisualizer({ chapterId }: { chapterId: string }) {
   if (chapterId === 'ch01') return <TransistorEvolutionViz />
   if (chapterId === 'ch02') return <CmosStepperViz />
+  if (chapterId === 'ch03') return <CrystalWaferViz />
   if (chapterId === 'ch04') return <WaferYieldViz />
   if (chapterId === 'ch05') return <LithographyViz />
+  if (chapterId === 'ch06') return <OxidationViz />
+  if (chapterId === 'ch07') return <DiffusionViz />
+  if (chapterId === 'ch08') return <IonImplantViz />
+  if (chapterId === 'ch09') return <EtchCmpViz />
+  if (chapterId === 'ch10') return <DepositionViz />
+  if (chapterId === 'ch11') return <DamasceneViz />
   return null
 }

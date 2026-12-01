@@ -64,7 +64,7 @@ function Dashboard({ chapters, progress }: { chapters: (Chapter | null)[]; progr
             const c = chapters[n - 1]
             const done = progress.completed.includes(chapterId(n))
             return <a href={chapterHref(n)} className="chapter-tile" key={n}>
-              <span className="chapter-number">第 {String(n).padStart(2, '0')} 章 {[1, 2, 4, 5].includes(n) && <em className="viz-tag">✨ 互动图解</em>}</span>
+              <span className="chapter-number">第 {String(n).padStart(2, '0')} 章 <em className="viz-tag">✨ 互动图解</em></span>
               <strong>{c?.title ?? fallback}</strong>
               <span className="tile-bottom"><span>{c ? c.readingMinutes + ' 分钟 · ' + (done ? '已学完' : progress.attempts[c.id] || progress.resume === n ? '学习中' : '未开始') : '正在撰写中'}</span><span aria-hidden="true">↗</span></span>
             </a>
