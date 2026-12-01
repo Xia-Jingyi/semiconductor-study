@@ -307,3 +307,16 @@ footer { margin: 22px 0 4px; font-size: .82rem; color: var(--muted); text-align:
 .chat-meta { display: inline-block; font-size: .72rem; font-weight: 750; color: var(--accent); margin-bottom: 4px; }
 .console-input-bar { display: flex; gap: 8px; align-items: flex-end; }
 .console-input-bar textarea { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 11px; border: 1px solid var(--edge); background: var(--paper); color: var(--ink); font: inherit; resize: vertical; }
+
+/* Clean Log Drawer & Workspace File Panel */
+.active-btn { border-color: var(--accent) !important; background: var(--accent-soft) !important; }
+.log-drawer { margin-top: 8px; border-top: 1px dashed var(--edge); padding-top: 6px; font-size: .78rem; color: var(--muted); }
+.log-drawer summary { cursor: pointer; font-weight: 600; }
+.log-drawer pre { margin: 6px 0 0; padding: 8px; border-radius: 8px; background: var(--paper); border: 1px solid var(--edge); overflow-x: auto; white-space: pre-wrap; font-size: .74rem; max-height: 220px; }
+.ws-panel { padding: 12px; }
+.ws-btns { display: flex; gap: 5px; flex-wrap: wrap; }
+.ws-btns .quiet { min-height: 34px; padding: 4px 8px; font-size: .8rem; }
+.attach-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.attach-chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); font-size: .8rem; font-weight: 700; }
+.attach-chip button { border: 0; background: transparent; padding: 0 2px; font-weight: 800; color: inherit; }
+.attach-btn { min-width: 44px; justify-content: center; font-size: 1.15rem; padding: 0; }

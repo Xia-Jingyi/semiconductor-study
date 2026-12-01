@@ -8,7 +8,6 @@ import Busboy from 'busboy'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
-// Minimal .env loader (zero extra dependencies)
 function loadEnv(envPath) {
   if (!fs.existsSync(envPath)) return
   const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/)
@@ -34,6 +33,9 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || ''
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex')
 const WEB_DIST_DIR = path.resolve(__dirname, process.env.WEB_DIST_DIR || '../web/dist')
 const UPLOAD_DIR = path.resolve(__dirname, process.env.UPLOAD_DIR || './uploads')
+const WORKSPACE_DIR = path.resolve(__dirname, process.env.WORKSPACE_DIR || '/var/lib/semiconductor-hub/workspace')
+const WS_INPUT_DIR = path.join(WORKSPACE_DIR, 'input')
+const WS_OUTPUT_DIR = path.join(WORKSPACE_DIR, 'output')
 const MAX_UPLOAD_MB = Number(process.env.MAX_UPLOAD_MB || 2048)
 const RCLONE_REMOTE = (process.env.RCLONE_REMOTE || '').trim()
 const RCLONE_DELETE_AFTER_SYNC = (process.env.RCLONE_DELETE_AFTER_SYNC || 'true').toLowerCase() === 'true'
@@ -44,12 +46,11 @@ const LLM_MODEL = process.env.LLM_MODEL || 'gpt-4o-mini'
 const LLM_SYSTEM_PROMPT = process.env.LLM_SYSTEM_PROMPT || '你是一个专业、简洁的中文 AI 助手。'
 
 const CLI_ENABLED = (process.env.CLI_ENABLED || 'true').toLowerCase() === 'true'
-const CLI_WORKDIR = process.env.CLI_WORKDIR || process.cwd()
-const CLI_TIMEOUT_SEC = Number(process.env.CLI_TIMEOUT_SEC || 180)
+const CLI_WORKDIR = process.env.CLI_WORKDIR || WORKSPACE_DIR
+const CLI_TIMEOUT_SEC = Number(process.env.CLI_TIMEOUT_SEC || 240)
 let CLI_AGENTS = {
-  codex: ['codex', 'exec', '{prompt}'],
-  claude: ['claude', '-p', '{prompt}'],
-  agy: ['agy', '--prompt', '{prompt}'],
+  codex: ['/usr/bin/codex', 'exec', '--skip-git-repo-check', '--sandbox', 'workspace-write', '{prompt}'],
+  agy: ['/home/azureuser/.local/bin/agy', '-p', '{prompt}'],
   shell: ['bash', '-lc', '{prompt}'],
 }
 try {
@@ -59,6 +60,8 @@ try {
 }
 
 fs.mkdirSync(UPLOAD_DIR, { recursive: true })
+fs.mkdirSync(WS_INPUT_DIR, { recursive: true })
+fs.mkdirSync(WS_OUTPUT_DIR, { recursive: true })
 
 const app = express()
 app.disable('x-powered-by')
@@ -69,7 +72,7 @@ app.use(express.json({ limit: '2mb' }))
 // ======================================================
 const COOKIE_NAME = 'sh_session'
 const SESSION_TTL_MS = 7 * 24 * 3600 * 1000
-const loginAttempts = new Map() // ip -> { count, resetAt }
+const loginAttempts = new Map()
 
 function signSession(exp) {
   const payload = String(exp)
@@ -114,6 +117,7 @@ app.get('/api/health', (_req, res) => {
     cliEnabled: CLI_ENABLED,
     cliAgents: Object.keys(CLI_AGENTS),
     maxUploadMb: MAX_UPLOAD_MB,
+    workspaceDir: WORKSPACE_DIR,
   })
 })
 
@@ -154,25 +158,43 @@ app.post('/api/auth/logout', (_req, res) => {
   res.json({ ok: true })
 })
 
-// ======================================================
-// B. Streaming Large File Upload + Async rclone -> Google Drive
-// ======================================================
-const syncJobs = new Map() // filename -> { name, size, status, message, updatedAt }
-
-function sanitizeFilename(raw) {
+function sanitizeFilename(raw, withStamp = true) {
   const base = path.basename(String(raw || 'file.bin')).replace(/[\\/:*?"<>|\x00-\x1f]+/g, '_').replace(/^\.+/, '').trim()
+  if (!withStamp) return base || 'file.bin'
   const now = new Date()
   const pad = n => String(n).padStart(2, '0')
   const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`
   return `${stamp}_${base || 'file.bin'}`
 }
 
+function runCmdCapture(bin, args, timeoutMs = 60000) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(bin, args, { stdio: ['ignore', 'pipe', 'pipe'] })
+    let stdout = ''
+    let stderr = ''
+    const timer = setTimeout(() => { child.kill('SIGTERM'); reject(new Error('命令超时')) }, timeoutMs)
+    child.stdout.on('data', d => { stdout += d.toString('utf8') })
+    child.stderr.on('data', d => { stderr += d.toString('utf8') })
+    child.on('error', err => { clearTimeout(timer); reject(err) })
+    child.on('close', code => {
+      clearTimeout(timer)
+      if (code === 0) resolve({ stdout, stderr })
+      else reject(new Error(stderr.trim() || `exit ${code}`))
+    })
+  })
+}
+
+// ======================================================
+// B. Streaming Large File Upload + Async rclone -> Google Drive
+// ======================================================
+const syncJobs = new Map()
+
 function triggerRcloneSync(filePath, filename) {
   const job = syncJobs.get(filename)
   if (!RCLONE_REMOTE) {
     if (job) {
       job.status = 'local_only'
-      job.message = '已保存在服务器（尚未配置 RCLONE_REMOTE 同步到 Google 云盘）'
+      job.message = '已保存在服务器（尚未配置 RCLONE_REMOTE）'
       job.updatedAt = new Date().toISOString()
     }
     return
@@ -188,11 +210,7 @@ function triggerRcloneSync(filePath, filename) {
   child.stderr.on('data', chunk => { errText += chunk.toString('utf8').slice(-400) })
   child.on('error', err => {
     const j = syncJobs.get(filename)
-    if (j) {
-      j.status = 'error'
-      j.message = `rclone 启动失败：${err.message}`
-      j.updatedAt = new Date().toISOString()
-    }
+    if (j) { j.status = 'error'; j.message = `rclone 启动失败：${err.message}`; j.updatedAt = new Date().toISOString() }
   })
   child.on('close', code => {
     const j = syncJobs.get(filename)
@@ -209,10 +227,7 @@ function triggerRcloneSync(filePath, filename) {
 }
 
 app.post('/api/upload', requireAuth, (req, res) => {
-  const bb = Busboy({
-    headers: req.headers,
-    limits: { fileSize: MAX_UPLOAD_MB * 1024 * 1024, files: 20 },
-  })
+  const bb = Busboy({ headers: req.headers, limits: { fileSize: MAX_UPLOAD_MB * 1024 * 1024, files: 20 } })
   const uploaded = []
   let fileError = null
   let pendingWrites = 0
@@ -225,9 +240,8 @@ app.post('/api/upload', requireAuth, (req, res) => {
   }
 
   bb.on('file', (_fieldname, stream, info) => {
-    // Decode UTF-8 filename properly (busboy defaults to latin1)
     const rawName = Buffer.from(info.filename || 'file.bin', 'latin1').toString('utf8')
-    const safeName = sanitizeFilename(rawName)
+    const safeName = sanitizeFilename(rawName, true)
     const destPath = path.join(UPLOAD_DIR, safeName)
     const ws = fs.createWriteStream(destPath)
     let size = 0
@@ -245,8 +259,7 @@ app.post('/api/upload', requireAuth, (req, res) => {
       pendingWrites--
       if (!fileError) {
         const entry = {
-          name: safeName,
-          size,
+          name: safeName, size,
           status: RCLONE_REMOTE ? 'syncing' : 'local_only',
           message: RCLONE_REMOTE ? `已接收，正在同步至 ${RCLONE_REMOTE}…` : '已保存到服务器',
           updatedAt: new Date().toISOString(),
@@ -257,41 +270,22 @@ app.post('/api/upload', requireAuth, (req, res) => {
       }
       maybeReply()
     })
-    ws.on('error', err => {
-      pendingWrites--
-      fileError = `写入失败: ${err.message}`
-      maybeReply()
-    })
+    ws.on('error', err => { pendingWrites--; fileError = `写入失败: ${err.message}`; maybeReply() })
   })
 
-  bb.on('error', err => {
-    fileError = err.message
-    bbFinished = true
-    maybeReply()
-  })
-  bb.on('finish', () => {
-    bbFinished = true
-    maybeReply()
-  })
-
+  bb.on('error', err => { fileError = err.message; bbFinished = true; maybeReply() })
+  bb.on('finish', () => { bbFinished = true; maybeReply() })
   req.pipe(bb)
 })
 
 app.get('/api/upload/list', requireAuth, (_req, res) => {
-  // Merge live syncJobs + any files still on disk in UPLOAD_DIR
   const map = new Map(syncJobs)
   try {
     for (const name of fs.readdirSync(UPLOAD_DIR)) {
       if (!map.has(name)) {
         const st = fs.statSync(path.join(UPLOAD_DIR, name))
         if (st.isFile()) {
-          map.set(name, {
-            name,
-            size: st.size,
-            status: 'local_only',
-            message: '位于服务器本地暂存目录',
-            updatedAt: st.mtime.toISOString(),
-          })
+          map.set(name, { name, size: st.size, status: 'local_only', message: '位于服务器本地暂存目录', updatedAt: st.mtime.toISOString() })
         }
       }
     }
@@ -310,9 +304,138 @@ app.delete('/api/upload/:name', requireAuth, (req, res) => {
 })
 
 // ======================================================
-// C. Dual-Engine Agent Web Console (SSE Streaming)
-//    Mode 1: OpenAI-Compatible LLM API
-//    Mode 2: Local CLI Agent (codex / claude / agy / shell)
+// Workspace File APIs for Agent Processing (input / output / Google Drive)
+// ======================================================
+function resolveWsFolder(folder) {
+  if (folder === 'input') return WS_INPUT_DIR
+  if (folder === 'output') return WS_OUTPUT_DIR
+  return null
+}
+
+function listDirFiles(dir) {
+  try {
+    return fs.readdirSync(dir)
+      .map(name => {
+        const full = path.join(dir, name)
+        const st = fs.statSync(full)
+        return st.isFile() ? { name, size: st.size, mtime: st.mtime.toISOString() } : null
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.mtime.localeCompare(a.mtime))
+  } catch {
+    return []
+  }
+}
+
+app.post('/api/workspace/upload', requireAuth, (req, res) => {
+  const bb = Busboy({ headers: req.headers, limits: { fileSize: 200 * 1024 * 1024, files: 10 } })
+  const uploaded = []
+  let fileError = null
+  let pending = 0
+  let finished = false
+
+  function done() {
+    if (!finished || pending > 0) return
+    if (fileError) return res.status(400).json({ error: fileError })
+    res.json({ ok: true, files: uploaded })
+  }
+
+  bb.on('file', (_f, stream, info) => {
+    const rawName = Buffer.from(info.filename || 'file.bin', 'latin1').toString('utf8')
+    const safeName = sanitizeFilename(rawName, false)
+    const dest = path.join(WS_INPUT_DIR, safeName)
+    const ws = fs.createWriteStream(dest)
+    let size = 0
+    pending++
+    stream.on('data', c => { size += c.length })
+    stream.on('limit', () => { fileError = '单文件上限 200 MB'; ws.destroy(); fs.unlink(dest, () => {}) })
+    stream.pipe(ws)
+    ws.on('finish', () => {
+      pending--
+      if (!fileError) uploaded.push({ name: safeName, relPath: `input/${safeName}`, size })
+      done()
+    })
+    ws.on('error', err => { pending--; fileError = err.message; done() })
+  })
+  bb.on('error', err => { fileError = err.message; finished = true; done() })
+  bb.on('finish', () => { finished = true; done() })
+  req.pipe(bb)
+})
+
+app.get('/api/workspace/files', requireAuth, (_req, res) => {
+  res.json({
+    workspaceDir: WORKSPACE_DIR,
+    rcloneRemote: RCLONE_REMOTE,
+    input: listDirFiles(WS_INPUT_DIR),
+    output: listDirFiles(WS_OUTPUT_DIR),
+  })
+})
+
+app.get('/api/workspace/download/:folder/:name', requireAuth, (req, res) => {
+  const baseDir = resolveWsFolder(req.params.folder)
+  const safe = path.basename(req.params.name || '')
+  if (!baseDir || !safe || safe.includes('..')) return res.status(400).json({ error: '无效路径' })
+  const full = path.join(baseDir, safe)
+  if (!fs.existsSync(full)) return res.status(404).json({ error: '文件不存在' })
+  res.download(full, safe)
+})
+
+app.delete('/api/workspace/:folder/:name', requireAuth, (req, res) => {
+  const baseDir = resolveWsFolder(req.params.folder)
+  const safe = path.basename(req.params.name || '')
+  if (!baseDir || !safe || safe.includes('..')) return res.status(400).json({ error: '无效路径' })
+  const full = path.join(baseDir, safe)
+  if (fs.existsSync(full)) fs.unlinkSync(full)
+  res.json({ ok: true })
+})
+
+app.post('/api/workspace/push-gdrive', requireAuth, async (req, res) => {
+  if (!RCLONE_REMOTE) return res.status(400).json({ error: '未配置 Google 云盘 RCLONE_REMOTE' })
+  const baseDir = resolveWsFolder(req.body?.folder)
+  const safe = path.basename(String(req.body?.name || ''))
+  if (!baseDir || !safe || safe.includes('..')) return res.status(400).json({ error: '无效文件' })
+  const full = path.join(baseDir, safe)
+  if (!fs.existsSync(full)) return res.status(404).json({ error: '文件不存在' })
+  const targetRemote = `${RCLONE_REMOTE.replace(/\/+$/, '')}/output`
+  try {
+    await runCmdCapture('rclone', ['copy', full, targetRemote], 120000)
+    res.json({ ok: true, remotePath: `${targetRemote}/${safe}` })
+  } catch (err) {
+    res.status(500).json({ error: `同步到云盘失败: ${err.message}` })
+  }
+})
+
+app.get('/api/workspace/gdrive-list', requireAuth, async (_req, res) => {
+  if (!RCLONE_REMOTE) return res.status(400).json({ error: '未配置 Google 云盘' })
+  try {
+    const { stdout } = await runCmdCapture('rclone', ['lsjson', RCLONE_REMOTE, '--files-only'], 30000)
+    const raw = JSON.parse(stdout || '[]')
+    const items = raw
+      .map(x => ({ name: x.Name, size: x.Size || 0, mtime: x.ModTime || '' }))
+      .sort((a, b) => b.mtime.localeCompare(a.mtime))
+      .slice(0, 50)
+    res.json({ remote: RCLONE_REMOTE, items })
+  } catch (err) {
+    res.status(500).json({ error: `读取 Google 云盘失败: ${err.message}` })
+  }
+})
+
+app.post('/api/workspace/pull-gdrive', requireAuth, async (req, res) => {
+  if (!RCLONE_REMOTE) return res.status(400).json({ error: '未配置 Google 云盘' })
+  const name = path.basename(String(req.body?.name || ''))
+  if (!name || name.includes('..')) return res.status(400).json({ error: '无效文件名' })
+  const safe = sanitizeFilename(name, false)
+  const dest = path.join(WS_INPUT_DIR, safe)
+  try {
+    await runCmdCapture('rclone', ['copyto', `${RCLONE_REMOTE.replace(/\/+$/, '')}/${name}`, dest], 120000)
+    res.json({ ok: true, name: safe, relPath: `input/${safe}` })
+  } catch (err) {
+    res.status(500).json({ error: `从云盘拉取失败: ${err.message}` })
+  }
+})
+
+// ======================================================
+// C. Dual-Engine Agent Web Console (Clean SSE: stdout=chunk, stderr=log)
 // ======================================================
 function sseSend(res, event, data) {
   res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
@@ -320,12 +443,18 @@ function sseSend(res, event, data) {
 
 app.post('/api/console/chat', requireAuth, async (req, res) => {
   const mode = req.body?.mode === 'cli' ? 'cli' : 'api'
-  const prompt = String(req.body?.prompt || '').trim()
+  const rawPrompt = String(req.body?.prompt || '').trim()
   const history = Array.isArray(req.body?.history) ? req.body.history.slice(-12) : []
   const cliAgent = String(req.body?.cliAgent || 'codex')
+  const cliModel = String(req.body?.cliModel || '').trim()
+  const attachedFiles = Array.isArray(req.body?.attachedFiles) ? req.body.attachedFiles.map(String).filter(Boolean) : []
   const model = String(req.body?.model || LLM_MODEL)
 
-  if (!prompt) return res.status(400).json({ error: '请输入指令或问题' })
+  if (!rawPrompt) return res.status(400).json({ error: '请输入指令或问题' })
+
+  const prompt = attachedFiles.length > 0 && mode === 'cli' && cliAgent !== 'shell'
+    ? `[工作区说明：当前工作目录为 ${WORKSPACE_DIR}。用户附加文件：${attachedFiles.join(', ')}。如需输出新文件请写入 output/ 目录。]\n\n${rawPrompt}`
+    : rawPrompt
 
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8')
   res.setHeader('Cache-Control', 'no-cache, no-transform')
@@ -349,10 +478,7 @@ app.post('/api/console/chat', requireAuth, async (req, res) => {
       ]
       const upstream = await fetch(`${LLM_API_BASE}/chat/completions`, {
         method: 'POST',
-        headers: {
-          Authorization: `Bearer ${LLM_API_KEY}`,
-          'Content-Type': 'application/json',
-        },
+        headers: { Authorization: `Bearer ${LLM_API_KEY}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ model, messages, stream: true }),
         signal: controller.signal,
       })
@@ -395,7 +521,7 @@ app.post('/api/console/chat', requireAuth, async (req, res) => {
 
   // Mode 2: CLI Agent
   if (!CLI_ENABLED) {
-    sseSend(res, 'error', { message: '服务器已禁用 CLI 模式 (CLI_ENABLED=false)' })
+    sseSend(res, 'error', { message: '服务器已禁用 CLI 模式' })
     return res.end()
   }
   const template = CLI_AGENTS[cliAgent]
@@ -404,18 +530,28 @@ app.post('/api/console/chat', requireAuth, async (req, res) => {
     return res.end()
   }
   const [bin, ...rawArgs] = template
-  const args = rawArgs.map(a => (a === '{prompt}' ? prompt : a.replaceAll('{prompt}', prompt)))
+  let args = rawArgs.map(a => (a === '{prompt}' ? prompt : a.replaceAll('{prompt}', prompt)))
+  // Inject optional model flag safely before prompt
+  if (cliModel && (cliAgent === 'agy' || cliAgent === 'codex')) {
+    const flag = cliAgent === 'agy' ? '--model' : '-m'
+    if (cliAgent === 'codex') {
+      // Insert after 'exec'
+      args = [args[0], flag, cliModel, ...args.slice(1)]
+    } else {
+      args = [flag, cliModel, ...args]
+    }
+  }
 
   let child
   try {
-    child = spawn(bin, args, { cwd: CLI_WORKDIR, env: process.env, stdio: ['ignore', 'pipe', 'pipe'] })
+    child = spawn(bin, args, { cwd: WORKSPACE_DIR, env: process.env, stdio: ['ignore', 'pipe', 'pipe'] })
   } catch (err) {
     sseSend(res, 'error', { message: `无法启动命令 ${bin}: ${err.message}` })
     return res.end()
   }
 
   const timer = setTimeout(() => {
-    sseSend(res, 'chunk', { text: `\n\n[超时 ${CLI_TIMEOUT_SEC}s，已中止进程]` })
+    sseSend(res, 'log', { text: `\n[超时 ${CLI_TIMEOUT_SEC}s，已中止进程]\n` })
     child.kill('SIGTERM')
   }, CLI_TIMEOUT_SEC * 1000)
 
@@ -424,11 +560,16 @@ app.post('/api/console/chat', requireAuth, async (req, res) => {
     if (!res.writableEnded && !child.killed) child.kill('SIGTERM')
   })
 
+  // Clean separation: stdout -> chat bubble, stderr -> collapsible log drawer!
   child.stdout.on('data', d => sseSend(res, 'chunk', { text: d.toString('utf8') }))
-  child.stderr.on('data', d => sseSend(res, 'chunk', { text: d.toString('utf8') }))
+  child.stderr.on('data', d => {
+    const text = d.toString('utf8')
+    if (cliAgent === 'shell') sseSend(res, 'chunk', { text })
+    else sseSend(res, 'log', { text })
+  })
   child.on('error', err => {
     clearTimeout(timer)
-    sseSend(res, 'error', { message: `命令执行出错 (${bin}): ${err.message}（请确认服务器已安装该 CLI）` })
+    sseSend(res, 'error', { message: `命令执行出错 (${bin}): ${err.message}` })
     res.end()
   })
   child.on('close', code => {
@@ -455,5 +596,6 @@ if (fs.existsSync(WEB_DIST_DIR)) {
 app.listen(PORT, HOST, () => {
   console.log(`[semiconductor-hub] listening on http://${HOST}:${PORT}`)
   console.log(`[semiconductor-hub] web dist: ${WEB_DIST_DIR} (exists=${fs.existsSync(WEB_DIST_DIR)})`)
+  console.log(`[semiconductor-hub] workspace: ${WORKSPACE_DIR}`)
   console.log(`[semiconductor-hub] rclone remote: ${RCLONE_REMOTE || '(not configured)'}`)
 })
