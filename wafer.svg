@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+  <rect width="192" height="192" rx="36" fill="#101e19"/>
+  <defs><clipPath id="disc"><circle cx="96" cy="96" r="54"/></clipPath></defs>
+  <circle cx="96" cy="96" r="54" fill="#bcf478"/>
+  <path d="M44 69h104M44 96h104M44 123h104M69 44v104M96 44v104m27-104v104" stroke="#26513c" stroke-width="3" clip-path="url(#disc)"/>
+  <path d="M88 149l8-8 8 8" fill="#101e19"/>
+</svg>
