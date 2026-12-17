@@ -526,3 +526,14 @@ footer { margin: 22px 0 4px; font-size: .82rem; color: var(--muted); text-align:
 .litho-range { display: grid; gap: .35rem; }
 .litho-range span { display: flex; justify-content: space-between; }
 .litho-range input { width: 100%; min-height: 44px; accent-color: var(--accent); }
+.litho-figure canvas {
+  display: block;
+  width: 100%;
+  max-width: 460px;
+  height: auto;
+  margin: .75rem auto 0;
+  border-radius: 10px;
+  background: #161f2f;
+}
+.litho-figure .pill { min-height: 44px; }
+.litho-figure .deep p { padding-inline: .8rem; }

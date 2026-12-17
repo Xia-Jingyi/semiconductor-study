@@ -9,6 +9,7 @@ import { chapterHref, readLocal, writeLocal } from './course'
 import { QuizCard } from './QuizCard'
 import { ChapterVisualizer } from './Visualizers'
 import LithographyLesson from './LithographyLesson'
+import LithographyFigures from './LithographyFigures'
 
 function Prose({ text }: { text: string }) {
   return <div className="prose"><Markdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}
@@ -186,13 +187,17 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
             <>
               <span className="card-pill">概念卡片 · {current.secIndex + 1} / {chapter.sections.length}</span>
               <h2 className="card-title">{current.section.title}</h2>
+              {chapter.id === 'ch05' && <LithographyFigures sectionId={current.section.id} />}
 
               <div className="takeaways">
                 <h3>先记住这两点</h3>
                 <ul>{current.section.keyTakeaways.map(line => <li key={line}>{line}</li>)}</ul>
               </div>
 
-              {current.section.diagram && <Flowchart diagram={current.section.diagram} dark={dark} />}
+              {current.section.diagram && (chapter.id === 'ch05' ?
+                <details className="deep"><summary>查看本节流程图</summary>
+                  <Flowchart diagram={current.section.diagram} dark={dark} />
+                </details> : <Flowchart diagram={current.section.diagram} dark={dark} />)}
 
               <div className="intuition-box">
                 <h3>💡 大白话直觉</h3>
@@ -275,6 +280,7 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
         {chapter.overviewDiagram && <Flowchart diagram={chapter.overviewDiagram} dark={dark} />}
         {chapter.sections.map(section => <section className="lesson" key={section.id} id={section.id}>
           <h2>{section.title}</h2>
+          {chapter.id === 'ch05' && <LithographyFigures sectionId={section.id} />}
           <h3>直觉理解</h3><Prose text={section.intuition} />
           <h3>工程视角</h3><Prose text={section.engineering} />
           <div className="takeaways"><h3>本节记住这几点</h3><ul>{section.keyTakeaways.map(line => <li key={line}>{line}</li>)}</ul></div>
