@@ -537,3 +537,67 @@ footer { margin: 22px 0 4px; font-size: .82rem; color: var(--muted); text-align:
 }
 .litho-figure .pill { min-height: 44px; }
 .litho-figure .deep p { padding-inline: .8rem; }
+
+.course-container {
+  --paper: #fcfdff;
+  --surface: #edf2f8;
+  --ink: #19283b;
+  --muted: #526279;
+  --edge: #d8e1ec;
+  --accent: #234f83;
+  --accent-soft: #e4edf9;
+  color: var(--ink);
+  background: var(--surface);
+}
+:root[data-theme="dark"] .course-container {
+  --paper: #1a2738;
+  --surface: #131d2b;
+  --ink: #ebf0f8;
+  --muted: #aebdd1;
+  --edge: #34465e;
+  --accent: #a9caff;
+  --accent-soft: #273e5a;
+}
+.course-container .hero { background: #1c3049; color: #f0f5fc; }
+.course-container .hero .eyebrow, .course-container .hero-copy > p:last-of-type { color: #c9d8ea; }
+.course-container .hero-orbit, .course-container .signal { display: none; }
+.course-container .primary, .course-container .hero-button { background: #28578d; color: #fff; }
+.course-container .primary:hover, .course-container .hero-button:hover { background: #204674; }
+.course-container .study-card { box-shadow: none; animation: none; border-radius: 12px; }
+.course-container .study-card .takeaways { border: 1px solid var(--edge); background: var(--paper); }
+.course-container .study-card .card-title { letter-spacing: -.018em; }
+.course-container .reading-progress { position: sticky; display: block; top: 0; margin-bottom: .25rem; }
+.chapter-outline { display: none; }
+.study-return { display: flex; flex-wrap: wrap; gap: .3rem 1rem; padding: .45rem 1rem; border-bottom: 1px solid var(--edge); color: var(--muted); font-size: .85rem; }
+.process-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem 1rem; margin-block: .6rem; color: var(--muted); font-size: .85rem; }
+.process-legend span { display: inline-flex; align-items: center; gap: .4rem; }
+.process-legend i { width: .8rem; height: .8rem; border: 1px solid var(--edge); border-radius: 2px; }
+.process-choices { display: grid; gap: .4rem; margin-top: .5rem; }
+.process-choices label { display: flex; align-items: center; min-height: 44px; gap: .6rem; padding: .45rem .6rem; border: 1px solid var(--edge); border-radius: 6px; cursor: pointer; }
+.process-choices input { accent-color: var(--accent); flex: 0 0 auto; }
+.process-case-table { width: 100%; margin-block: 1rem; border-collapse: collapse; font-size: .9rem; }
+.process-case-table caption { text-align: left; color: var(--muted); }
+.process-case-table th, .process-case-table td { text-align: left; padding: .35rem .5rem; border-bottom: 1px solid var(--edge); }
+.chapter-practice { max-width: 760px; }
+.chapter-practice textarea { display: block; width: 100%; margin-top: .5rem; padding: .7rem; color: var(--ink); border: 1px solid var(--edge); border-radius: 6px; background: var(--paper); }
+.chapter-practice label { display: block; margin-block: 1rem; }
+.chapter-practice summary { min-height: 44px; }
+@media (min-width: 1024px) {
+  .course-container { width: 100%; min-height: 100%; padding: 24px clamp(24px, 3vw, 52px) 40px; }
+  .course-container .reading { width: 100%; }
+  .course-container .reading-full { width: min(100%, 960px); }
+  .course-container .utility, .course-container .chapter-intro,
+  .course-container .reading > .lesson { max-width: 900px; margin-inline: auto; }
+  .chapter-layout { display: grid; grid-template-columns: minmax(195px, 240px) minmax(0, 1fr); gap: clamp(20px, 3vw, 46px); }
+  .chapter-outline { display: flex; flex-direction: column; gap: 4px; align-self: start; position: sticky; top: 16px; border-right: 1px solid var(--edge); padding-right: 16px; }
+  .chapter-outline h2 { font-size: 1.16rem; margin-bottom: 12px; }
+  .chapter-outline button { border: 0; border-radius: 6px; background: transparent; text-align: left; padding: 8px 10px; color: var(--muted); min-height: 40px; }
+  .chapter-outline button:hover, .chapter-outline button[aria-current] { background: var(--accent-soft); color: var(--accent); }
+  .course-container .study-card { padding: clamp(20px, 3vw, 38px); }
+  .course-container .section-with-figure { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 4px 22px; align-items: start; }
+  .section-with-figure > * { grid-column: 2; }
+  .section-with-figure > .card-pill, .section-with-figure > .card-title { grid-column: 1 / -1; }
+  .section-with-figure > .litho-figure { grid-column: 1; grid-row: 2 / span 6; }
+  .chapter-grid { grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); }
+  .course-container .study-card .prose { max-width: 74ch; }
+}

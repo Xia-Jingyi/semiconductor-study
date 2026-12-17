@@ -94,11 +94,15 @@ export function AgentHub({
   health,
   initialConvId,
   initialAttach,
+  initialStudy,
+  onExitStudy,
   onClearInitial,
 }: {
   health: ServerHealth
   initialConvId?: string | null
   initialAttach?: string[]
+  initialStudy?: { prompt: string; back: string } | null
+  onExitStudy?: () => void
   onClearInitial?: () => void
 }) {
   const [convs, setConvs] = useState<ConversationSummary[]>([])
@@ -110,7 +114,8 @@ export function AgentHub({
   const [mode, setMode] = useState<'cli' | 'api'>(health.cliEnabled !== false ? 'cli' : 'api')
   const [cliAgent, setCliAgent] = useState(health.cliAgents?.[0] || 'codex')
   const [cliModel, setCliModel] = useState('')
-  const [input, setInput] = useState('')
+  const [input, setInput] = useState(initialStudy?.prompt || '')
+  const [studyBack, setStudyBack] = useState(initialStudy?.back)
   const [attached, setAttached] = useState<string[]>(initialAttach || [])
   const [toast, setToast] = useState('')
   const [sending, setSending] = useState(false)
@@ -126,6 +131,28 @@ export function AgentHub({
   function flash(msg: string) {
     setToast(msg)
     setTimeout(() => setToast(t => (t === msg ? '' : t)), 3200)
+  }
+
+  function openConversation(id: string) {
+    if (id !== activeId) {
+      if (initialStudy) {
+        setInput('')
+        setAttached([])
+        onExitStudy?.()
+      }
+      setStudyBack(undefined)
+    }
+    setActiveId(id)
+    setDrawerOpen(false)
+  }
+
+  function startConversation() {
+    if (initialStudy) {
+      setInput('')
+      onExitStudy?.()
+    }
+    setStudyBack(undefined)
+    void createNewConversation()
   }
 
   async function loadConversations() {
@@ -145,7 +172,7 @@ export function AgentHub({
         queued: data.queuedTasks ?? 0,
         max: data.maxConcurrentTasks ?? health.maxConcurrentTasks ?? 2,
       })
-      if (!activeId && list.length > 0) {
+      if (!initialStudy && !activeId && list.length > 0) {
         setActiveId(list[0].id)
       }
     } catch { /* ignore */ }
@@ -164,6 +191,15 @@ export function AgentHub({
       onClearInitial?.()
     }
   }, [initialConvId])
+
+  useEffect(() => {
+    if (initialStudy) {
+      setActiveId(null)
+      setAttached([])
+      setInput(initialStudy.prompt)
+      setStudyBack(initialStudy.back)
+    }
+  }, [initialStudy])
 
   // Subscribe to SSE stream whenever activeId changes
   useEffect(() => {
@@ -389,6 +425,7 @@ export function AgentHub({
       const data = await res.json().catch(() => ({})) as { conversation?: ConversationDetail; error?: string }
       if (!res.ok) { flash(`❌ ${data.error || '发送失败'}`); return }
       if (data.conversation) setActive(data.conversation)
+      if (initialStudy) onExitStudy?.()
       void loadConversations()
     } finally {
       setSending(false)
@@ -412,7 +449,7 @@ export function AgentHub({
       {/* Left Conversation & Multi-Task Sidebar */}
       <aside className={`conv-sidebar ${drawerOpen ? 'open' : ''}`} aria-label="对话列表">
         <div className="conv-side-head">
-          <button type="button" className="btn-primary full" onClick={() => void createNewConversation()}>
+          <button type="button" className="btn-primary full" onClick={startConversation}>
             ＋ 新建对话
           </button>
         </div>
@@ -427,8 +464,8 @@ export function AgentHub({
                 role="button"
                 tabIndex={0}
                 className={`conv-item ${c.id === activeId ? 'active' : ''}`}
-                onClick={() => { setActiveId(c.id); setDrawerOpen(false) }}
-                onKeyDown={e => { if (e.key === 'Enter') { setActiveId(c.id); setDrawerOpen(false) } }}
+                onClick={() => openConversation(c.id)}
+                onKeyDown={e => { if (e.target === e.currentTarget && e.key === 'Enter') openConversation(c.id) }}
               >
                 <div className="conv-item-top">
                   <span className={`status-dot ${c.status}`} title={c.status} />
@@ -482,9 +519,13 @@ export function AgentHub({
                 {AGY_MODELS.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
               </select>
             )}
-            <button type="button" className="icon-btn mobile-only" aria-label="新建对话" onClick={() => void createNewConversation()}>＋</button>
+            <button type="button" className="icon-btn mobile-only" aria-label="新建对话" onClick={startConversation}>＋</button>
           </div>
         </div>
+        {studyBack && <div className="study-return">
+          <a href={studyBack}>返回课程</a>
+          {initialStudy && <span>本节练习草稿可编辑，发送后 AI 才会开始提问。</span>}
+        </div>}
 
         {toast && <div className="hub-toast" role="status">{toast}</div>}
 

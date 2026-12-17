@@ -144,6 +144,7 @@ function App() {
 
   // Cross-tab handoff from DriveHub -> AgentHub
   const [handoffConv, setHandoffConv] = useState<{ id: string; attach: string[] } | null>(null)
+  const [studyDraft, setStudyDraft] = useState<{ prompt: string; back: string } | null>(null)
 
   async function initServer() {
     try {
@@ -163,7 +164,14 @@ function App() {
   useEffect(() => {
     void initServer()
     loadCourse().then(setCourse)
-    const onRoute = () => { setView(route()); setReviewAnswers({}); window.scrollTo(0, 0) }
+    const onRoute = () => {
+      const next = route()
+      setView(next)
+      setReviewAnswers({})
+      if (next !== '/agent') setStudyDraft(null)
+      document.querySelector('.app-viewport')?.scrollTo(0, 0)
+      window.scrollTo(0, 0)
+    }
     addEventListener('hashchange', onRoute)
     const refresh = registerSW({
       immediate: true,
@@ -261,6 +269,8 @@ function App() {
             health={health}
             initialConvId={handoffConv?.id}
             initialAttach={handoffConv?.attach}
+            initialStudy={studyDraft}
+            onExitStudy={() => setStudyDraft(null)}
             onClearInitial={() => setHandoffConv(null)}
           />
         ) : activeTab === 'drive' ? (
@@ -268,6 +278,7 @@ function App() {
             <DriveHub
               rcloneRemote={health.rcloneRemote}
               onSendToAgent={(convId, attachPath) => {
+                setStudyDraft(null)
                 setHandoffConv({ id: convId, attach: [attachPath] })
                 location.hash = '#/agent'
               }}
@@ -276,9 +287,9 @@ function App() {
             <div className="container"><UploadPage /></div>
           )
         ) : (
-          <div className="container">
+          <div className="container course-container">
             <div className="course-top-tools">
-              <a className="back" href="#/course">📚 半导体制造课程</a>
+              <a className="back" href="#/course">半导体制造课程</a>
               <div className="settings">
                 <label className="size-label" title="阅读字号">
                   <span aria-hidden="true">Aa</span>
@@ -294,7 +305,19 @@ function App() {
               : n > 0 ? chapter ? (
                 <Suspense fallback={<p className="panel" role="status">正在加载章节…</p>}>
                   <Reading key={chapter.id} chapter={chapter} dark={dark} progress={progress}
-                    onAnswer={(q, i) => answer(chapter, q, i)} onComplete={() => toggleComplete(chapter)} onReset={() => resetAttempt(chapter)} />
+                    onAnswer={(q, i) => answer(chapter, q, i)} onComplete={() => toggleComplete(chapter)} onReset={() => resetAttempt(chapter)}
+                    onStudy={isServer ? section => {
+                      setHandoffConv(null)
+                      const prompt = [
+                        '用简体中文做我的半导体制造导师。只用对话，无需工具或文件。',
+                        `课程：${chapter.title}。本节：${section.title}。`,
+                        '课程要点：' + section.keyTakeaways.join('；'),
+                        '出处标记：' + (section.deepDive?.bookRef || chapter.bookPages) + '。可以提示我回到本节复习，勿虚构原书引文。',
+                        '先问一道应用题，等我作答。下一轮根据答案指出具体遗漏，追问量测证据或工艺权衡。区分课程要点和扩展推断。',
+                      ].join('\n')
+                      setStudyDraft({ prompt, back: chapterHref(chapter.number) })
+                      location.hash = '#/agent'
+                    } : undefined} />
                 </Suspense>
               ) : <section className="panel"><h1>{titles[n - 1]}</h1><p>正在撰写中</p></section>
               : view === '/pipeline' ? (

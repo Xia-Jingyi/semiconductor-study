@@ -10,6 +10,8 @@ import { QuizCard } from './QuizCard'
 import { ChapterVisualizer } from './Visualizers'
 import LithographyLesson from './LithographyLesson'
 import LithographyFigures from './LithographyFigures'
+import EtchCmpLesson from './EtchCmpLesson'
+import ChapterPractice from './ChapterPractice'
 
 function Prose({ text }: { text: string }) {
   return <div className="prose"><Markdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}
@@ -52,6 +54,8 @@ type DeckItem =
   | { kind: 'intro'; label: string }
   | { kind: 'section'; label: string; section: Section; secIndex: number }
   | { kind: 'lithography'; label: string }
+  | { kind: 'etch'; label: string }
+  | { kind: 'practice'; label: string }
   | { kind: 'quiz'; label: string; question: Question; qIndex: number }
   | { kind: 'finish'; label: string }
 
@@ -62,6 +66,7 @@ function buildDeck(chapter: Chapter): DeckItem[] {
   chapter.sections.forEach((section, idx) => {
     items.push({ kind: 'section', label: '第 ' + (idx + 1) + '/' + totalSec + ' 节', section, secIndex: idx })
     if (section.id === 'ch05-s3') items.push({ kind: 'lithography', label: '光刻焦深实验' })
+    if (section.id === 'ch09-s1') items.push({ kind: 'etch', label: '刻蚀与 CMP 实验' })
     chapter.quiz.forEach((question, qIndex) => {
       // Older cached chapters without section links get a final quiz.
       const target = chapter.sections.find(s => s.id === question.sectionId) ?? chapter.sections[totalSec - 1]
@@ -69,42 +74,48 @@ function buildDeck(chapter: Chapter): DeckItem[] {
     })
   })
 
+  items.push({ kind: 'practice', label: '工程应用练习' })
   items.push({ kind: 'finish', label: '本章通关' })
   return items
 }
 
-export default function Reading({ chapter, dark, progress, onAnswer, onComplete, onReset }: {
+export default function Reading({ chapter, dark, progress, onAnswer, onComplete, onReset, onStudy }: {
   chapter: Chapter; dark: boolean; progress: Progress
   onAnswer: (q: Question, option: number) => void; onComplete: () => void; onReset: () => void
+  onStudy?: (section: Section) => void
 }) {
   const [mode, setMode] = useState<'cards' | 'full'>(() => readLocal('read-mode', 'cards'))
   const [cardIndex, setCardIndex] = useState(0)
   const [percent, setPercent] = useState(0)
+  const articleRef = useRef<HTMLElement>(null)
   const touchRef = useRef<{ x: number; y: number } | null>(null)
 
   const deck = useMemo(() => buildDeck(chapter), [chapter])
-  const experimentIndex = deck.findIndex(item => item.kind === 'lithography')
+  const experimentIndex = deck.findIndex(item => item.kind === 'lithography' || item.kind === 'etch')
   const hasInteractiveViz = true
 
   useEffect(() => { writeLocal('read-mode', mode) }, [mode])
   useEffect(() => { setCardIndex(0) }, [chapter.id])
 
   useEffect(() => {
+    const viewport = articleRef.current?.closest<HTMLElement>('.viewport-scroll')
     if (mode === 'cards') {
       setPercent(Math.round(((cardIndex + 1) / deck.length) * 100))
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+      viewport?.scrollTo({ top: 0 })
       return
     }
+    if (!viewport) return
     function update() {
-      const distance = document.documentElement.scrollHeight - innerHeight
-      setPercent(distance > 0 ? Math.min(100, Math.max(0, Math.round(scrollY / distance * 100))) : 100)
+      if (!viewport) return
+      const distance = viewport.scrollHeight - viewport.clientHeight
+      setPercent(distance > 0 ? Math.min(100, Math.max(0, Math.round(viewport.scrollTop / distance * 100))) : 100)
     }
-    addEventListener('scroll', update, { passive: true })
-    addEventListener('resize', update)
+    viewport.addEventListener('scroll', update, { passive: true })
     const observer = new ResizeObserver(update)
-    observer.observe(document.body)
+    observer.observe(viewport)
+    if (articleRef.current) observer.observe(articleRef.current)
     update()
-    return () => { removeEventListener('scroll', update); removeEventListener('resize', update); observer.disconnect() }
+    return () => { viewport.removeEventListener('scroll', update); observer.disconnect() }
   }, [mode, cardIndex, deck.length])
 
   const attempt = progress.attempts[chapter.id]
@@ -136,7 +147,7 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
     }
   }
 
-  return <article className="reading">
+  return <article className={mode === 'full' ? 'reading reading-full' : 'reading'} ref={articleRef}>
     <progress className="reading-progress" value={percent} max={100} aria-label="本章阅读进度" />
     <div className="reading-top-bar">
       <a className="back" href="#/course">← 课程目录</a>
@@ -147,6 +158,16 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
     </div>
 
     {mode === 'cards' ? (
+      <div className="chapter-layout">
+      <nav className="chapter-outline" aria-label="本章目录">
+        <p className="muted">第 {chapter.number} 章</p>
+        <h2>{chapter.title}</h2>
+        <button type="button" aria-current={current.kind === 'intro' ? 'step' : undefined} onClick={() => setCardIndex(0)}>本章全景</button>
+        {deck.map((item, index) => item.kind === 'section' || item.kind === 'lithography' || item.kind === 'etch' || item.kind === 'practice' ?
+          <button type="button" key={index} onClick={() => setCardIndex(index)} aria-current={cardIndex === index ? 'step' : undefined}>
+            {item.kind === 'section' ? item.section.title.split('：')[0] : item.label}
+          </button> : null)}
+      </nav>
       <div className="deck-wrap" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         <div className="deck-meta">
           <span>第 {chapter.number} 章 · {current.label}</span>
@@ -166,14 +187,16 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
           ))}
         </div>
 
-        <div className="study-card" key={`${chapter.id}-${cardIndex}`}>
+        <div className={`study-card ${current.kind === 'section' && chapter.id === 'ch05' ? 'section-with-figure' : ''}`} key={`${chapter.id}-${cardIndex}`}>
           {current.kind === 'intro' && (
             <>
               <p className="eyebrow">第 {chapter.number} 章 · 约 {chapter.readingMinutes} 分钟 · {chapter.bookPages}</p>
               <h1 className="card-title">{chapter.title}</h1>
               <p className="intro-line">{chapter.oneLiner}</p>
               <p className="pipeline-label">📍 {chapter.pipelinePosition}</p>
-              {experimentIndex >= 0 && <button type="button" className="primary" onClick={() => setCardIndex(experimentIndex)}>开始光刻焦深实验</button>}
+              {experimentIndex >= 0 && <button type="button" className="primary" onClick={() => setCardIndex(experimentIndex)}>
+                {chapter.id === 'ch05' ? '开始光刻焦深实验' : '开始刻蚀与 CMP 实验'}
+              </button>}
               {hasInteractiveViz ? <ChapterVisualizer chapterId={chapter.id} /> : chapter.overviewDiagram && <Flowchart diagram={chapter.overviewDiagram} dark={dark} />}
               <div className="takeaways">
                 <h3>30 秒抓住本章重点</h3>
@@ -185,12 +208,11 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
 
           {current.kind === 'section' && (
             <>
-              <span className="card-pill">概念卡片 · {current.secIndex + 1} / {chapter.sections.length}</span>
               <h2 className="card-title">{current.section.title}</h2>
               {chapter.id === 'ch05' && <LithographyFigures sectionId={current.section.id} />}
 
               <div className="takeaways">
-                <h3>先记住这两点</h3>
+                <h3>本节要点</h3>
                 <ul>{current.section.keyTakeaways.map(line => <li key={line}>{line}</li>)}</ul>
               </div>
 
@@ -218,10 +240,13 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
                   </div>
                 </details>
               )}
+              {onStudy && <button type="button" className="quiet" onClick={() => onStudy(current.section)}>用 AI 练习本节</button>}
             </>
           )}
 
           {current.kind === 'lithography' && <LithographyLesson />}
+          {current.kind === 'etch' && <EtchCmpLesson />}
+          {current.kind === 'practice' && <ChapterPractice chapterId={chapter.id} />}
 
           {current.kind === 'quiz' && (
             <>
@@ -266,6 +291,7 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
           )}
         </div>
       </div>
+      </div>
     ) : (
       <>
         <header className="chapter-intro">
@@ -289,7 +315,10 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
             <div className="deep-content"><p className="muted">{section.deepDive.bookRef}</p><Prose text={section.deepDive.content} /></div>
           </details>}
           {section.id === 'ch05-s3' && <LithographyLesson />}
+          {section.id === 'ch09-s1' && <EtchCmpLesson />}
+          {onStudy && <button type="button" className="quiet" onClick={() => onStudy(section)}>用 AI 练习本节</button>}
         </section>)}
+        <ChapterPractice chapterId={chapter.id} />
         <section className="lesson">
           <div className="section-heading"><h2>随堂自测</h2>{attempt && <button className="quiet" onClick={onReset}>重新作答</button>}</div>
           <p className="muted" aria-live="polite">得分 {attempt?.score ?? 0} / {chapter.quiz.length} · 已答 {answeredCount} 题</p>
