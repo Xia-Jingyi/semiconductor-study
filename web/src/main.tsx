@@ -340,11 +340,16 @@ function App() {
               ) : view === '/review' ? (
                 <section className="utility">
                   <h1>错题与测验复习</h1>
+                  <p>答错后隔 1 天复习，答对后再隔 3 天复习。两次到期都答对即可移出。提前练习答对不计次数，答错重新计时。复习不影响章节分数。</p>
                   <div className="tag-list">{course.chapters.filter(c => c && progress.attempts[c.id]).map(c => c && <a href={chapterHref(c.number)} key={c.id}>{c.title} · {progress.attempts[c.id].score}/{c.quiz.length}</a>)}</div>
                   {!reviewed.length && <p className="muted">目前没有待复习的错题。</p>}
                   {reviewed.map(({ c, q }) => <div className="review-item" key={q.id}>
                     <a className="back" href={chapterHref(c.number)}>{c.title} →</a>
-                    <QuizCard q={q} selected={reviewAnswers[q.id]} onAnswer={i => { setReviewAnswers(a => ({ ...a, [q.id]: i })); answer(c, q, i) }} />
+                    <p className="muted">{!progress.mistakes[q.id] ? '已掌握' :
+                      ((progress.history?.[q.id]?.due ?? 0) <= Date.now() ? '已到期' :
+                      '下次复习 ' + new Date(progress.history![q.id].due).toLocaleString('zh-CN')) +
+                      ' · 连续通过 ' + (progress.history?.[q.id]?.streak ?? 0) + '/2'}</p>
+                    <QuizCard q={q} selected={reviewAnswers[q.id]} onAnswer={i => { setReviewAnswers(a => ({ ...a, [q.id]: i })); setProgress(p => answerQuestion(p, c, q, i, true)) }} />
                   </div>)}
                 </section>
               ) : <CourseDashboard chapters={course.chapters} progress={progress} />}

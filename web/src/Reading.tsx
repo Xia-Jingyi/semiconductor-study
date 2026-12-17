@@ -55,23 +55,15 @@ type DeckItem =
 function buildDeck(chapter: Chapter): DeckItem[] {
   const items: DeckItem[] = [{ kind: 'intro', label: '本章全景' }]
   const totalSec = chapter.sections.length
-  const quizzes = chapter.quiz
-  let qCursor = 0
-
+  let count = 0
   chapter.sections.forEach((section, idx) => {
-    items.push({ kind: 'section', label: `第 ${idx + 1}/${totalSec} 节`, section, secIndex: idx })
-    // Interleave 1 quiz right after corresponding section
-    const targetQ = Math.round(((idx + 1) / totalSec) * quizzes.length)
-    while (qCursor < targetQ && qCursor < quizzes.length) {
-      items.push({ kind: 'quiz', label: `随堂小测 ${qCursor + 1}`, question: quizzes[qCursor], qIndex: qCursor })
-      qCursor++
-    }
+    items.push({ kind: 'section', label: '第 ' + (idx + 1) + '/' + totalSec + ' 节', section, secIndex: idx })
+    chapter.quiz.forEach((question, qIndex) => {
+      // Older cached chapters without section links get a final quiz.
+      const target = chapter.sections.find(s => s.id === question.sectionId) ?? chapter.sections[totalSec - 1]
+      if (target === section) items.push({ kind: 'quiz', label: '随堂小测 ' + (++count), question, qIndex })
+    })
   })
-
-  while (qCursor < quizzes.length) {
-    items.push({ kind: 'quiz', label: `随堂小测 ${qCursor + 1}`, question: quizzes[qCursor], qIndex: qCursor })
-    qCursor++
-  }
 
   items.push({ kind: 'finish', label: '本章通关' })
   return items

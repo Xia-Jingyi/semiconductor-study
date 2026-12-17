@@ -1,6 +1,6 @@
 export type Diagram = { type: 'mermaid'; title: string; code: string }
 export type Term = { term: string; en: string; brief: string }
-export type Question = { id: string; question: string; options: string[]; answerIndex: number; explanation: string }
+export type Question = { sectionId: string; id: string; question: string; options: string[]; answerIndex: number; explanation: string }
 export type Section = {
   id: string
   title: string
@@ -77,7 +77,8 @@ export async function loadCourse() {
 }
 
 export type Attempt = { answers: Record<string, number>; score: number }
-export type Progress = { completed: string[]; attempts: Record<string, Attempt>; mistakes: Record<string, true>; resume: number | null }
+type Review = { due: number; streak: number; tries: number; firstCorrect: boolean }
+export type Progress = { history?: Record<string, Review>; completed: string[]; attempts: Record<string, Attempt>; mistakes: Record<string, true>; resume: number | null }
 export const initialProgress: Progress = { completed: [], attempts: {}, mistakes: {}, resume: null }
 
 export function readLocal<T>(key: string, fallback: T): T {
@@ -88,11 +89,26 @@ export function writeLocal(key: string, value: unknown) {
   try { localStorage.setItem('silicon-' + key, JSON.stringify(value)) } catch { /* Private browsing or full storage. */ }
 }
 
-export function answerQuestion(progress: Progress, chapter: Chapter, question: Question, option: number): Progress {
+export function answerQuestion(progress: Progress, chapter: Chapter, question: Question, option: number, review = false, now = Date.now()): Progress {
   const answers = { ...progress.attempts[chapter.id]?.answers, [question.id]: option }
   const score = chapter.quiz.filter(q => answers[q.id] === q.answerIndex).length
   const mistakes = { ...progress.mistakes }
-  if (option === question.answerIndex) delete mistakes[question.id]
-  else mistakes[question.id] = true
-  return { ...progress, attempts: { ...progress.attempts, [chapter.id]: { answers, score } }, mistakes }
+  const previous = progress.history?.[question.id]
+  const correct = option === question.answerIndex
+  const state = {
+    due: previous?.due ?? 0, streak: previous?.streak ?? 0,
+    tries: (previous?.tries ?? 0) + 1,
+    firstCorrect: previous?.firstCorrect ?? (!mistakes[question.id] && correct),
+  }
+  if (!correct) {
+    mistakes[question.id] = true
+    state.streak = 0
+    state.due = now + 86400000
+  } else if (review && mistakes[question.id] && now >= state.due) {
+    state.streak++
+    if (state.streak >= 2) delete mistakes[question.id]
+    else state.due = now + 3 * 86400000
+  }
+  const attempts = review ? progress.attempts : { ...progress.attempts, [chapter.id]: { answers, score } }
+  return { ...progress, attempts, mistakes, history: { ...progress.history, [question.id]: state } }
 }
