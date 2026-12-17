@@ -8,6 +8,7 @@ import type { Chapter, Diagram, Progress, Question, Section } from './course'
 import { chapterHref, readLocal, writeLocal } from './course'
 import { QuizCard } from './QuizCard'
 import { ChapterVisualizer } from './Visualizers'
+import LithographyLesson from './LithographyLesson'
 
 function Prose({ text }: { text: string }) {
   return <div className="prose"><Markdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}
@@ -49,6 +50,7 @@ function Flowchart({ diagram, dark }: { diagram: Diagram; dark: boolean }) {
 type DeckItem =
   | { kind: 'intro'; label: string }
   | { kind: 'section'; label: string; section: Section; secIndex: number }
+  | { kind: 'lithography'; label: string }
   | { kind: 'quiz'; label: string; question: Question; qIndex: number }
   | { kind: 'finish'; label: string }
 
@@ -58,6 +60,7 @@ function buildDeck(chapter: Chapter): DeckItem[] {
   let count = 0
   chapter.sections.forEach((section, idx) => {
     items.push({ kind: 'section', label: '第 ' + (idx + 1) + '/' + totalSec + ' 节', section, secIndex: idx })
+    if (section.id === 'ch05-s3') items.push({ kind: 'lithography', label: '光刻焦深实验' })
     chapter.quiz.forEach((question, qIndex) => {
       // Older cached chapters without section links get a final quiz.
       const target = chapter.sections.find(s => s.id === question.sectionId) ?? chapter.sections[totalSec - 1]
@@ -79,6 +82,7 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
   const touchRef = useRef<{ x: number; y: number } | null>(null)
 
   const deck = useMemo(() => buildDeck(chapter), [chapter])
+  const experimentIndex = deck.findIndex(item => item.kind === 'lithography')
   const hasInteractiveViz = true
 
   useEffect(() => { writeLocal('read-mode', mode) }, [mode])
@@ -112,6 +116,10 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
   }
 
   function onTouchStart(e: React.TouchEvent) {
+    if (e.target instanceof Element && e.target.closest('input[type="range"]')) {
+      touchRef.current = null
+      return
+    }
     const t = e.touches[0]
     touchRef.current = { x: t.clientX, y: t.clientY }
   }
@@ -164,6 +172,7 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
               <h1 className="card-title">{chapter.title}</h1>
               <p className="intro-line">{chapter.oneLiner}</p>
               <p className="pipeline-label">📍 {chapter.pipelinePosition}</p>
+              {experimentIndex >= 0 && <button type="button" className="primary" onClick={() => setCardIndex(experimentIndex)}>开始光刻焦深实验</button>}
               {hasInteractiveViz ? <ChapterVisualizer chapterId={chapter.id} /> : chapter.overviewDiagram && <Flowchart diagram={chapter.overviewDiagram} dark={dark} />}
               <div className="takeaways">
                 <h3>30 秒抓住本章重点</h3>
@@ -206,6 +215,8 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
               )}
             </>
           )}
+
+          {current.kind === 'lithography' && <LithographyLesson />}
 
           {current.kind === 'quiz' && (
             <>
@@ -271,6 +282,7 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
           {section.deepDive && <details className="deep"><summary>{section.deepDive.title}</summary>
             <div className="deep-content"><p className="muted">{section.deepDive.bookRef}</p><Prose text={section.deepDive.content} /></div>
           </details>}
+          {section.id === 'ch05-s3' && <LithographyLesson />}
         </section>)}
         <section className="lesson">
           <div className="section-heading"><h2>随堂自测</h2>{attempt && <button className="quiet" onClick={onReset}>重新作答</button>}</div>

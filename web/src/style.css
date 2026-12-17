@@ -516,3 +516,13 @@ footer { margin: 22px 0 4px; font-size: .82rem; color: var(--muted); text-align:
   .quick-cards { grid-template-columns: repeat(3, 1fr); }
   .drive-grid { grid-template-columns: 360px 1fr; align-items: start; }
 }
+.litho-lesson .quiz-card { margin-block: 1rem; }
+.litho-lesson .primary:disabled { opacity: .55; cursor: not-allowed; }
+.litho-lesson .options button { width: 100%; min-height: 44px; }
+.litho-lesson .options button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.litho-range { display: grid; gap: .35rem; }
+.litho-range span { display: flex; justify-content: space-between; }
+.litho-range input { width: 100%; min-height: 44px; accent-color: var(--accent); }
