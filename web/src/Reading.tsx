@@ -10,6 +10,7 @@ import { QuizCard } from './QuizCard'
 import { ChapterVisualizer } from './Visualizers'
 import LithographyLesson from './LithographyLesson'
 import LithographyFigures from './LithographyFigures'
+import ProcessFigures from './ProcessFigures'
 import EtchCmpLesson from './EtchCmpLesson'
 import ChapterPractice from './ChapterPractice'
 
@@ -210,6 +211,7 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
             <>
               <h2 className="card-title">{current.section.title}</h2>
               {chapter.id === 'ch05' && <LithographyFigures sectionId={current.section.id} />}
+              <ProcessFigures sectionId={current.section.id} />
 
               <div className="takeaways">
                 <h3>本节要点</h3>
@@ -307,6 +309,7 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
         {chapter.sections.map(section => <section className="lesson" key={section.id} id={section.id}>
           <h2>{section.title}</h2>
           {chapter.id === 'ch05' && <LithographyFigures sectionId={section.id} />}
+          <ProcessFigures sectionId={section.id} />
           <h3>直觉理解</h3><Prose text={section.intuition} />
           <h3>工程视角</h3><Prose text={section.engineering} />
           <div className="takeaways"><h3>本节记住这几点</h3><ul>{section.keyTakeaways.map(line => <li key={line}>{line}</li>)}</ul></div>
