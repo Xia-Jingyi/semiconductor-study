@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import BcdPractice from './BcdPractice'
+import { bcdCases } from './bcd-cases'
 import { readLocal, writeLocal } from './course'
 
 const practice: Record<string, { title: string; situation: string; question: string; checks: string[] }> = {
@@ -20,7 +22,10 @@ export default function ChapterPractice({ chapterId }: { chapterId: string }) {
   const activity = practice[chapterId]
   useEffect(() => writeLocal('practice-' + chapterId, notes), [chapterId, notes])
   if (!activity) return null
-  return <section className="viz-card chapter-practice" aria-label="工程应用练习">
+  const bcd = bcdCases[chapterId]
+  return <div id={chapterId+'-practice'}>
+    {bcd && <BcdPractice key={bcd.id} item={bcd}/>}
+    <section className="viz-card chapter-practice" aria-label="工程应用练习">
     <h2>{activity.title}</h2>
     <p>{activity.situation}</p>
     <label>
@@ -31,5 +36,6 @@ export default function ChapterPractice({ chapterId }: { chapterId: string }) {
       <summary>对照参考分析</summary>
       <ul>{activity.checks.map(check => <li key={check}>{check}</li>)}</ul>
     </details>
-  </section>
+    </section>
+  </div>
 }

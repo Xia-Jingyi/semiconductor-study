@@ -598,6 +598,20 @@ footer { margin: 22px 0 4px; font-size: .82rem; color: var(--muted); text-align:
   .section-with-figure > * { grid-column: 2; }
   .section-with-figure > .card-pill, .section-with-figure > .card-title { grid-column: 1 / -1; }
   .section-with-figure > .litho-figure { grid-column: 1; grid-row: 2 / span 6; }
+  .lesson.section-with-figure > * { grid-column: 1 / -1; }
+  .lesson.section-with-figure > .litho-figure { grid-column: 1; grid-row: 2; }
+  .lesson.section-with-figure > .lesson-explanation { grid-column: 2; grid-row: 2; min-width: 0; }
   .chapter-grid { grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); }
   .course-container .study-card .prose { max-width: 74ch; }
 }
+
+.bcd-practice { max-width: 900px; min-width: 0; margin-bottom: 1rem; }
+.bcd-practice fieldset { min-width: 0; margin: .8rem 0; border: 1px solid var(--edge); border-radius: .4rem; }
+.bcd-options label { display: flex; gap: .5rem; align-items: baseline; min-height: 44px; padding: .25rem; }
+.bcd-options input { flex-shrink: 0; }
+.bcd-observations { overflow-x: auto; margin-block: .8rem; }
+.bcd-observations table { min-width: 515px; width: 100%; border-collapse: collapse; text-align: start; }
+.bcd-observations caption { text-align: start; padding: .4rem; font-weight: 600; }
+.bcd-observations :is(th,td) { padding: .5rem; border: 1px solid var(--edge); text-align: start; }
+.bcd-plan dt { margin-block-start: .65rem; font-weight: 650; }
+.bcd-plan dd { margin-inline-start: 0; }

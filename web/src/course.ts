@@ -78,7 +78,10 @@ export async function loadCourse() {
 
 export type Attempt = { answers: Record<string, number>; score: number }
 type Review = { due: number; streak: number; tries: number; firstCorrect: boolean }
-export type Progress = { history?: Record<string, Review>; completed: string[]; attempts: Record<string, Attempt>; mistakes: Record<string, true>; resume: number | null }
+type LearningEventKind = 'lesson-quiz' | 'due-review' | 'early-practice' | 'hint-practice'
+type LearningEvent = { kind: LearningEventKind; time: number; questionId: string; option: number; correct: boolean }
+type LearningLog = { version: 1; events: LearningEvent[] }
+export type Progress = { learningLog?: LearningLog; history?: Record<string, Review>; completed: string[]; attempts: Record<string, Attempt>; mistakes: Record<string, true>; resume: number | null }
 export const initialProgress: Progress = { completed: [], attempts: {}, mistakes: {}, resume: null }
 
 export function readLocal<T>(key: string, fallback: T): T {
@@ -89,12 +92,31 @@ export function writeLocal(key: string, value: unknown) {
   try { localStorage.setItem('silicon-' + key, JSON.stringify(value)) } catch { /* Private browsing or full storage. */ }
 }
 
-export function answerQuestion(progress: Progress, chapter: Chapter, question: Question, option: number, review = false, now = Date.now()): Progress {
+export function readProgress(): Progress {
+  return { ...readLocal('progress', initialProgress), learningLog: readLocal<LearningLog | undefined>('learning-events', undefined) }
+}
+
+export function writeProgress(progress: Progress) {
+  const { learningLog, ...legacyProgress } = progress
+  writeLocal('progress', legacyProgress)
+  if (learningLog?.version === 1 && Array.isArray(learningLog.events)) writeLocal('learning-events', learningLog)
+}
+
+export function answerQuestion(progress: Progress, chapter: Chapter, question: Question, option: number, review = false, now = Date.now(), afterHint = false): Progress {
+  const due = Boolean(progress.mistakes[question.id]) && now >= (progress.history?.[question.id]?.due ?? 0)
+  const kind = afterHint ? 'hint-practice' : !review ? 'lesson-quiz' : due ? 'due-review' : 'early-practice'
+  const correct = option === question.answerIndex
+  // Keep the latest local events without inferring historical attempts or changing old scores.
+  const log = progress.learningLog
+  const learningLog: LearningLog = log && log.version !== 1 ? log : {
+    version: 1,
+    events: [...(Array.isArray(log?.events) ? log.events.slice(-499) : []), {kind,time:now,questionId:question.id,option,correct}],
+  }
+  if (afterHint) return { ...progress, learningLog }
   const answers = { ...progress.attempts[chapter.id]?.answers, [question.id]: option }
   const score = chapter.quiz.filter(q => answers[q.id] === q.answerIndex).length
   const mistakes = { ...progress.mistakes }
   const previous = progress.history?.[question.id]
-  const correct = option === question.answerIndex
   const state = {
     due: previous?.due ?? 0, streak: previous?.streak ?? 0,
     tries: (previous?.tries ?? 0) + 1,
@@ -110,5 +132,5 @@ export function answerQuestion(progress: Progress, chapter: Chapter, question: Q
     else state.due = now + 3 * 86400000
   }
   const attempts = review ? progress.attempts : { ...progress.attempts, [chapter.id]: { answers, score } }
-  return { ...progress, attempts, mistakes, history: { ...progress.history, [question.id]: state } }
+  return { ...progress, attempts, mistakes, learningLog, history: { ...progress.history, [question.id]: state } }
 }

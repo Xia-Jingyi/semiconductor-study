@@ -10,9 +10,11 @@ import { QuizCard } from './QuizCard'
 import { ChapterVisualizer } from './Visualizers'
 import LithographyLesson from './LithographyLesson'
 import LithographyFigures from './LithographyFigures'
-import ProcessFigures from './ProcessFigures'
+import ProcessFigures, { hasProcessFigure } from './ProcessFigures'
+import type { FigureStudy } from './figure-study'
 import EtchCmpLesson from './EtchCmpLesson'
 import ChapterPractice from './ChapterPractice'
+import { bcdCases } from './bcd-cases'
 
 function Prose({ text }: { text: string }) {
   return <div className="prose"><Markdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}
@@ -75,15 +77,15 @@ function buildDeck(chapter: Chapter): DeckItem[] {
     })
   })
 
-  items.push({ kind: 'practice', label: '工程应用练习' })
+  items.push({ kind: 'practice', label: bcdCases[chapter.id] ? 'BCD 工艺整合案例' : '工程应用练习' })
   items.push({ kind: 'finish', label: '本章通关' })
   return items
 }
 
-export default function Reading({ chapter, dark, progress, onAnswer, onComplete, onReset, onStudy }: {
-  chapter: Chapter; dark: boolean; progress: Progress
+export default function Reading({ chapter, dark, progress, onAnswer, onComplete, onReset, onStudy, sectionId }: {
+  chapter: Chapter; dark: boolean; progress: Progress; sectionId?: string
   onAnswer: (q: Question, option: number) => void; onComplete: () => void; onReset: () => void
-  onStudy?: (section: Section) => void
+  onStudy?: (section: Section, figure?: FigureStudy) => void
 }) {
   const [mode, setMode] = useState<'cards' | 'full'>(() => readLocal('read-mode', 'cards'))
   const [cardIndex, setCardIndex] = useState(0)
@@ -94,9 +96,27 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
   const deck = useMemo(() => buildDeck(chapter), [chapter])
   const experimentIndex = deck.findIndex(item => item.kind === 'lithography' || item.kind === 'etch')
   const hasInteractiveViz = true
+  const practiceId = chapter.id+'-practice'
+  const bcdJump = bcdCases[chapter.id] && <p><a href={chapterHref(chapter.number)+'?section='+practiceId} onClick={event=>{
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.currentTarget.hash !== location.hash) return
+    event.preventDefault()
+    if (mode === 'cards') setCardIndex(deck.findIndex(item=>item.kind==='practice'))
+    else document.getElementById(practiceId)?.scrollIntoView({block:'start'})
+  }}>练 BCD 工艺整合案例 →</a></p>
 
   useEffect(() => { writeLocal('read-mode', mode) }, [mode])
-  useEffect(() => { setCardIndex(0) }, [chapter.id])
+  useEffect(() => {
+    const target = deck.findIndex(item => sectionId === practiceId ? item.kind === 'practice' : item.kind === 'section' && item.section.id === sectionId)
+    setCardIndex(Math.max(target,0))
+  }, [deck, practiceId, sectionId])
+  useEffect(() => {
+    if (mode !== 'full' || !sectionId) return
+    const frame = requestAnimationFrame(() => {
+      const section = document.getElementById(sectionId)
+      if (section && articleRef.current?.contains(section)) section.scrollIntoView({block:'start'})
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [mode, sectionId, chapter.id])
 
   useEffect(() => {
     const viewport = articleRef.current?.closest<HTMLElement>('.viewport-scroll')
@@ -129,7 +149,7 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
   }
 
   function onTouchStart(e: React.TouchEvent) {
-    if (e.target instanceof Element && e.target.closest('input[type="range"]')) {
+    if (e.target instanceof Element && e.target.closest('.litho-figure, [data-no-card-swipe], input, textarea, select, button, a, [contenteditable="true"]')) {
       touchRef.current = null
       return
     }
@@ -169,12 +189,13 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
             {item.kind === 'section' ? item.section.title.split('：')[0] : item.label}
           </button> : null)}
       </nav>
-      <div className="deck-wrap" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      <div className="deck-wrap" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onTouchCancel={() => { touchRef.current = null }}>
         <div className="deck-meta">
           <span>第 {chapter.number} 章 · {current.label}</span>
           <strong>{cardIndex + 1} / {deck.length}</strong>
         </div>
 
+        {bcdJump}
         <div className="deck-dots" role="tablist" aria-label="章节卡片进度">
           {deck.map((item, i) => (
             <button
@@ -188,7 +209,7 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
           ))}
         </div>
 
-        <div className={`study-card ${current.kind === 'section' && chapter.id === 'ch05' ? 'section-with-figure' : ''}`} key={`${chapter.id}-${cardIndex}`}>
+        <div className={`study-card ${current.kind === 'section' && (chapter.id === 'ch05' || hasProcessFigure(current.section.id)) ? 'section-with-figure' : ''}`} key={`${chapter.id}-${cardIndex}`}>
           {current.kind === 'intro' && (
             <>
               <p className="eyebrow">第 {chapter.number} 章 · 约 {chapter.readingMinutes} 分钟 · {chapter.bookPages}</p>
@@ -211,7 +232,7 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
             <>
               <h2 className="card-title">{current.section.title}</h2>
               {chapter.id === 'ch05' && <LithographyFigures sectionId={current.section.id} />}
-              <ProcessFigures sectionId={current.section.id} />
+              <ProcessFigures sectionId={current.section.id} onStudy={onStudy && (figure => onStudy(current.section, figure))} />
 
               <div className="takeaways">
                 <h3>本节要点</h3>
@@ -302,16 +323,19 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
           <p className="chapter-en">{chapter.titleEn}</p>
           <p className="intro-line">{chapter.oneLiner}</p>
           <p className="pipeline-label">工艺位置 · {chapter.pipelinePosition}</p>
+          {bcdJump}
         </header>
         {hasInteractiveViz && <ChapterVisualizer chapterId={chapter.id} />}
         <div className="takeaways"><h2>本章速览</h2><ul>{chapter.tldr.map(line => <li key={line}>{line}</li>)}</ul></div>
         {chapter.overviewDiagram && <Flowchart diagram={chapter.overviewDiagram} dark={dark} />}
-        {chapter.sections.map(section => <section className="lesson" key={section.id} id={section.id}>
+        {chapter.sections.map(section => <section className={hasProcessFigure(section.id) ? "lesson section-with-figure" : "lesson"} key={section.id} id={section.id}>
           <h2>{section.title}</h2>
           {chapter.id === 'ch05' && <LithographyFigures sectionId={section.id} />}
-          <ProcessFigures sectionId={section.id} />
-          <h3>直觉理解</h3><Prose text={section.intuition} />
-          <h3>工程视角</h3><Prose text={section.engineering} />
+          <ProcessFigures sectionId={section.id} onStudy={onStudy && (figure => onStudy(section, figure))} />
+          <div className="lesson-explanation">
+            <h3>直觉理解</h3><Prose text={section.intuition} />
+            <h3>工程视角</h3><Prose text={section.engineering} />
+          </div>
           <div className="takeaways"><h3>本节记住这几点</h3><ul>{section.keyTakeaways.map(line => <li key={line}>{line}</li>)}</ul></div>
           {section.diagram && <Flowchart diagram={section.diagram} dark={dark} />}
           {section.deepDive && <details className="deep"><summary>{section.deepDive.title}</summary>

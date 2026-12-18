@@ -1,4 +1,7 @@
+import { ExpansionDiagram } from './ProcessFigureExpansion'
+import { expansionScenes } from './process-figure-scenes'
 import { useState } from 'react'
+import { changeFigureFrame, etchDepths, filmDepth, figureEvidence, hasKeyhole, type FigureStudy } from './figure-study'
 
 const scenes = {
   'ch02-s1': {title:'CMOS 全栈剖面', labels:['FEOL','接触层','BEOL'], notes:['NMOS 在 P 型区，PMOS 在 N 阱，STI 隔开有源区。','接触孔把源漏端接到第一层金属。','层间 Via 连接两层金属；它不直接接硅。'], q:'从源漏到 M2，先经过接触孔还是层间 Via？', a:'先经过接触孔到 M1，再经层间 Via 到 M2。'},
@@ -27,19 +30,19 @@ function Diagram({id, step, caption}:{id:Id; step:number; caption:string}) {
     </>}
     {id==='ch09-s4' && <>
       {[25,195].map((x,i)=>{
-        const w=i===0?30:78, mid=x+70, d=(i===0?[26,57,75]:[47,75,84])[step]
-        return <g key={x}>{label(mid,25,i===0?'窄孔':'宽沟')}{box(x,53,140,97,'stop')}
-          {box(x,53,140,75,'film')}{box(mid-w/2,53,w,d,'si')}
-          {label(mid,171,d<75?'残膜':d>75?'停层有损耗':'停层露出',d>75?'void':'text')}</g>
+        const w=i===0?30:78, mid=x+70, d=etchDepths[i][step]
+        return <g key={x}>{label(mid,25,i===0?'A · 窄孔':'B · 宽沟')}{box(x,53,140,97,'stop')}
+          {box(x,53,140,filmDepth,'film')}{box(mid-w/2,53,w,d,'si')}
+          {label(mid,171,d<filmDepth?'残膜':d>filmDepth?'停层有损耗':'停层露出',d>filmDepth?'void':'text')}</g>
       })}
     </>}
     {id==='ch10-s6' && <>
       {[25,195].map((x,i)=><g key={x}>
-        {label(x+70,25,i===0?'顶部先封口':'自下而上填充')}
+        {label(x+70,25,i===0?'A · 顶部先封口':'B · 自下而上填充')}
         {box(x,49,140,100,'film')}{box(x+34,49,72,82,'si')}
         {step>0&&(i===0?<>{box(x+34,49,step===1?24:72,12,'metal')}{box(x+89,49,17,12,'metal')}{box(x+34,61,9,70,'metal')}{box(x+97,61,9,70,'metal')}{box(x+34,123,72,8,'metal')}</>:box(x+34,step===1?96:49,72,step===1?35:82,'metal'))}
-        {i===0&&step===2&&<>{box(x+44,64,52,55,'void')}{label(x+70,96,'空洞','si')}</>}
-        {label(x+70,171,step===0?'同一初始沟槽':i===0?'开口缩小':step===1?'填充前沿上升':'填满')}
+        {i===0&&hasKeyhole(step)&&<>{box(x+44,64,52,55,'void')}{label(x+70,96,'空洞','si')}</>}
+        {label(x+70,171,step===0?'同一初始沟槽':i===0?(step===1?'开口缩小':'已封口，内部空洞'):step===1?'填充前沿上升':'填满')}
       </g>)}
     </>}
     {id==='ch11-s2' && <>
@@ -55,20 +58,46 @@ function Diagram({id, step, caption}:{id:Id; step:number; caption:string}) {
   </svg>
 }
 
-export default function ProcessFigures({sectionId}:{sectionId:string}) {
+export function hasProcessFigure(id:string) {
+  return Object.hasOwn(scenes,id) || Object.hasOwn(expansionScenes,id)
+}
+export default function ProcessFigures({sectionId,onStudy}:{sectionId:string; onStudy?:(figure:FigureStudy)=>void}) {
   const id = sectionId as Id
   const scene = scenes[id]
-  return scene ? <Scene key={id} id={id} scene={scene}/> : null
+  return scene ? <Scene key={id} id={id} scene={scene} onStudy={onStudy}/>
+    : Object.hasOwn(expansionScenes, sectionId) ? <ExpandedScene key={sectionId} id={sectionId}/> : null
 }
-function Scene({id,scene}:{id:Id; scene:typeof scenes[Id]}) {
+function ExpandedScene({id}:{id:string}) {
   const [step,setStep] = useState(0)
+  const scene = expansionScenes[id]
+  const stage = scene.stages[step]
+  return <div className="viz-card litho-figure">
+    <h3>{scene.title}</h3>
+    <ExpansionDiagram id={id} step={step} caption={stage.note}/>
+    <div className="viz-toggle-row" role="group" aria-label={scene.title+'状态'}>
+      {scene.stages.map(({label},i)=><button type="button" key={label} className={'pill'+(step===i?' on':'')} aria-pressed={step===i} onClick={()=>setStep(i)}>{label}</button>)}
+    </div>
+    <p className="viz-caption" aria-live="polite">{stage.note} 教学示意，非量测。 <a href={scene.source} target="_blank" rel="noreferrer">原理参考</a></p>
+    <details className="deep"><summary>{scene.question}</summary><p>{scene.answer}</p></details>
+  </div>
+}
+function Scene({id,scene,onStudy}:{id:Id; scene:typeof scenes[Id]; onStudy?:(figure:FigureStudy)=>void}) {
+  const [{ step, answer },setFrame] = useState({ step: 0, answer: '' })
+  const evidence = figureEvidence(id,step)
+  const question = id==='ch09-s4'?'根据当前截面，A、B 各自有没有残膜，停层有没有消耗？':'按当前帧判断 A、B 是否实际填满；解释表面闭合与内部填充的区别。'
   return <div className="viz-card litho-figure">
     <h3>{scene.title}</h3>
     <Diagram id={id} step={step} caption={scene.notes[step]}/>
     <div className="viz-toggle-row" role="group" aria-label={scene.title+'状态'}>
-      {scene.labels.map((s,i)=><button type="button" key={s} className={'pill'+(step===i?' on':'')} aria-pressed={step===i} onClick={()=>setStep(i)}>{s}</button>)}
+      {scene.labels.map((s,i)=><button type="button" key={s} className={'pill'+(step===i?' on':'')} aria-pressed={step===i} onClick={()=>setFrame(current=>changeFigureFrame(current,i))}>{s}</button>)}
     </div>
     <p className="viz-caption" aria-live="polite">{scene.notes[step]} 教学示意，非实测，非按比例。</p>
+    {onStudy && evidence && <div className="deep">
+      <label>{question}（选填）<textarea value={answer} onChange={e=>setFrame({ step, answer: e.target.value })} maxLength={1000} /></label>
+      <button type="button" className="quiet" onClick={()=>onStudy({title:scene.title, frame:scene.labels[step],
+        question,
+        evidence, answer:answer.trim()})}>用当前图和答案拟 AI 练习草稿</button>
+    </div>}
     <details className="deep"><summary>{scene.q}</summary><p>{scene.a}</p></details>
   </div>
 }

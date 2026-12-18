@@ -1,3 +1,5 @@
+import { buildStudyPrompt } from './figure-study'
+import { conceptFor, figureConcepts, figureHref, getReviewItems, readingTarget } from './review-concepts'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
@@ -5,7 +7,7 @@ import { QuizCard } from './QuizCard'
 import { AgentHub, type ServerHealth } from './AgentHub'
 import { DriveHub } from './DriveHub'
 import { UploadPage } from './Upload'
-import { answerQuestion, chapterHref, chapterId, initialProgress, loadCourse, readLocal, stages, titles, writeLocal } from './course'
+import { answerQuestion, chapterHref, chapterId, loadCourse, readLocal, readProgress, stages, titles, writeLocal, writeProgress } from './course'
 import type { Chapter, Progress, Question } from './course'
 import './style.css'
 
@@ -131,7 +133,7 @@ function App() {
   const [health, setHealth] = useState<ServerHealth | null>(null)
   const [auth, setAuth] = useState<{ authenticated: boolean; configured: boolean } | null>(null)
   const [course, setCourse] = useState<Awaited<ReturnType<typeof loadCourse>>>()
-  const [progress, setProgress] = useState(() => readLocal('progress', initialProgress))
+  const [progress, setProgress] = useState(readProgress)
   const [dark, setDark] = useState(() => readLocal('dark', matchMedia('(prefers-color-scheme: dark)').matches))
   const [size, setSize] = useState(() => readLocal('size', 'medium'))
   const [query, setQuery] = useState('')
@@ -141,6 +143,9 @@ function App() {
   const [mastered, setMastered] = useState<Record<string, true>>(() => readLocal('mastered-terms', {}))
   const [update, setUpdate] = useState<() => void>()
   const [reviewAnswers, setReviewAnswers] = useState<Record<string, number>>({})
+  const [reviewFilter, setReviewFilter] = useState<'due' | 'all'>('due')
+  const [reviewMinutes, setReviewMinutes] = useState<10 | 15 | 0>(10)
+  const [hints, setHints] = useState<Record<string, true>>({})
 
   // Cross-tab handoff from DriveHub -> AgentHub
   const [handoffConv, setHandoffConv] = useState<{ id: string; attach: string[] } | null>(null)
@@ -182,11 +187,12 @@ function App() {
 
   useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; writeLocal('dark', dark) }, [dark])
   useEffect(() => { document.documentElement.dataset.size = size; writeLocal('size', size) }, [size])
-  useEffect(() => { writeLocal('progress', progress) }, [progress])
+  useEffect(() => { writeProgress(progress) }, [progress])
   useEffect(() => { writeLocal('mastered-terms', mastered) }, [mastered])
 
   const isServer = Boolean(health?.serverMode)
-  const n = titles.findIndex((_, i) => view === '/' + chapterId(i + 1)) + 1
+  const { chapterPath, sectionId } = readingTarget(view)
+  const n = titles.findIndex((_, i) => chapterPath === '/' + chapterId(i + 1)) + 1
   const chapter = course?.chapters[n - 1]
   useEffect(() => { if (chapter) setProgress(p => ({ ...p, resume: chapter.number })) }, [chapter])
 
@@ -214,7 +220,10 @@ function App() {
     const q = normalize(query)
     return !q || fuzzyMatch(normalize(t.term), q) || fuzzyMatch(normalize(t.en), q)
   }) ?? []
-  const reviewed = course?.chapters.flatMap(c => c ? c.quiz.flatMap(q => progress.mistakes[q.id] || reviewAnswers[q.id] !== undefined ? [{ c, q }] : []) : []) ?? []
+  const reviewItems = view === '/review' ? getReviewItems(course?.chapters ?? [], progress, reviewAnswers) : []
+  const dueCount = reviewItems.filter(item => item.due).length
+  const reviewList = reviewFilter === 'all' ? reviewItems : reviewItems.filter(item => item.due || item.answeredHere)
+  const reviewed = reviewFilter === 'due' && reviewMinutes ? reviewList.slice(0, Math.floor(reviewMinutes / 2)) : reviewList
 
   function answer(c: Chapter, q: Question, i: number) { setProgress(p => answerQuestion(p, c, q, i)) }
   function toggleComplete(c: Chapter) {
@@ -304,17 +313,11 @@ function App() {
             {!course ? <p className="panel" role="status">正在加载课程…</p>
               : n > 0 ? chapter ? (
                 <Suspense fallback={<p className="panel" role="status">正在加载章节…</p>}>
-                  <Reading key={chapter.id} chapter={chapter} dark={dark} progress={progress}
+                  <Reading key={chapter.id} chapter={chapter} dark={dark} progress={progress} sectionId={sectionId}
                     onAnswer={(q, i) => answer(chapter, q, i)} onComplete={() => toggleComplete(chapter)} onReset={() => resetAttempt(chapter)}
-                    onStudy={isServer ? section => {
+                    onStudy={isServer ? (section, figure) => {
                       setHandoffConv(null)
-                      const prompt = [
-                        '用简体中文做我的半导体制造导师。只用对话，无需工具或文件。',
-                        `课程：${chapter.title}。本节：${section.title}。`,
-                        '课程要点：' + section.keyTakeaways.join('；'),
-                        '出处标记：' + (section.deepDive?.bookRef || chapter.bookPages) + '。可以提示我回到本节复习，勿虚构原书引文。',
-                        '先问一道应用题，等我作答。下一轮根据答案指出具体遗漏，追问量测证据或工艺权衡。区分课程要点和扩展推断。',
-                      ].join('\n')
+                      const prompt = buildStudyPrompt(chapter, section, figure)
                       setStudyDraft({ prompt, back: chapterHref(chapter.number) })
                       location.hash = '#/agent'
                     } : undefined} />
@@ -365,14 +368,42 @@ function App() {
                   <h1>错题与测验复习</h1>
                   <p>答错后隔 1 天复习，答对后再隔 3 天复习。两次到期都答对即可移出。提前练习答对不计次数，答错重新计时。复习不影响章节分数。</p>
                   <div className="tag-list">{course.chapters.filter(c => c && progress.attempts[c.id]).map(c => c && <a href={chapterHref(c.number)} key={c.id}>{c.title} · {progress.attempts[c.id].score}/{c.quiz.length}</a>)}</div>
-                  {!reviewed.length && <p className="muted">目前没有待复习的错题。</p>}
+                  <div className="mode-switch" role="group" aria-label="复习范围">
+                    <button type="button" aria-pressed={reviewFilter === 'due'} className={reviewFilter === 'due' ? 'active' : ''} onClick={() => setReviewFilter('due')}>今日到期 ({dueCount})</button>
+                    <button type="button" aria-pressed={reviewFilter === 'all'} className={reviewFilter === 'all' ? 'active' : ''} onClick={() => setReviewFilter('all')}>全部错题</button>
+                  </div>
+                  {reviewFilter === 'due' && <>
+                    <p className="muted">今日到期包含截至现在已到期的题（含过期）；稍后到期的题可在「全部错题」看到。</p>
+                    <label>本轮预计用时 <select value={reviewMinutes} onChange={e => setReviewMinutes(Number(e.target.value) as 10 | 15 | 0)}>
+                      <option value={10}>约 10 分钟 · 最多 5 题</option>
+                      <option value={15}>约 15 分钟 · 最多 7 题</option>
+                      <option value={0}>不限</option>
+                    </select></label>
+                    {reviewed.length < reviewList.length && <p className="muted">本轮先做 {reviewed.length} 道，其他到期题仍保留。</p>}
+                  </>}
+                  {!reviewed.length && <p className="muted">{reviewFilter === 'due' ? '目前没有到期的错题；可以在全部错题里提前练习。' : '目前没有待复习的错题。'}</p>}
+                  <details className="deep">
+                    <summary>按知识点回看原图（12 节）</summary>
+                    <ul>{figureConcepts.map(concept => <li key={concept.id}>
+                      {concept.name}<span className="tag-list">{concept.sections.map(id => <a key={id} href={figureHref(id)}>{Number(id.slice(2,4))}.{id.split('-s')[1]} 回看原图</a>)}</span>
+                    </li>)}</ul>
+                  </details>
                   {reviewed.map(({ c, q }) => <div className="review-item" key={q.id}>
                     <a className="back" href={chapterHref(c.number)}>{c.title} →</a>
+                    {conceptFor(q.sectionId) && <p><a href={figureHref(q.sectionId)}>回看原图：{conceptFor(q.sectionId)?.name}</a></p>}
                     <p className="muted">{!progress.mistakes[q.id] ? '已掌握' :
                       ((progress.history?.[q.id]?.due ?? 0) <= Date.now() ? '已到期' :
                       '下次复习 ' + new Date(progress.history![q.id].due).toLocaleString('zh-CN')) +
                       ' · 连续通过 ' + (progress.history?.[q.id]?.streak ?? 0) + '/2'}</p>
-                    <QuizCard q={q} selected={reviewAnswers[q.id]} onAnswer={i => { setReviewAnswers(a => ({ ...a, [q.id]: i })); setProgress(p => answerQuestion(p, c, q, i, true)) }} />
+                    {reviewAnswers[q.id] === undefined && !hints[q.id] && <button type="button" className="quiet" onClick={() => setHints(h => ({ ...h, [q.id]: true }))}>先看提示（不计入到期复习）</button>}
+                    {hints[q.id] && <p className="muted">提示：{conceptFor(q.sectionId) ? '从上方回看原图，找出支持判断的变化。' : '先区分题里改变的工艺条件、可观察结构和验证数据。'} 本次作答只记为提示后练习。</p>}
+                    <QuizCard q={q} selected={reviewAnswers[q.id]} onAnswer={i => {
+                      const afterHint = Boolean(hints[q.id])
+                      const now = Date.now()
+                      setReviewAnswers(a => ({ ...a, [q.id]: i }))
+                      setProgress(p => answerQuestion(p, c, q, i, true, now, afterHint))
+                      if (afterHint) setHints(({ [q.id]: used, ...rest }) => rest)
+                    }} />
                   </div>)}
                 </section>
               ) : <CourseDashboard chapters={course.chapters} progress={progress} />}
