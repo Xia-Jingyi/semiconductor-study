@@ -1,33 +1,33 @@
 import { useEffect, useRef, useState } from 'react'
+import { materials } from './materials'
+import MaterialLegend from './MaterialLegend'
 
-const palette = {
-  wafer: '#34455e', oxide: '#eab86b', resist: '#d78ad7',
-  light: '#fbd77c', water: '#60b9e9', spacer: '#57ddc2', mask: '#8c9dba', fault: '#ff8f8e',
-}
-type Ink = keyof typeof palette
+type Ink = keyof typeof materials
 type Drawing = ReturnType<typeof tools>
 type Frame = { label: string; caption: string; draw: (p: Drawing) => void }
+type MaterialKey = keyof typeof materials
+type LegendSpec = { keys: MaterialKey[]; labels?: Partial<Record<MaterialKey, string>> }
 
 function tools(ctx: CanvasRenderingContext2D) {
   function box(x: number, y: number, w: number, h: number, ink: Ink) {
-    ctx.fillStyle = palette[ink]
+    ctx.fillStyle = materials[ink]
     ctx.fillRect(x, y, w, h)
   }
   function line(points: [number, number][], ink: Ink, width = 2) {
     ctx.beginPath()
     points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))
-    ctx.strokeStyle = palette[ink]
+    ctx.strokeStyle = materials[ink]
     ctx.lineWidth = width
     ctx.stroke()
   }
   function text(value: string, x: number, y: number, ink?: Ink) {
-    ctx.fillStyle = ink ? palette[ink] : '#f3f6fb'
+    ctx.fillStyle = ink ? materials[ink] : materials.white
     ctx.font = '600 14px system-ui, sans-serif'
     ctx.textAlign = 'center'
     ctx.fillText(value, x, y)
   }
   function wafer(y = 151) {
-    box(20, y, 320, 34, 'wafer')
+    box(20, y, 320, 34, 'si')
     text('晶圆', 180, y + 22)
   }
   function slots(xs: number[], y: number, w: number, h: number, ink: Ink) {
@@ -42,7 +42,7 @@ const spacers = mandrels.flatMap(x => [x - 15, x + 35])
 
 function expose(p: Drawing, developed: boolean) {
   p.wafer()
-  p.box(20, 133, 320, 18, 'oxide')
+  p.box(20, 133, 320, 18, 'dielectric')
   p.slots(developed ? sides : [20], 104, developed ? 112 : 320, 29, 'resist')
   p.slots(sides, 45, 112, 12, 'mask')
   if (!developed) [145, 168, 192, 215].forEach(x => p.line([[x, 60], [x, 106]], 'light'))
@@ -72,12 +72,12 @@ function focus(p: Drawing, defocused: boolean) {
   p.wafer(defocused ? 158 : 123)
   p.text('最佳焦点', 180, 104)
   p.text(defocused ? '离焦，光斑展宽' : '晶圆表面与焦面重合', 180, 25)
-  p.box(defocused ? 138 : 176, defocused ? 155 : 120, defocused ? 84 : 8, 5, 'fault')
+  p.box(defocused ? 138 : 176, defocused ? 155 : 120, defocused ? 84 : 8, 5, 'defect')
 }
 
 function resist(p: Drawing, positive: boolean) {
   p.wafer()
-  p.box(20, 133, 320, 18, 'oxide')
+  p.box(20, 133, 320, 18, 'dielectric')
   p.slots(positive ? sides : [132], 101, positive ? 112 : 96, 32, 'resist')
   p.box(132, 43, 96, 6, 'light')
   p.text('同一个曝光区', 180, 30)
@@ -110,22 +110,22 @@ function phase(p: Drawing, shifted: boolean) {
 
 function sadp(p: Drawing, step: number) {
   p.wafer()
-  p.box(20, 134, 320, 17, 'oxide')
+  p.box(20, 134, 320, 17, 'dielectric')
   if (step < 2) p.slots(mandrels, 76, 35, 58, 'resist')
-  if (step > 0) p.slots(spacers, 100, 15, 34, 'spacer')
+  if (step > 0) p.slots(spacers, 100, 15, 34, 'accent')
   p.text(step === 2 ? '芯模移除，侧墙留下' : step === 1 ? '各向异性刻蚀后留下侧墙' : '三条芯模定义起始节距', 180, 49)
 }
 
 function contacts(p: Drawing, mode: number) {
   const columns = [66, 132, 198, 264]
-  p.box(20, 36, 320, 142, 'wafer')
+  p.box(20, 36, 320, 142, 'si')
   columns.forEach((x, i) => [58, 105, 152].forEach((y, j) => {
     p.line([[x - 13, y], [x + 13, y]], 'mask', 1)
     p.line([[x, y - 13], [x, y + 13]], 'mask', 1)
     if (mode === 1 && i === 2 && j === 1) {
-      p.text('×', x, y + 5, 'fault')
+      p.text('×', x, y + 5, 'defect')
     } else {
-      p.box(x - 7 + (mode === 2 ? 13 : 0), y - 7, 14, 14, 'spacer')
+      p.box(x - 7 + (mode === 2 ? 13 : 0), y - 7, 14, 14, 'accent')
     }
   }))
   p.text('十字代表设计中心，方块代表显影开口', 180, 20)
@@ -168,11 +168,49 @@ const scenes: Record<string, { title: string; frames: Frame[]; recall: [string, 
   ], recall: ['只看到个别漏孔，要先归因于套刻吗？', '先看缺陷的空间分布，并与套刻量测结果对照。一个漏孔本身不足以确定原因。'] },
 }
 
+const frameLegends: Record<string, LegendSpec[]> = {
+  'ch05-s1': [
+    { keys: ['si', 'dielectric', 'resist', 'mask'], labels: { si: '晶圆', dielectric: '氧化层', resist: '光刻胶', mask: '掩模' } },
+    { keys: ['si', 'dielectric', 'resist', 'mask'], labels: { si: '晶圆', dielectric: '氧化层', resist: '光刻胶', mask: '掩模' } },
+  ],
+  'ch05-s2': [
+    { keys: ['si', 'resist', 'mask'], labels: { si: '晶圆', resist: '光刻胶', mask: '掩模' } },
+    { keys: ['si', 'resist', 'mask', 'water'], labels: { si: '晶圆', resist: '光刻胶', mask: '掩模', water: '投影光学' } },
+  ],
+  'ch05-s3': [
+    { keys: ['si'], labels: { si: '晶圆' } },
+    { keys: ['si'], labels: { si: '晶圆' } },
+  ],
+  'ch05-s4': [
+    { keys: ['si', 'dielectric', 'resist'], labels: { si: '晶圆', dielectric: '氧化层', resist: '光刻胶' } },
+    { keys: ['si', 'dielectric', 'resist'], labels: { si: '晶圆', dielectric: '氧化层', resist: '光刻胶' } },
+  ],
+  'ch05-s5': [
+    { keys: ['si', 'mask'], labels: { si: '晶圆', mask: '末端物镜' } },
+    { keys: ['si', 'mask', 'water'], labels: { si: '晶圆', mask: '末端物镜', water: '超纯水' } },
+  ],
+  'ch05-s6': [
+    { keys: ['mask'], labels: { mask: '掩模' } },
+    { keys: ['mask'], labels: { mask: '掩模' } },
+  ],
+  'ch05-s7': [
+    { keys: ['si', 'dielectric', 'resist'], labels: { si: '晶圆', dielectric: '氧化层', resist: '芯模' } },
+    { keys: ['si', 'dielectric', 'resist', 'accent'], labels: { si: '晶圆', dielectric: '氧化层', resist: '芯模', accent: '侧墙' } },
+    { keys: ['si', 'dielectric', 'accent'], labels: { si: '晶圆', dielectric: '氧化层', accent: '侧墙' } },
+  ],
+  'ch05-s8': [
+    { keys: ['si', 'mask', 'accent'], labels: { si: '晶圆', mask: '设计中心', accent: '显影开口' } },
+    { keys: ['si', 'mask', 'accent'], labels: { si: '晶圆', mask: '设计中心', accent: '显影开口' } },
+    { keys: ['si', 'mask', 'accent'], labels: { si: '晶圆', mask: '设计中心', accent: '显影开口' } },
+  ],
+}
+
 export default function LithographyFigures({ sectionId }: { sectionId: string }) {
   const [index, setIndex] = useState(0)
   const canvas = useRef<HTMLCanvasElement>(null)
   const scene = scenes[sectionId]
   const frame = scene?.frames[index]
+  const legend = frameLegends[sectionId]?.[index]
 
   useEffect(() => {
     const ctx = canvas.current?.getContext('2d')
@@ -190,6 +228,7 @@ export default function LithographyFigures({ sectionId }: { sectionId: string })
         key={label} aria-pressed={i === index} onClick={() => setIndex(i)}>{label}</button>)}
     </div>
     <canvas ref={canvas} width={720} height={396} role="img" aria-label={frame.label + '。' + frame.caption} />
+    <MaterialLegend keys={legend?.keys ?? []} labels={legend?.labels} />
     <p className="viz-caption" aria-live="polite">{frame.caption}</p>
     <details className="deep"><summary>{scene.recall[0]}</summary><p>{scene.recall[1]}</p></details>
   </div>

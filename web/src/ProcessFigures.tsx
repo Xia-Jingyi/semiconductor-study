@@ -1,8 +1,10 @@
-import { ExpansionDiagram } from './ProcessFigureExpansion'
+import { ExpansionDiagram, expansionLegends } from './ProcessFigureExpansion'
 import { expansionScenes } from './process-figure-scenes'
-import { FoundationDiagram, foundationScenes } from './FoundationFigures'
+import { FoundationDiagram, foundationScenes, foundationLegends } from './FoundationFigures'
 import { useState, type ComponentType } from 'react'
 import { changeFigureFrame, etchDepths, filmDepth, figureEvidence, hasKeyhole, type FigureStudy } from './figure-study'
+import { materials } from './materials'
+import MaterialLegend from './MaterialLegend'
 
 const scenes = {
   'ch02-s1': {title:'CMOS 全栈剖面', labels:['FEOL','接触层','BEOL'], notes:['NMOS 在 P 型区，PMOS 在 N 阱，STI 隔开有源区。','接触孔把源漏端接到第一层金属。','层间 Via 连接两层金属；它不直接接硅。'], q:'从源漏到 M2，先经过接触孔还是层间 Via？', a:'先经过接触孔到 M1，再经层间 Via 到 M2。'},
@@ -11,19 +13,44 @@ const scenes = {
   'ch11-s2': {title:'金属与硅接触：掺杂怎样改变势垒？', labels:['较轻掺杂','较重掺杂'], notes:['同一界面材料的定性比较：耗尽区较宽，隧穿较弱。','重掺杂使耗尽区变窄，隧穿更容易；这里不假定势垒高度降低。'], q:'切到较重掺杂时，图上改变的是势垒高度还是宽度？', a:'宽度。界面高度在这张对照图中保持不变；图不代表实测势垒或接触电阻。'},
 }
 type Id = keyof typeof scenes
-const ink = { si:'#405679', film:'#eab86b', metal:'#60b9e9', stop:'#57ddc2', void:'#ff8f8e', text:'#f3f6fb' }
+type MaterialKey = keyof typeof materials
+type LegendSpec = { keys: MaterialKey[]; labels?: Partial<Record<MaterialKey, string>> }
+type LegendSource = LegendSpec | LegendSpec[] | undefined
+const sceneLegends: Record<Id, LegendSpec | LegendSpec[]> = {
+  'ch02-s1': {
+    keys: ['si', 'accent', 'doped', 'gate', 'dielectric', 'plug', 'metal'],
+    labels: { si: '硅衬底', accent: 'N 阱', doped: '源漏', gate: '栅', dielectric: 'STI', plug: '接触孔', metal: '金属互连' },
+  },
+  'ch09-s4': {
+    keys: ['si', 'dielectric', 'accent'],
+    labels: { si: '刻蚀开口', dielectric: '目标膜', accent: '停层' },
+  },
+  'ch10-s6': [
+    { keys: ['si', 'dielectric'], labels: { si: '沟槽', dielectric: '介质层' } },
+    { keys: ['si', 'dielectric', 'metal'], labels: { si: '沟槽', dielectric: '介质层', metal: '电镀金属' } },
+    { keys: ['si', 'dielectric', 'metal', 'defect'], labels: { si: '沟槽', dielectric: '介质层', metal: '电镀金属', defect: '空洞' } },
+  ],
+  'ch11-s2': {
+    keys: ['si', 'dielectric', 'metal', 'doped'],
+    labels: { si: '硅衬底', dielectric: '介质层', metal: '金属接触', doped: '掺杂硅' },
+  },
+}
+const legendAt = (legend: LegendSource, step: number) => Array.isArray(legend)
+  ? legend[Math.min(Math.max(step, 0), legend.length - 1)]
+  : legend
+
 function Diagram({id, step, caption}:{id:Id; step:number; caption:string}) {
-  const box=(x:number,y:number,w:number,h:number,c:keyof typeof ink,o=1)=><rect x={x} y={y} width={w} height={h} fill={ink[c]} opacity={o}/>
-  const label=(x:number,y:number,t:string,c:keyof typeof ink='text')=><text x={x} y={y} fill={ink[c]} textAnchor="middle" fontSize="13">{t}</text>
-  const line=(d:string,c:keyof typeof ink)=><path d={d} stroke={ink[c]} strokeWidth="2" fill="none"/>
+  const box=(x:number,y:number,w:number,h:number,c:keyof typeof materials,o=1)=><rect x={x} y={y} width={w} height={h} fill={materials[c]} opacity={o}/>
+  const label=(x:number,y:number,t:string,c:keyof typeof materials='white')=><text x={x} y={y} fill={materials[c]} textAnchor="middle" fontSize="13">{t}</text>
+  const line=(d:string,c:keyof typeof materials)=><path d={d} stroke={materials[c]} strokeWidth="2" fill="none"/>
   const opacity=(i:number)=>step===i?1:.4
-  return <svg viewBox="0 0 360 190" role="img" aria-label={caption} style={{display:'block',width:'100%',height:'auto',background:'#182238',borderRadius:8}}>
+  return <svg viewBox="0 0 360 190" role="img" aria-label={caption} style={{display:'block',width:'100%',height:'auto',background:materials.dark,borderRadius:8}}>
     {id==='ch02-s1' && <>
-      {box(28,133,304,41,'si',opacity(0))}{box(185,133,139,29,'stop',opacity(0))}
-      {box(166,126,19,24,'film',opacity(0))}
-      {[55,110,215,270].map(x=><rect key={x} x={x} y={126} width={22} height={12} fill={ink.metal} opacity={opacity(0)}/>)}
-      {box(84,108,17,18,'film',opacity(0))}{box(244,108,17,18,'film',opacity(0))}
-      {box(114,82,12,44,'metal',opacity(1))}{box(218,82,12,44,'metal',opacity(1))}
+      {box(28,133,304,41,'si',opacity(0))}{box(185,133,139,29,'accent',opacity(0))}
+      {box(166,126,19,24,'dielectric',opacity(0))}
+      {[55,110,215,270].map(x=><rect key={x} x={x} y={126} width={22} height={12} fill={materials.doped} opacity={opacity(0)}/>)}
+      {box(84,108,17,18,'gate',opacity(0))}{box(244,108,17,18,'gate',opacity(0))}
+      {box(114,82,12,44,'plug',opacity(1))}{box(218,82,12,44,'plug',opacity(1))}
       {box(98,72,82,10,'metal',opacity(2))}{box(206,72,51,10,'metal',opacity(2))}
       {box(146,44,12,28,'metal',opacity(2))}{box(125,34,103,10,'metal',opacity(2))}
       {label(90,154,'NMOS')}{label(256,154,'PMOS / N 阱')}{label(174,121,'STI')}
@@ -32,29 +59,29 @@ function Diagram({id, step, caption}:{id:Id; step:number; caption:string}) {
     {id==='ch09-s4' && <>
       {[25,195].map((x,i)=>{
         const w=i===0?30:78, mid=x+70, d=etchDepths[i][step]
-        return <g key={x}>{label(mid,25,i===0?'A · 窄孔':'B · 宽沟')}{box(x,53,140,97,'stop')}
-          {box(x,53,140,filmDepth,'film')}{box(mid-w/2,53,w,d,'si')}
-          {label(mid,171,d<filmDepth?'残膜':d>filmDepth?'停层有损耗':'停层露出',d>filmDepth?'void':'text')}</g>
+        return <g key={x}>{label(mid,25,i===0?'A · 窄孔':'B · 宽沟')}{box(x,53,140,97,'accent')}
+          {box(x,53,140,filmDepth,'dielectric')}{box(mid-w/2,53,w,d,'si')}
+          {label(mid,171,d<filmDepth?'残膜':d>filmDepth?'停层有损耗':'停层露出',d>filmDepth?'defect':'white')}</g>
       })}
     </>}
     {id==='ch10-s6' && <>
       {[25,195].map((x,i)=><g key={x}>
         {label(x+70,25,i===0?'A · 顶部先封口':'B · 自下而上填充')}
-        {box(x,49,140,100,'film')}{box(x+34,49,72,82,'si')}
+        {box(x,49,140,100,'dielectric')}{box(x+34,49,72,82,'si')}
         {step>0&&(i===0?<>{box(x+34,49,step===1?24:72,12,'metal')}{box(x+89,49,17,12,'metal')}{box(x+34,61,9,70,'metal')}{box(x+97,61,9,70,'metal')}{box(x+34,123,72,8,'metal')}</>:box(x+34,step===1?96:49,72,step===1?35:82,'metal'))}
-        {i===0&&hasKeyhole(step)&&<>{box(x+44,64,52,55,'void')}{label(x+70,96,'空洞','si')}</>}
+        {i===0&&hasKeyhole(step)&&<>{box(x+44,64,52,55,'defect')}{label(x+70,96,'空洞','si')}</>}
         {label(x+70,171,step===0?'同一初始沟槽':i===0?(step===1?'开口缩小':'已封口，内部空洞'):step===1?'填充前沿上升':'填满')}
       </g>)}
     </>}
     {id==='ch11-s2' && <>
       {label(88,26,'接触孔剖面')}{label(269,26,'n 型硅能带示意')}
-      {box(22,51,130,70,'film')}{box(22,121,130,40,'si')}{box(70,51,34,70,'metal')}{box(59,122,56,14,'stop')}
-      {line('M87 63 V116 l-5 -8 M87 116 l5 -8','text')}
+      {box(22,51,130,70,'dielectric')}{box(22,121,130,40,'si')}{box(70,51,34,70,'metal')}{box(59,122,56,14,'doped')}
+      {line('M87 63 V116 l-5 -8 M87 116 l5 -8','white')}
       {label(87,153,step?'较重掺杂':'较轻掺杂')}
-      {line('M192 45 V151 H339','text')}{line('M192 112 H339','stop')}
+      {line('M192 45 V151 H339','white')}{line('M192 112 H339','accent')}
       {line(step?'M206 64 Q220 102 238 102 H335':'M206 64 Q251 102 300 102 H335','metal')}
-      {line(step?'M206 130 H238':'M206 130 H300','void')}
-      {label(step?225:255,149,'耗尽区','void')}{label(320,95,'Ec','metal')}{label(320,127,'Ef','stop')}
+      {line(step?'M206 130 H238':'M206 130 H300','defect')}
+      {label(step?225:255,149,'耗尽区','defect')}{label(320,95,'Ec','metal')}{label(320,127,'Ef','accent')}
     </>}
   </svg>
 }
@@ -74,20 +101,22 @@ export default function ProcessFigures({sectionId,onStudy}:{sectionId:string; on
   const scene = scenes[id]
   if (scene) return <Scene key={id} id={id} scene={scene} onStudy={onStudy}/>
   if (Object.hasOwn(expansionScenes, sectionId))
-    return <ExpandedScene key={sectionId} id={sectionId} scene={expansionScenes[sectionId]} DiagramComponent={ExpansionDiagram}/>
+    return <ExpandedScene key={sectionId} id={sectionId} scene={expansionScenes[sectionId]} DiagramComponent={ExpansionDiagram} legend={expansionLegends[sectionId]}/>
   if (Object.hasOwn(foundationScenes, sectionId))
-    return <ExpandedScene key={sectionId} id={sectionId} scene={foundationScenes[sectionId]} DiagramComponent={FoundationDiagram}/>
+    return <ExpandedScene key={sectionId} id={sectionId} scene={foundationScenes[sectionId]} DiagramComponent={FoundationDiagram} legend={foundationLegends[sectionId]}/>
   return null
 }
-function ExpandedScene({id, scene, DiagramComponent}:{id:string; scene:ExpandedSceneType; DiagramComponent:ComponentType<DiagramProps>}) {
+function ExpandedScene({id, scene, DiagramComponent, legend}:{id:string; scene:ExpandedSceneType; DiagramComponent:ComponentType<DiagramProps>; legend?:LegendSource}) {
   const [step,setStep] = useState(0)
   const stage = scene.stages[step]
+  const currentLegend = legendAt(legend, step)
   const reference = scene.source
     ? <a href={scene.source} target="_blank" rel="noreferrer">原理参考</a>
     : <span>{scene.basis ?? `依据 ${sectionNo(id)} 节教材`}</span>
   return <div className="viz-card litho-figure">
     <h3>{scene.title}</h3>
     <DiagramComponent id={id} step={step} caption={stage.note}/>
+    <MaterialLegend keys={currentLegend?.keys ?? []} labels={currentLegend?.labels}/>
     <div className="viz-toggle-row" role="group" aria-label={scene.title+'状态'}>
       {scene.stages.map(({label},i)=><button type="button" key={label} className={'pill'+(step===i?' on':'')} aria-pressed={step===i} onClick={()=>setStep(i)}>{label}</button>)}
     </div>
@@ -98,10 +127,12 @@ function ExpandedScene({id, scene, DiagramComponent}:{id:string; scene:ExpandedS
 function Scene({id,scene,onStudy}:{id:Id; scene:typeof scenes[Id]; onStudy?:(figure:FigureStudy)=>void}) {
   const [{ step, answer },setFrame] = useState({ step: 0, answer: '' })
   const evidence = figureEvidence(id,step)
+  const currentLegend = legendAt(sceneLegends[id], step)
   const question = id==='ch09-s4'?'根据当前截面，A、B 各自有没有残膜，停层有没有消耗？':'按当前帧判断 A、B 是否实际填满；解释表面闭合与内部填充的区别。'
   return <div className="viz-card litho-figure">
     <h3>{scene.title}</h3>
     <Diagram id={id} step={step} caption={scene.notes[step]}/>
+    <MaterialLegend keys={currentLegend?.keys ?? []} labels={currentLegend?.labels}/>
     <div className="viz-toggle-row" role="group" aria-label={scene.title+'状态'}>
       {scene.labels.map((s,i)=><button type="button" key={s} className={'pill'+(step===i?' on':'')} aria-pressed={step===i} onClick={()=>setFrame(current=>changeFigureFrame(current,i))}>{s}</button>)}
     </div>

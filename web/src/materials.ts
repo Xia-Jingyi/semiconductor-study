@@ -1,0 +1,16 @@
+export const materials = {
+  si: '#405679',
+  dielectric: '#eab86b',
+  metal: '#60b9e9',
+  gate: '#9b6dff',
+  doped: '#8bd450',
+  plug: '#cbd5e1',
+  accent: '#57ddc2',
+  white: '#f3f6fb',
+  dark: '#182238',
+  defect: '#ff8f8e',
+  resist: '#d78ad7',
+  light: '#ffe7a0',
+  water: '#2f86b0',
+  mask: '#8c9dba',
+} as const

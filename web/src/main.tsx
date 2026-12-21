@@ -12,6 +12,7 @@ import type { Chapter, Progress, Question } from './course'
 import './style.css'
 
 const Reading = lazy(() => import('./Reading'))
+const VirtualFab = lazy(() => import('./VirtualFab'))
 
 const route = () => location.hash.slice(1) || '/'
 const normalize = (s: string) => s.normalize('NFKC').toLowerCase().replace(/[\s\p{P}]/gu, '')
@@ -45,7 +46,7 @@ function CourseDashboard({ chapters, progress }: { chapters: (Chapter | null)[];
     </section>
     <div className="course-subnav">
       <a href="#/course">📖 全部 11 章</a>
-      <a href="#/pipeline">🏭 工艺流水线</a>
+      <a className="vfab-entry" href="#/pipeline">🏭 虚拟晶圆厂</a>
       <a href="#/glossary">🃏 术语闪卡</a>
       <a href="#/review">🎯 错题复习</a>
     </div>
@@ -324,12 +325,19 @@ function App() {
                 </Suspense>
               ) : <section className="panel"><h1>{titles[n - 1]}</h1><p>正在撰写中</p></section>
               : view === '/pipeline' ? (
-                <section className="utility">
-                  <h1>芯片工艺流水线</h1>
-                  <p className="muted">按制造目的串起章节。光刻、沉积、刻蚀与清洗会在一片晶圆上反复出现。</p>
-                  <ol className="pipeline-list">{pipeline.map(step => <li key={step.label}><h2>{step.label}</h2><p>{step.text}</p>
-                    <div className="tag-list">{step.chapters.map(number => <a href={chapterHref(number)} key={number}>{number} · {course.chapters[number - 1]?.title ?? titles[number - 1]}</a>)}</div>
-                  </li>)}</ol>
+                <section className="utility pipeline-page">
+                  <h1>虚拟晶圆厂</h1>
+                  <Suspense fallback={<p className="panel" role="status">正在加载虚拟晶圆厂…</p>}>
+                    <VirtualFab />
+                  </Suspense>
+                  <div className="pipeline-original">
+                    <h2>芯片工艺流水线</h2>
+                    <p className="muted">按制造目的串起章节。光刻、沉积、刻蚀与清洗会在一片晶圆上反复出现。</p>
+                    <ol className="pipeline-list">{pipeline.map(step => <li key={step.label}><h2>{step.label}</h2><p>{step.text}</p>
+                      <div className="tag-list">{step.chapters.map(number => <a href={chapterHref(number)} key={number}>{number} · {course.chapters[number - 1]?.title ?? titles[number - 1]}</a>)}</div>
+                    </li>)}</ol>
+                  </div>
+                  <a className="back pipeline-back" href="#/course">← 返回课程目录</a>
                 </section>
               ) : view === '/glossary' ? (
                 <section className="utility">

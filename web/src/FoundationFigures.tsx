@@ -1,6 +1,6 @@
-const palette = { si:'#405679', dielectric:'#eab86b', metal:'#60b9e9', accent:'#57ddc2', defect:'#ff8f8e', white:'#f3f6fb' } as const
-const { si, dielectric, metal, accent, defect, white } = palette
-const ink = '#182238'
+import { materials } from './materials'
+const { si, dielectric, metal, gate, doped, accent, mask, defect, white } = materials
+const ink = materials.dark
 const rect = (x:number,y:number,w:number,h:number,fill:string,o=1) => <rect x={x} y={y} width={w} height={h} fill={fill} opacity={o}/>
 const txt = (x:number,y:number,value:string,fill:string=white,size=13,anchor:'middle'|'start'|'end'='middle') =>
   <text x={x} y={y} fill={fill} textAnchor={anchor} fontSize={size}>{value}</text>
@@ -112,6 +112,27 @@ export const foundationScenes: Record<string, Scene> = {
   },
 }
 
+type MaterialKey = keyof typeof materials
+type LegendSpec = { keys: MaterialKey[]; labels?: Partial<Record<MaterialKey, string>> }
+export const foundationLegends: Record<string, LegendSpec | LegendSpec[]> = {
+  'ch01-s6': [
+    { keys: ['si', 'dielectric', 'metal'], labels: { si: '硅衬底', dielectric: '堆叠层', metal: '垂直沟道' } },
+    { keys: ['dielectric', 'metal', 'si', 'accent'], labels: { dielectric: '单片 SoC', metal: '芯粒', si: '硅中介层', accent: '微凸点' } },
+  ],
+  'ch02-s3': [
+    { keys: ['si', 'doped', 'gate', 'dielectric'], labels: { si: '硅衬底', doped: '源漏注入区', gate: '栅', dielectric: '栅氧' } },
+    { keys: ['si', 'dielectric', 'gate', 'mask'], labels: { si: '硅衬底', dielectric: '薄栅氧', gate: '伪栅', mask: '硬掩模' } },
+  ],
+  'ch02-s5': [
+    { keys: ['si', 'doped', 'accent', 'gate', 'dielectric'], labels: { si: '硅衬底', doped: 'SiGe 源漏', accent: 'SiC 源漏', gate: '栅', dielectric: '栅氧' } },
+    { keys: ['si', 'dielectric', 'gate', 'mask', 'doped', 'defect'], labels: { si: '硅衬底', dielectric: 'STI / 侧墙 / 栅氧', gate: '伪栅', mask: '硬掩模', doped: '源漏硅', defect: '硅化物' } },
+  ],
+  'ch03-s7': [
+    { keys: ['si', 'dielectric', 'metal', 'defect'], labels: { si: 'GaAs 熔体', dielectric: 'B₂O₃ 液封层', metal: '籽晶', defect: 'SiC 粉源' } },
+    { keys: ['si', 'dielectric', 'metal', 'accent'], labels: { si: 'Si (111) 衬底', dielectric: 'AlN 籽晶层', metal: '缓冲层', accent: 'GaN 外延层' } },
+  ],
+}
+
 export function FoundationDiagram({id, step, caption}:{id:string; step:number; caption:string}) {
   const count = foundationScenes[id]?.stages.length ?? 1
   const s = Math.min(Math.max(Math.trunc(step) || 0, 0), count - 1)
@@ -173,7 +194,7 @@ export function FoundationDiagram({id, step, caption}:{id:string; step:number; c
         {[202,246,290].map(x => rect(x,136,40,4,accent))}
         {dot(266,114,7,defect)}
         {txt(266,74,'仅该芯粒受影响',accent,10)}
-        {txt(266,153,'硅中介层',ink,10)}
+        {txt(266,153,'硅中介层',white,10)}
         {txt(180,184,'示意：芯粒可用不同工艺节点，经中介层/微凸点互连；非量测',white,9.5)}
       </>
       break
@@ -182,13 +203,13 @@ export function FoundationDiagram({id, step, caption}:{id:string; step:number; c
       if (s === 0) drawing = <>
         {txt(180,24,'自对准：栅极当掩模，源漏边缘自己对齐')}
         {rect(28,100,304,66,si)}
-        {rect(60,100,106,26,accent,0.4)}{rect(194,100,106,26,accent,0.4)}
+        {rect(60,100,106,26,doped,0.4)}{rect(194,100,106,26,doped,0.4)}
         {rect(166,96,28,4,dielectric)}
-        {rect(166,60,28,36,metal)}
+        {rect(166,60,28,36,gate)}
         {txt(180,82,'栅',ink,12)}
         {[70,100,130,230,260,290].map(x => path(`M${x} 30 V96 l-4 -7 M${x} 96 l4 -7`,accent))}
         {path('M166 56 V126',white,'4 3')}{path('M194 56 V126',white,'4 3')}
-        {txt(100,140,'源漏注入区',accent,11)}
+        {txt(100,140,'源漏注入区',doped,11)}
         {txt(180,140,'栅下沟道',white,10)}
         {txt(180,180,'栅与薄栅氧挡住垂直注入；虚线对齐栅两侧，无需再次光刻对准',white,10)}
       </>
@@ -196,8 +217,8 @@ export function FoundationDiagram({id, step, caption}:{id:string; step:number; c
         {txt(180,24,'伪栅刻蚀：竖直侧壁，停在极薄栅氧上')}
         {rect(28,132,304,34,si)}
         {rect(28,128,304,4,dielectric)}
-        {rect(166,44,28,84,dielectric)}
-        {rect(162,36,36,8,metal)}
+        {rect(166,44,28,84,gate)}
+        {rect(162,36,36,8,mask)}
         {txt(180,90,'伪栅',ink,10)}
         {[110,135,225,250].map(x => path(`M${x} 30 V124 l-4 -7 M${x} 124 l4 -7`,accent))}
         {path('M28 128 H332',accent,'4 3')}
@@ -212,13 +233,13 @@ export function FoundationDiagram({id, step, caption}:{id:string; step:number; c
         {txt(180,24,'嵌入式源漏：SiGe 挤压 / SiC 拉扯沟道')}
         {rect(24,120,148,36,si)}{rect(188,120,148,36,si)}
         {txt(98,40,'PMOS · 压应变',white,11)}{txt(262,40,'NMOS · 张应变',white,11)}
-        {rect(40,96,44,24,dielectric)}{rect(112,96,44,24,dielectric)}
-        {rect(88,116,20,4,dielectric)}{rect(88,88,20,28,metal)}
+        {rect(40,96,44,24,doped)}{rect(112,96,44,24,doped)}
+        {rect(88,116,20,4,dielectric)}{rect(88,88,20,28,gate)}
         {txt(62,112,'SiGe',ink,10)}{txt(134,112,'SiGe',ink,10)}
         {path('M52 108 H80 l-6 -4 M80 108 l-6 4',defect)}
         {path('M144 108 H116 l6 -4 M116 108 l6 4',defect)}
         {rect(204,96,44,24,accent)}{rect(276,96,44,24,accent)}
-        {rect(252,116,20,4,dielectric)}{rect(252,88,20,28,metal)}
+        {rect(252,116,20,4,dielectric)}{rect(252,88,20,28,gate)}
         {txt(226,112,'SiC',ink,10)}{txt(298,112,'SiC',ink,10)}
         {path('M240 108 H216 l6 -4 M216 108 l6 4',accent)}
         {path('M284 108 H308 l-6 -4 M308 108 l-6 4',accent)}
@@ -228,11 +249,11 @@ export function FoundationDiagram({id, step, caption}:{id:string; step:number; c
       else drawing = <>
         {txt(180,24,'自对准硅化物：金属只与露出的硅反应')}
         {rect(28,120,304,46,si)}
-        {rect(52,120,73,24,accent,0.35)}{rect(235,120,80,24,accent,0.35)}
+        {rect(52,120,73,24,doped,0.35)}{rect(235,120,80,24,doped,0.35)}
         {rect(28,104,20,16,dielectric)}{rect(312,104,20,16,dielectric)}
-        {rect(166,116,28,4,dielectric)}{rect(166,76,28,40,metal)}
+        {rect(166,116,28,4,dielectric)}{rect(166,76,28,40,gate)}
         {rect(150,76,16,40,dielectric)}{rect(194,76,16,40,dielectric)}
-        {rect(162,68,36,8,metal)}
+        {rect(162,68,36,8,mask)}
         {rect(52,116,73,6,defect)}{rect(235,116,80,6,defect)}
         {txt(88,110,'硅化物',defect,10)}{txt(275,110,'硅化物',defect,10)}
         {txt(180,180,'绝缘层上无自由硅，未反应金属被洗除；无需光刻对准',white,10)}
@@ -508,5 +529,5 @@ export function FoundationDiagram({id, step, caption}:{id:string; step:number; c
     }
     default: return null
   }
-  return <svg viewBox="0 0 360 190" role="img" aria-label={caption} style={{display:'block',width:'100%',height:'auto',background:'#182238',borderRadius:8}}>{drawing}</svg>
+  return <svg viewBox="0 0 360 190" role="img" aria-label={caption} style={{display:'block',width:'100%',height:'auto',background:ink,borderRadius:8}}>{drawing}</svg>
 }

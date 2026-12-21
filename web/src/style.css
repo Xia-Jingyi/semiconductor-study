@@ -615,3 +615,35 @@ footer { margin: 22px 0 4px; font-size: .82rem; color: var(--muted); text-align:
 .bcd-observations :is(th,td) { padding: .5rem; border: 1px solid var(--edge); text-align: start; }
 .bcd-plan dt { margin-block-start: .65rem; font-weight: 650; }
 .bcd-plan dd { margin-inline-start: 0; }
+
+/* =========================================================
+   Virtual Fab — clear entry + full-width pipeline single page
+   (scoped to the course entry and the #/pipeline route only)
+   ========================================================= */
+.course-subnav a.vfab-entry,
+.course-subnav a.vfab-entry:hover {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+  font-size: .92rem;
+  font-weight: 750;
+  text-decoration: none;
+}
+.course-subnav a.vfab-entry:hover { filter: brightness(1.08); }
+:root[data-theme="dark"] .course-subnav a.vfab-entry,
+:root[data-theme="dark"] .course-subnav a.vfab-entry:hover { color: #0b0f14; }
+
+/* Break out of the narrow .utility / container width on this page only */
+.course-container .pipeline-page {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+}
+.pipeline-original { margin-top: 24px; }
+.pipeline-original > h2 { margin: 0 0 8px; color: var(--accent); font-size: 1.2rem; }
+.pipeline-back { margin-top: 16px; }
