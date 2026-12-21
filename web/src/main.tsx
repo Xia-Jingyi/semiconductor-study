@@ -318,7 +318,7 @@ function App() {
                     onStudy={isServer ? (section, figure) => {
                       setHandoffConv(null)
                       const prompt = buildStudyPrompt(chapter, section, figure)
-                      setStudyDraft({ prompt, back: chapterHref(chapter.number) })
+                      setStudyDraft({ prompt, back: figureHref(section.id) })
                       location.hash = '#/agent'
                     } : undefined} />
                 </Suspense>

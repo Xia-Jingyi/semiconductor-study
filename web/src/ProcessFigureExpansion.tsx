@@ -59,13 +59,25 @@ export function ExpansionDiagram({id, step, caption}:{id:string; step:number; ca
       break
     }
     case 'ch09-s6': {
-      const center = step===2?107:87
+      const arrayTop = step === 2 ? 107 : 87
+      const copperBottom = 147
+      const copperWidth = 36
+      const copperStarts = [105, 157, 209]
+      const dielectricSpans = copperStarts.map((x, i) => [i === 0 ? 88 : copperStarts[i - 1] + copperWidth, x])
+      dielectricSpans.push([copperStarts[copperStarts.length - 1] + copperWidth, 272])
       drawing = <>
         {rect(28,87,60,74,dielectric)}{rect(272,87,60,74,dielectric)}
-        {rect(88,center,184,161-center,dielectric)}
-        {[105,157,209].map(x=><path key={x} d={step===1?'M'+x+' 87 Q'+(x+18)+' 117 '+(x+36)+' 87 V147 H'+x+' Z':'M'+x+' '+center+' H'+(x+36)+' V147 H'+x+' Z'} fill={metal}/>)}
+        {rect(88,copperBottom,184,161-copperBottom,dielectric)}
+        {dielectricSpans.map(([left, right]) => (
+          <rect key={left} x={left} y={arrayTop} width={right-left} height={copperBottom-arrayTop} fill={dielectric}/>
+        ))}
+        {copperStarts.map(x => {
+          const right = x + copperWidth
+          const top = step === 1 ? `Q ${x + copperWidth / 2} 117 ${right} ${arrayTop}` : `H ${right}`
+          return <path key={x} d={`M ${x} ${arrayTop} ${top} V ${copperBottom} H ${x} Z`} fill={metal}/>
+        })}
         {path('M27 87 H333',white,'4 4')}{txt(58,73,'场区')}{txt(303,73,'场区')}{txt(180,58,'铜线阵列')}
-        {step===1&&path('M126 89 V101',defect)}
+        {step===1&&path('M123 89 V102',defect)}
         {step===2&&path('M260 89 V105',defect)}
         {txt(180,181,step===1?'标线标记线内高度差':step===2?'标线标记阵列相对场区的下沉':'虚线是外侧场区高度')}
       </>
