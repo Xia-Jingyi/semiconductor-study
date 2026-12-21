@@ -1,11 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import rehypeKatex from 'rehype-katex'
 import 'katex/dist/katex.min.css'
 import type { Chapter, Diagram, Progress, Question, Section } from './course'
-import { chapterHref, readLocal, writeLocal } from './course'
+import { chapterHref } from './course'
+import {
+  buildDeckCards, cardIdForSection, initialChapterReadingState, readReadingMode, readingProgress,
+  resolveSectionTarget, saveChapterReadingState, sectionIdForCard, withVisitedIds, writeReadingMode,
+  type ChapterReadingState, type DeckCard, type ReadingMode,
+} from './reading-position'
 import { QuizCard } from './QuizCard'
 import { ChapterVisualizer } from './Visualizers'
 import LithographyLesson from './LithographyLesson'
@@ -53,33 +58,50 @@ function Flowchart({ diagram, dark }: { diagram: Diagram; dark: boolean }) {
   </figure>
 }
 
-type DeckItem =
-  | { kind: 'intro'; label: string }
-  | { kind: 'section'; label: string; section: Section; secIndex: number }
-  | { kind: 'lithography'; label: string }
-  | { kind: 'etch'; label: string }
-  | { kind: 'practice'; label: string }
-  | { kind: 'quiz'; label: string; question: Question; qIndex: number }
-  | { kind: 'finish'; label: string }
+type DeckItem = DeckCard & { label: string }
+
+function deckLabel(chapter: Chapter, card: DeckCard): string {
+  switch (card.kind) {
+    case 'intro': return '本章全景'
+    case 'section': return '第 ' + (card.secIndex + 1) + '/' + chapter.sections.length + ' 节'
+    case 'lithography': return '光刻焦深实验'
+    case 'etch': return '刻蚀与 CMP 实验'
+    case 'practice': return bcdCases[chapter.id] ? 'BCD 工艺整合案例' : '工程应用练习'
+    case 'quiz': return '随堂小测 ' + card.quizNumber
+    case 'finish': return '本章通关'
+    default: return '本章内容'
+  }
+}
 
 function buildDeck(chapter: Chapter): DeckItem[] {
-  const items: DeckItem[] = [{ kind: 'intro', label: '本章全景' }]
-  const totalSec = chapter.sections.length
-  let count = 0
-  chapter.sections.forEach((section, idx) => {
-    items.push({ kind: 'section', label: '第 ' + (idx + 1) + '/' + totalSec + ' 节', section, secIndex: idx })
-    if (section.id === 'ch05-s3') items.push({ kind: 'lithography', label: '光刻焦深实验' })
-    if (section.id === 'ch09-s1') items.push({ kind: 'etch', label: '刻蚀与 CMP 实验' })
-    chapter.quiz.forEach((question, qIndex) => {
-      // Older cached chapters without section links get a final quiz.
-      const target = chapter.sections.find(s => s.id === question.sectionId) ?? chapter.sections[totalSec - 1]
-      if (target === section) items.push({ kind: 'quiz', label: '随堂小测 ' + (++count), question, qIndex })
-    })
-  })
+  return buildDeckCards(chapter).map(card => ({ ...card, label: deckLabel(chapter, card) }) as DeckItem)
+}
 
-  items.push({ kind: 'practice', label: bcdCases[chapter.id] ? 'BCD 工艺整合案例' : '工程应用练习' })
-  items.push({ kind: 'finish', label: '本章通关' })
-  return items
+function getScrollViewport(element: HTMLElement | null): HTMLElement | null {
+  return element?.closest<HTMLElement>('.viewport-scroll') ?? null
+}
+
+function setViewportScrollTop(viewport: HTMLElement | null, top: number) {
+  if (!viewport) return
+  try {
+    if (typeof viewport.scrollTo === 'function') viewport.scrollTo({ top })
+    else viewport.scrollTop = top
+  } catch {
+    try { viewport.scrollTop = top } catch { /* Ignore non-scrollable test environments. */ }
+  }
+}
+
+function scrollElementToTop(element: HTMLElement, viewport: HTMLElement | null) {
+  if (typeof element.scrollIntoView === 'function') {
+    try {
+      element.scrollIntoView({ block: 'start' })
+      return
+    } catch { /* Fall back to manual viewport scrolling. */ }
+  }
+  if (!viewport) return
+  const elementRect = element.getBoundingClientRect()
+  const viewportRect = viewport.getBoundingClientRect()
+  setViewportScrollTop(viewport, Math.max(0, viewport.scrollTop + elementRect.top - viewportRect.top))
 }
 
 export default function Reading({ chapter, dark, progress, onAnswer, onComplete, onReset, onStudy, sectionId }: {
@@ -87,65 +109,310 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
   onAnswer: (q: Question, option: number) => void; onComplete: () => void; onReset: () => void
   onStudy?: (section: Section, figure?: FigureStudy) => void
 }) {
-  const [mode, setMode] = useState<'cards' | 'full'>(() => readLocal('read-mode', 'cards'))
-  const [cardIndex, setCardIndex] = useState(0)
-  const [percent, setPercent] = useState(0)
+  const [mode, setMode] = useState<ReadingMode>(readReadingMode)
+  const deck = useMemo(() => buildDeck(chapter), [chapter])
   const articleRef = useRef<HTMLElement>(null)
   const touchRef = useRef<{ x: number; y: number } | null>(null)
+  const chapterRef = useRef(chapter)
+  chapterRef.current = chapter
+  const sectionIdRef = useRef(sectionId)
+  sectionIdRef.current = sectionId
+  const modeRef = useRef(mode)
+  modeRef.current = mode
+  const [reading, setReading] = useState(() => ({
+    chapterId: chapter.id,
+    state: initialChapterReadingState(chapter, sectionId),
+  }))
+  const readingRef = useRef(reading)
+  readingRef.current = reading
+  const fullRestoreActiveRef = useRef(false)
+  const measureFullRef = useRef<() => void>(() => {})
+  const scrollCleanupRef = useRef<() => void>(() => {})
 
-  const deck = useMemo(() => buildDeck(chapter), [chapter])
+  const practiceId = chapter.id + '-practice'
+  const explicitTarget = useMemo(() => resolveSectionTarget(chapter, sectionId), [chapter, sectionId])
+
+  const updateReading = useCallback((updater: (state: ChapterReadingState) => ChapterReadingState) => {
+    setReading(prev => {
+      const currentChapter = chapterRef.current
+      const base = prev.chapterId === currentChapter.id
+        ? prev.state
+        : initialChapterReadingState(currentChapter, sectionIdRef.current)
+      const next = updater(base)
+      if (prev.chapterId === currentChapter.id && next === base) return prev
+      return { chapterId: currentChapter.id, state: next }
+    })
+  }, [])
+
+  const state = reading.state
+  const cardIndex = useMemo(() => {
+    const index = deck.findIndex(item => item.id === state.cardId)
+    return index >= 0 ? index : 0
+  }, [deck, state.cardId])
+  const current = deck[Math.min(cardIndex, deck.length - 1)]
   const experimentIndex = deck.findIndex(item => item.kind === 'lithography' || item.kind === 'etch')
   const hasInteractiveViz = true
-  const practiceId = chapter.id+'-practice'
+  const visitedCardIds = useMemo(() => new Set(state.visitedCards), [state.visitedCards])
+  const readingStats = useMemo(() => readingProgress(chapter, state), [chapter, state])
+  const percent = readingStats.percent
+  const readSections = readingStats.readSections
+  const totalSections = readingStats.totalSections
+  const chapterRead = readingStats.complete
+  const activeSectionTitle = state.sectionId === practiceId
+    ? '工程应用练习'
+    : (chapter.sections.find(section => section.id === state.sectionId)?.title ?? '')
+  const positionText = mode === 'cards'
+    ? `当前位置：第 ${cardIndex + 1} / ${deck.length} 张（${current.label}） · 已浏览 ${readSections} / ${totalSections} 节`
+    : `当前位置：${activeSectionTitle || '章节开头'} · 已浏览 ${readSections} / ${totalSections} 节`
+
+  const scrollToFullSection = useCallback((target: string) => {
+    scrollCleanupRef.current()
+    const currentChapter = chapterRef.current
+    updateReading(prev => {
+      const isSection = currentChapter.sections.some(section => section.id === target)
+      const visitedSections = isSection ? withVisitedIds(prev.visitedSections, [target]) : prev.visitedSections
+      if (prev.sectionId === target && visitedSections === prev.visitedSections) return prev
+      return { ...prev, sectionId: target, visitedSections }
+    })
+    const article = articleRef.current
+    const viewport = getScrollViewport(article)
+    if (!target) {
+      fullRestoreActiveRef.current = false
+      setViewportScrollTop(viewport, 0)
+      measureFullRef.current()
+      return
+    }
+    fullRestoreActiveRef.current = true
+    let stopped = false
+    let rafId = 0
+    let observer: ResizeObserver | null = null
+    const timers: ReturnType<typeof setTimeout>[] = []
+    let expectedTop: number | null = null
+
+    function handleUser() { cleanup() }
+    function handleScroll() {
+      if (stopped || expectedTop === null || !viewport) return
+      if (Math.abs(viewport.scrollTop - expectedTop) > 2) cleanup()
+    }
+    function cleanup() {
+      if (stopped) return
+      stopped = true
+      const wasRestoring = fullRestoreActiveRef.current
+      if (wasRestoring) fullRestoreActiveRef.current = false
+      if (rafId) cancelAnimationFrame(rafId)
+      rafId = 0
+      for (const timer of timers) clearTimeout(timer)
+      timers.length = 0
+      observer?.disconnect()
+      observer = null
+      viewport?.removeEventListener('scroll', handleScroll)
+      viewport?.removeEventListener('wheel', handleUser)
+      viewport?.removeEventListener('touchstart', handleUser)
+      viewport?.removeEventListener('pointerdown', handleUser)
+      viewport?.removeEventListener('keydown', handleUser)
+      if (scrollCleanupRef.current === cleanup) scrollCleanupRef.current = () => {}
+      if (wasRestoring) measureFullRef.current()
+    }
+
+    const align = () => {
+      if (stopped) return false
+      const currentArticle = articleRef.current
+      const element = document.getElementById(target)
+      if (!currentArticle || !element || !currentArticle.contains(element)) return false
+      scrollElementToTop(element, viewport)
+      expectedTop = viewport ? viewport.scrollTop : null
+      if (fullRestoreActiveRef.current) {
+        fullRestoreActiveRef.current = false
+        measureFullRef.current()
+      }
+      return true
+    }
+    const attempt = (index: number) => {
+      if (stopped || align()) return
+      const delays = [80, 180, 360, 720]
+      if (index < delays.length) {
+        timers.push(setTimeout(() => attempt(index + 1), delays[index]))
+      }
+    }
+
+    scrollCleanupRef.current = cleanup
+    rafId = requestAnimationFrame(() => {
+      rafId = 0
+      attempt(0)
+    })
+    if (typeof ResizeObserver !== 'undefined' && article) {
+      observer = new ResizeObserver(() => { if (!stopped) align() })
+      observer.observe(article)
+      if (viewport) observer.observe(viewport)
+    }
+    viewport?.addEventListener('scroll', handleScroll, { passive: true })
+    viewport?.addEventListener('wheel', handleUser, { passive: true })
+    viewport?.addEventListener('touchstart', handleUser, { passive: true })
+    viewport?.addEventListener('pointerdown', handleUser, { passive: true })
+    viewport?.addEventListener('keydown', handleUser)
+    timers.push(setTimeout(() => { cleanup() }, 5000))
+  }, [updateReading])
+
+  useEffect(() => { writeReadingMode(mode) }, [mode])
+
+  useEffect(() => {
+    if (readingRef.current.chapterId === chapter.id) return
+    setReading({ chapterId: chapter.id, state: initialChapterReadingState(chapter, sectionIdRef.current) })
+  }, [chapter.id])
+
+  // A deep link is applied only when the navigation target changes, never on later mode switches.
+  useEffect(() => {
+    if (!explicitTarget) return
+    const targetCardId = cardIdForSection(chapter, explicitTarget)
+    if (!targetCardId) return
+    const prev = readingRef.current.state
+    if (prev.cardId === targetCardId && prev.sectionId === explicitTarget) return
+    updateReading(current => ({ ...current, cardId: targetCardId, sectionId: explicitTarget }))
+    if (modeRef.current === 'full') scrollToFullSection(explicitTarget)
+  }, [chapter, explicitTarget, updateReading, scrollToFullSection])
+
+  useEffect(() => {
+    if (reading.chapterId !== chapter.id) return
+    saveChapterReadingState(chapter, reading.state)
+  }, [chapter, reading])
+
+  useEffect(() => {
+    if (mode !== 'cards') return
+    setViewportScrollTop(getScrollViewport(articleRef.current), 0)
+  }, [mode, cardIndex, deck.length, chapter.id])
+
+  useEffect(() => {
+    if (mode !== 'cards' || reading.chapterId !== chapter.id) return
+    const card = deck[cardIndex]
+    if (!card) return
+    const cardSectionId = card.kind === 'section' ? card.section.id : ''
+    updateReading(prev => {
+      const visitedCards = withVisitedIds(prev.visitedCards, [card.id])
+      const visitedSections = cardSectionId ? withVisitedIds(prev.visitedSections, [cardSectionId]) : prev.visitedSections
+      if (visitedCards === prev.visitedCards && visitedSections === prev.visitedSections) return prev
+      return { ...prev, visitedCards, visitedSections }
+    })
+  }, [mode, chapter.id, reading.chapterId, deck, cardIndex, updateReading])
+
+  useEffect(() => {
+    if (mode !== 'full' || reading.chapterId !== chapter.id) {
+      scrollCleanupRef.current()
+      fullRestoreActiveRef.current = false
+      return
+    }
+    const snapshot = readingRef.current.chapterId === chapter.id ? readingRef.current.state : reading.state
+    const savedSection = resolveSectionTarget(chapter, snapshot.sectionId)
+    const fallbackSection = snapshot.sectionId === '' ? sectionIdForCard(chapter, snapshot.cardId) : null
+    scrollToFullSection(savedSection ?? fallbackSection ?? '')
+    return () => { scrollCleanupRef.current() }
+  }, [mode, chapter.id, reading.chapterId, scrollToFullSection])
+
+  useEffect(() => {
+    if (mode !== 'full' || reading.chapterId !== chapter.id) return
+    const article = articleRef.current
+    const viewport = getScrollViewport(article)
+    if (!article || !viewport) return
+    let frame = 0
+    const measure = () => {
+      frame = 0
+      if (fullRestoreActiveRef.current) return
+      const currentArticle = articleRef.current
+      if (!currentArticle) return
+      const viewportRect = viewport.getBoundingClientRect()
+      const vpTop = viewportRect.height > 0 ? viewportRect.top : 0
+      const vpBottom = viewportRect.height > 0 ? viewportRect.bottom : (typeof window === 'undefined' ? 800 : window.innerHeight)
+      const entries = chapter.sections.flatMap(section => {
+        const element = document.getElementById(section.id)
+        if (!element || !currentArticle.contains(element)) return []
+        const rect = element.getBoundingClientRect()
+        if (rect.height <= 0) return []
+        return [{ id: section.id, top: rect.top, bottom: rect.bottom }]
+      })
+      if (!entries.length) return
+      const visible = entries
+        .filter(entry => entry.bottom > vpTop + 1 && entry.top < vpBottom - 1)
+        .map(entry => entry.id)
+      const probe = vpTop + Math.min(Math.max((vpBottom - vpTop) * 0.3, 48), 240)
+      let active = ''
+      for (const entry of entries) {
+        if (entry.top <= probe) active = entry.id
+      }
+      if (!active && visible.length) active = visible[0]
+      const practiceElement = document.getElementById(practiceId)
+      if (practiceElement && currentArticle.contains(practiceElement)) {
+        const rect = practiceElement.getBoundingClientRect()
+        if (rect.height > 0 && rect.top <= probe) active = practiceId
+      }
+      const atTop = viewport.scrollTop <= 4
+      updateReading(prev => {
+        const visitedSections = withVisitedIds(prev.visitedSections, visible)
+        const nextSectionId = active || (atTop ? '' : prev.sectionId)
+        if (visitedSections === prev.visitedSections && nextSectionId === prev.sectionId) return prev
+        return { ...prev, visitedSections, sectionId: nextSectionId }
+      })
+    }
+    const schedule = () => {
+      if (fullRestoreActiveRef.current || frame) return
+      frame = requestAnimationFrame(measure)
+    }
+    measureFullRef.current = schedule
+    viewport.addEventListener('scroll', schedule, { passive: true })
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null
+    observer?.observe(viewport)
+    observer?.observe(article)
+    schedule()
+    return () => {
+      viewport.removeEventListener('scroll', schedule)
+      observer?.disconnect()
+      if (frame) cancelAnimationFrame(frame)
+      if (measureFullRef.current === schedule) measureFullRef.current = () => {}
+    }
+  }, [mode, chapter.id, reading.chapterId, chapter, practiceId, updateReading])
+
   const bcdJump = bcdCases[chapter.id] && <p><a href={chapterHref(chapter.number)+'?section='+practiceId} onClick={event=>{
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.currentTarget.hash !== location.hash) return
     event.preventDefault()
-    if (mode === 'cards') setCardIndex(deck.findIndex(item=>item.kind==='practice'))
-    else document.getElementById(practiceId)?.scrollIntoView({block:'start'})
+    if (mode === 'cards') setCard(deck.findIndex(item=>item.kind==='practice'))
+    else scrollToFullSection(practiceId)
   }}>练 BCD 工艺整合案例 →</a></p>
-
-  useEffect(() => { writeLocal('read-mode', mode) }, [mode])
-  useEffect(() => {
-    const target = deck.findIndex(item => sectionId === practiceId ? item.kind === 'practice' : item.kind === 'section' && item.section.id === sectionId)
-    setCardIndex(Math.max(target,0))
-  }, [deck, practiceId, sectionId])
-  useEffect(() => {
-    if (mode !== 'full' || !sectionId) return
-    const frame = requestAnimationFrame(() => {
-      const section = document.getElementById(sectionId)
-      if (section && articleRef.current?.contains(section)) section.scrollIntoView({block:'start'})
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [mode, sectionId, chapter.id])
-
-  useEffect(() => {
-    const viewport = articleRef.current?.closest<HTMLElement>('.viewport-scroll')
-    if (mode === 'cards') {
-      setPercent(Math.round(((cardIndex + 1) / deck.length) * 100))
-      viewport?.scrollTo({ top: 0 })
-      return
-    }
-    if (!viewport) return
-    function update() {
-      if (!viewport) return
-      const distance = viewport.scrollHeight - viewport.clientHeight
-      setPercent(distance > 0 ? Math.min(100, Math.max(0, Math.round(viewport.scrollTop / distance * 100))) : 100)
-    }
-    viewport.addEventListener('scroll', update, { passive: true })
-    const observer = new ResizeObserver(update)
-    observer.observe(viewport)
-    if (articleRef.current) observer.observe(articleRef.current)
-    update()
-    return () => { viewport.removeEventListener('scroll', update); observer.disconnect() }
-  }, [mode, cardIndex, deck.length])
 
   const attempt = progress.attempts[chapter.id]
   const completed = progress.completed.includes(chapter.id)
   const answeredCount = chapter.quiz.filter(q => attempt?.answers[q.id] !== undefined).length
-  const current = deck[Math.min(cardIndex, deck.length - 1)]
+  const finishTitle = chapterRead
+    ? `第 ${chapter.number} 章全部小节已浏览`
+    : completed
+      ? `第 ${chapter.number} 章已标记学完`
+      : `已到达第 ${chapter.number} 章末尾`
+
+  function switchMode(next: ReadingMode) {
+    if (next === mode) return
+    setMode(next)
+    if (next === 'cards') {
+      updateReading(prev => {
+        const prevSectionId = sectionIdForCard(chapter, prev.cardId)
+        if (prevSectionId && prevSectionId === prev.sectionId) return prev
+        const cardId = cardIdForSection(chapter, prev.sectionId)
+        if (!cardId || prev.cardId === cardId) return prev
+        return { ...prev, cardId }
+      })
+    }
+  }
+
+  function setCard(index: number) {
+    const next = deck[Math.min(deck.length - 1, Math.max(0, index))]
+    if (!next) return
+    const nextSection = sectionIdForCard(chapter, next.id)
+    updateReading(prev => {
+      const sectionId = next.kind === 'intro' ? '' : (nextSection ?? prev.sectionId)
+      const visitedCards = withVisitedIds(prev.visitedCards, [next.id])
+      if (prev.cardId === next.id && prev.sectionId === sectionId && visitedCards === prev.visitedCards) return prev
+      return { ...prev, cardId: next.id, sectionId, visitedCards }
+    })
+  }
 
   function go(delta: number) {
-    setCardIndex(i => Math.min(deck.length - 1, Math.max(0, i + delta)))
+    setCard(cardIndex + delta)
   }
 
   function onTouchStart(e: React.TouchEvent) {
@@ -169,42 +436,43 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
   }
 
   return <article className={mode === 'full' ? 'reading reading-full' : 'reading'} ref={articleRef}>
-    <progress className="reading-progress" value={percent} max={100} aria-label="本章阅读进度" />
+    <progress className="reading-progress" value={percent} max={100} aria-label="本章阅读进度" title={`已浏览 ${readSections} / ${totalSections} 节`} />
     <div className="reading-top-bar">
       <a className="back" href="#/course">← 课程目录</a>
       <div className="mode-switch" role="tablist" aria-label="学习模式">
-        <button type="button" role="tab" aria-selected={mode === 'cards'} className={mode === 'cards' ? 'active' : ''} onClick={() => setMode('cards')}>🃏 卡片模式</button>
-        <button type="button" role="tab" aria-selected={mode === 'full'} className={mode === 'full' ? 'active' : ''} onClick={() => setMode('full')}>📄 全文模式</button>
+        <button type="button" role="tab" aria-selected={mode === 'cards'} className={mode === 'cards' ? 'active' : ''} onClick={() => switchMode('cards')}>🃏 卡片模式</button>
+        <button type="button" role="tab" aria-selected={mode === 'full'} className={mode === 'full' ? 'active' : ''} onClick={() => switchMode('full')}>📄 全文模式</button>
       </div>
     </div>
+    <p className="muted" role="status" style={{ margin: '0 0 8px' }}>{positionText}</p>
 
     {mode === 'cards' ? (
       <div className="chapter-layout">
       <nav className="chapter-outline" aria-label="本章目录">
         <p className="muted">第 {chapter.number} 章</p>
         <h2>{chapter.title}</h2>
-        <button type="button" aria-current={current.kind === 'intro' ? 'step' : undefined} onClick={() => setCardIndex(0)}>本章全景</button>
+        <button type="button" aria-current={current.kind === 'intro' ? 'step' : undefined} onClick={() => setCard(0)}>本章全景</button>
         {deck.map((item, index) => item.kind === 'section' || item.kind === 'lithography' || item.kind === 'etch' || item.kind === 'practice' ?
-          <button type="button" key={index} onClick={() => setCardIndex(index)} aria-current={cardIndex === index ? 'step' : undefined}>
+          <button type="button" key={index} onClick={() => setCard(index)} aria-current={cardIndex === index ? 'step' : undefined}>
             {item.kind === 'section' ? item.section.title.split('：')[0] : item.label}
           </button> : null)}
       </nav>
       <div className="deck-wrap" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onTouchCancel={() => { touchRef.current = null }}>
         <div className="deck-meta">
           <span>第 {chapter.number} 章 · {current.label}</span>
-          <strong>{cardIndex + 1} / {deck.length}</strong>
+          <strong>第 {cardIndex + 1} / {deck.length} 张</strong>
         </div>
 
         {bcdJump}
-        <div className="deck-dots" role="tablist" aria-label="章节卡片进度">
+        <div className="deck-dots" role="tablist" aria-label="章节卡片位置">
           {deck.map((item, i) => (
             <button
-              key={i}
+              key={item.id}
               type="button"
               title={item.label}
               aria-label={`跳至第 ${i + 1} 张：${item.label}`}
-              className={`deck-dot ${i === cardIndex ? 'active' : i < cardIndex ? 'done' : ''} ${item.kind === 'quiz' ? 'quiz-dot' : ''}`}
-              onClick={() => setCardIndex(i)}
+              className={`deck-dot ${i === cardIndex ? 'active' : visitedCardIds.has(item.id) ? 'done' : ''} ${item.kind === 'quiz' ? 'quiz-dot' : ''}`}
+              onClick={() => setCard(i)}
             />
           ))}
         </div>
@@ -216,7 +484,7 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
               <h1 className="card-title">{chapter.title}</h1>
               <p className="intro-line">{chapter.oneLiner}</p>
               <p className="pipeline-label">📍 {chapter.pipelinePosition}</p>
-              {experimentIndex >= 0 && <button type="button" className="primary" onClick={() => setCardIndex(experimentIndex)}>
+              {experimentIndex >= 0 && <button type="button" className="primary" onClick={() => setCard(experimentIndex)}>
                 {chapter.id === 'ch05' ? '开始光刻焦深实验' : '开始刻蚀与 CMP 实验'}
               </button>}
               {hasInteractiveViz ? <ChapterVisualizer chapterId={chapter.id} /> : chapter.overviewDiagram && <Flowchart diagram={chapter.overviewDiagram} dark={dark} />}
@@ -282,10 +550,11 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
           {current.kind === 'finish' && (
             <div className="finish-card">
               <div className="finish-emoji" aria-hidden="true">🎉</div>
-              <h2>第 {chapter.number} 章学习完成！</h2>
+              <h2>{finishTitle}</h2>
               <p className="muted">{chapter.title}</p>
               <div className="viz-metrics" style={{ margin: '18px 0' }}>
-                <div><span>本章卡片</span><strong>{deck.length - 1} 张已刷</strong></div>
+                <div><span>已浏览小节</span><strong>{readSections} / {totalSections} 节</strong></div>
+                <div><span>已访问卡片</span><strong>{readingStats.visitedContentCards} / {readingStats.totalContentCards} 张</strong></div>
                 <div><span>自测得分</span><strong>{attempt?.score ?? 0} / {chapter.quiz.length}</strong></div>
               </div>
               <div className="finish-actions">
@@ -348,9 +617,11 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
         <ChapterPractice chapterId={chapter.id} />
         <section className="lesson">
           <div className="section-heading"><h2>随堂自测</h2>{attempt && <button className="quiet" onClick={onReset}>重新作答</button>}</div>
-          <p className="muted" aria-live="polite">得分 {attempt?.score ?? 0} / {chapter.quiz.length} · 已答 {answeredCount} 题</p>
+          <p className="muted" aria-live="polite">得分 {attempt?.score ?? 0} / {chapter.quiz.length} · 已答 {answeredCount} 题 · 已浏览 {readSections} / {totalSections} 节</p>
           {chapter.quiz.map(q => <QuizCard key={q.id} q={q} selected={attempt?.answers[q.id]} onAnswer={i => onAnswer(q, i)} />)}
-          <button className="primary" aria-pressed={completed} onClick={onComplete}>{completed ? '✓ 已学完 · 撤销标记' : '标记本章已学完'}</button>
+          <button className="primary" aria-pressed={completed} onClick={onComplete}>
+            {completed ? '✓ 已学完 · 撤销标记' : '标记本章已学完'}
+          </button>
         </section>
         <nav className="chapter-nav" aria-label="相邻章节">
           {chapter.number > 1 && <a href={chapterHref(chapter.number - 1)}>← 上一章</a>}

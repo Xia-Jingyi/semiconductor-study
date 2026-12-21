@@ -1,0 +1,89 @@
+// 纯文本核查：课程 JSON 与图解源文件，均不执行 TS/TSX。
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+
+const read = p => readFileSync(new URL(p, import.meta.url), 'utf8')
+const json = p => JSON.parse(read(p))
+
+// 取对象字面量正文：跳过字符串里的花括号，避免被 {hkl} 这类文本带偏。
+function objectBody(text, marker) {
+  const at = text.indexOf(marker)
+  assert.ok(at >= 0, 'marker not found: ' + marker)
+  const eq = text.indexOf('=', at + marker.length)
+  assert.ok(eq >= 0, 'assignment not found: ' + marker)
+  // 类型注解里也可能有花括号，所以从等号之后找第一个 { 或 [（figureConcepts 是数组）。
+  const open = Math.min(...['{', '['].map(c => text.indexOf(c, eq)).filter(i => i >= 0))
+  assert.ok(Number.isFinite(open), 'literal not found: ' + marker)
+  const pair = text[open] === '{' ? '}' : ']'
+  let depth = 0, quote = '', escaped = false, close = -1
+  for (let i = open; i < text.length; i++) {
+    const ch = text[i]
+    if (quote) {
+      if (escaped) escaped = false
+      else if (ch === '\\') escaped = true
+      else if (ch === quote) quote = ''
+      continue
+    }
+    if (ch === '"' || ch === "'" || ch === '`') { quote = ch; continue }
+    if (ch === text[open]) depth++
+    else if (ch === pair) { depth--; if (depth === 0) { close = i; break } }
+  }
+  assert.ok(close > open, 'unbalanced literal: ' + marker)
+  return text.slice(open + 1, close)
+}
+
+// 从对象正文中提取被登记为键的小节 ID（ID 集合由源码文本解析，不硬编码清单）。
+function keyedIds(text, marker) {
+  return new Set([...objectBody(text, marker).matchAll(/['"](ch\d{2}-s\d+)['"]\s*:/g)].map(m => m[1]))
+}
+function allIds(text, marker) {
+  return new Set([...objectBody(text, marker).matchAll(/ch\d{2}-s\d+/g)].map(m => m[0]))
+}
+
+// ---- 源码注册：四组互动图，合计 38 节 ----
+const foundation = keyedIds(read('../web/src/FoundationFigures.tsx'), 'export const foundationScenes')
+const expansion = keyedIds(read('../web/src/process-figure-scenes.ts'), 'export const expansionScenes')
+const processScenes = keyedIds(read('../web/src/ProcessFigures.tsx'), 'const scenes')
+const lithoScenes = keyedIds(read('../web/src/LithographyFigures.tsx'), 'const scenes: Record')
+
+assert.equal(foundation.size, 11, 'foundationScenes 应登记 11 节')
+assert.equal(expansion.size, 15, 'expansionScenes 应登记 15 节')
+assert.equal(processScenes.size, 4, 'ProcessFigures 应登记 4 节')
+assert.equal(lithoScenes.size, 8, 'LithographyFigures 应登记 8 节')
+
+const registered = new Set([...foundation, ...expansion, ...processScenes, ...lithoScenes])
+assert.equal(registered.size, 38, '四组注册应互不重复，合计 38 节')
+assert.equal(foundation.size + expansion.size + processScenes.size + lithoScenes.size, registered.size)
+
+// 与图索引（review-concepts.ts）逐项一致：集合相同，不硬编码 ID 清单。
+const conceptIds = allIds(read('../web/src/review-concepts.ts'), 'export const figureConcepts')
+assert.equal(conceptIds.size, 38, '图索引应覆盖 38 节')
+assert.deepEqual([...registered].sort(), [...conceptIds].sort())
+
+// ---- 课程内容：11 章 72 节，每节有 diagram 或互动图 ----
+const chapters = Array.from({ length: 11 }, (_, i) => json('../content/ch' + String(i + 1).padStart(2, '0') + '.json'))
+assert.equal(chapters.length, 11)
+const sections = chapters.flatMap(c => c.sections)
+assert.equal(sections.length, 72, '课程应有 72 节')
+for (const section of sections) {
+  assert.ok(section.diagram || registered.has(section.id),
+    `${section.id} 既无 diagram 也未注册互动图`)
+}
+
+// ---- 90 题：来源小节有效、ID 唯一且编号归属本章 ----
+const questionIds = new Set()
+let questionCount = 0
+for (const c of chapters) {
+  const sectionIds = new Set(c.sections.map(s => s.id))
+  for (const q of c.quiz) {
+    assert.ok(!questionIds.has(q.id), '重复题目 ID: ' + q.id)
+    questionIds.add(q.id)
+    questionCount++
+    assert.ok(q.id.startsWith(c.id + '-q'), `题目 ${q.id} 编号不属于 ${c.id}`)
+    assert.ok(q.sectionId && sectionIds.has(q.sectionId),
+      `题目 ${q.id} 来源小节无效: ${q.sectionId}`)
+  }
+}
+assert.equal(questionCount, 90, '课程应有 90 题')
+
+console.log('11 chapters / 72 sections covered, 38 figure registrations match source, 90 questions with valid sources and unique IDs')

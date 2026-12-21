@@ -1,16 +1,43 @@
 import type { Chapter, Progress } from './course'
 
+// 图索引按章节顺序纳入 38 节（含第 5 章 8 节）。
 export const figureConcepts = [
+  { id:'moore-dennard', name:'摩尔定律与 Dennard 理想缩放', sections:['ch01-s3'] },
+  { id:'chiplet-integration', name:'3D 堆叠与异构集成', sections:['ch01-s6'] },
   { id:'cmos-stack', name:'器件、接触与互连', sections:['ch02-s1'] },
+  { id:'dummy-gate', name:'栅氧化与多晶硅伪栅', sections:['ch02-s3'] },
+  { id:'strain-silicide', name:'应变工程与金属硅化物', sections:['ch02-s5'] },
+  { id:'silicon-purification', name:'硅提纯：从石英砂到电子级多晶硅', sections:['ch03-s1'] },
+  { id:'oxygen-carbon', name:'硅片中的氧与碳', sections:['ch03-s3'] },
+  { id:'miller-crystal', name:'晶体结构与密勒指数', sections:['ch03-s4'] },
+  { id:'compound-semiconductor', name:'化合物半导体与宽禁带材料', sections:['ch03-s7'] },
+  { id:'contamination-defense', name:'污染防线与良率爬坡', sections:['ch04-s1'] },
+  { id:'yield-model', name:'良率模型：泊松、墨菲与负二项', sections:['ch04-s5'] },
+  { id:'process-capability', name:'制程能力 Cp/Cpk 与量产爬坡', sections:['ch04-s6'] },
+  { id:'litho-flow', name:'光刻基本流程：曝光与显影', sections:['ch05-s1'] },
+  { id:'litho-projection', name:'接触式与缩小投影曝光', sections:['ch05-s2'] },
+  { id:'litho-focus', name:'焦深与对焦窗口', sections:['ch05-s3'] },
+  { id:'litho-resist', name:'正胶与负胶', sections:['ch05-s4'] },
+  { id:'litho-immersion', name:'浸没式光刻与数值孔径', sections:['ch05-s5'] },
+  { id:'litho-phase-shift', name:'相移掩模与干涉增强', sections:['ch05-s6'] },
+  { id:'litho-multipattern', name:'自对准多重图形化', sections:['ch05-s7'] },
+  { id:'litho-overlay', name:'随机缺陷与套刻量测', sections:['ch05-s8'] },
+  { id:'si-sio2-interface', name:'Si/SiO2 界面与硅的优势', sections:['ch06-s1'] },
+  { id:'oxidation-rate-tune', name:'氧化速率的晶向、掺杂与压力调控', sections:['ch06-s4'] },
   { id:'oxide-charges', name:'氧化层与界面电荷', sections:['ch06-s6'] },
+  { id:'doping-sheet-resistance', name:'掺杂定位与薄层电阻', sections:['ch07-s1'] },
   { id:'diffusion-gradient', name:'浓度梯度与扩散通量', sections:['ch07-s2'] },
+  { id:'thermal-budget', name:'热预算分配与结深校验', sections:['ch07-s4'] },
   { id:'implant-straggle', name:'离子注入横向展宽', sections:['ch08-s3'] },
   { id:'implant-stopping', name:'核阻止与电子阻止', sections:['ch08-s4'] },
   { id:'etch-profile', name:'不同图形的刻蚀窗口', sections:['ch09-s4'] },
   { id:'cmp-topography', name:'凹陷与阵列侵蚀', sections:['ch09-s6'] },
+  { id:'deposition-basics', name:'薄膜沉积的覆盖与保留目标', sections:['ch10-s1'] },
+  { id:'epitaxy', name:'外延生长与晶格匹配', sections:['ch10-s3'] },
   { id:'film-step-coverage', name:'台阶覆盖率', sections:['ch10-s5'] },
   { id:'gap-fill', name:'沟槽封口、空洞与超填', sections:['ch10-s6','ch11-s5'] },
   { id:'metal-si-contact', name:'金属与硅接触', sections:['ch11-s2'] },
+  { id:'low-k-mechanics', name:'低 k 介质与机械强度', sections:['ch11-s4'] },
   { id:'electromigration', name:'金属输运与空洞', sections:['ch11-s6'] },
 ]
 
@@ -20,6 +47,44 @@ export function readingTarget(view:string) {
   const [chapterPath, query] = view.split('?')
   return { chapterPath, sectionId: new URLSearchParams(query).get('section') ?? undefined }
 }
+
+// 按题 ID 人工匹配直接相关的原图；未列出的题只回原文，不回图。
+// 允许跨小节：题目 sectionId 与所回图节可以不同。
+// 5.4 只画正胶/负胶，不覆盖化学放大胶，故 ch05-q4 不映射。
+export const questionFigure: Record<string,string> = {
+  'ch01-q5': 'ch01-s3',   // Dennard 恒定电场缩放
+  'ch01-q8': 'ch01-s6',   // 芯粒与异构集成
+  'ch03-q1': 'ch03-s1',   // 硅提纯：三氯氢硅中间步骤
+  'ch03-q4': 'ch03-s3',   // 硅片中氧的积极作用
+  'ch03-q5': 'ch03-s4',   // (100) 与 (111) 晶面 / 密勒指数
+  'ch03-q7': 'ch05-s3',   // 晶圆平坦度 → 焦深/失焦图
+  'ch03-q8': 'ch03-s7',   // GaN 外延在 Si(111) / 宽禁带材料
+  'ch04-q1': 'ch04-s1',   // 开发期 vs 量产期主导缺陷
+  'ch04-q7': 'ch04-s5',   // 泊松模型低估良率
+  'ch04-q8': 'ch04-s6',   // Cp 与 Cpk 背离
+  'ch05-q2': 'ch05-s2',   // 接触式 vs 缩小投影
+  'ch05-q3': 'ch05-s3',   // NA 翻倍与焦深
+  'ch05-q5': 'ch05-s5',   // 浸没式突破 NA=1
+  'ch05-q6': 'ch05-s6',   // 相移掩模相消干涉
+  'ch05-q7': 'ch05-s7',   // SADP 自对准侧墙
+  'ch05-q9': 'ch05-s8',   // EUV 随机漏印
+  'ch05-q10': 'ch05-s8',  // 套刻偏差与返工
+  'ch06-q1': 'ch06-s1',   // 硅 vs Ge/GaAs：Si/SiO2 界面
+  'ch06-q5': 'ch06-s4',   // 重掺杂加速氧化
+  'ch06-q7': 'ch06-s6',   // 合成气体退火钝化 Qit
+  'ch07-q1': 'ch07-s1',   // 重掺杂表面浓度与薄层电阻
+  'ch07-q3': 'ch07-s4',   // 深阱推进与热预算排序
+  'ch08-q4': 'ch08-s4',   // 核阻止 vs 电子阻止
+  'ch09-q8': 'ch09-s6',   // 碟形凹陷与侵蚀
+  'ch10-q1': 'ch10-s5',   // 深孔台阶覆盖率（跨节 s1→s5）
+  'ch10-q4': 'ch10-s3',   // SiGe 外延应力与晶格匹配
+  'ch10-q6': 'ch10-s5',   // IMP/SIP 改善孔底覆盖
+  'ch10-q8': 'ch10-s6',   // 3D 通孔 Keyhole 空洞
+  'ch11-q2': 'ch11-s2',   // 重掺杂欧姆接触
+  'ch11-q5': 'ch11-s4',   // 多孔低 k 集成风险
+  'ch11-q6': 'ch11-s5',   // 铜电镀超填添加剂
+}
+export const figureForQuestion = (questionId:string) => questionFigure[questionId]
 
 export function getReviewItems(chapters:(Chapter|null)[], progress:Progress, recent:Record<string,number>, now=Date.now()) {
   return chapters.flatMap(c => c ? c.quiz.flatMap(q => {

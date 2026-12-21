@@ -1,5 +1,5 @@
 import { buildStudyPrompt } from './figure-study'
-import { conceptFor, figureConcepts, figureHref, getReviewItems, readingTarget } from './review-concepts'
+import { conceptFor, figureConcepts, figureForQuestion, figureHref, getReviewItems, readingTarget } from './review-concepts'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
@@ -383,28 +383,37 @@ function App() {
                   </>}
                   {!reviewed.length && <p className="muted">{reviewFilter === 'due' ? '目前没有到期的错题；可以在全部错题里提前练习。' : '目前没有待复习的错题。'}</p>}
                   <details className="deep">
-                    <summary>按知识点回看原图（12 节）</summary>
+                    <summary>按知识点回看原图（{figureConcepts.reduce((n, c) => n + c.sections.length, 0)} 节）</summary>
                     <ul>{figureConcepts.map(concept => <li key={concept.id}>
                       {concept.name}<span className="tag-list">{concept.sections.map(id => <a key={id} href={figureHref(id)}>{Number(id.slice(2,4))}.{id.split('-s')[1]} 回看原图</a>)}</span>
                     </li>)}</ul>
                   </details>
-                  {reviewed.map(({ c, q }) => <div className="review-item" key={q.id}>
-                    <a className="back" href={chapterHref(c.number)}>{c.title} →</a>
-                    {conceptFor(q.sectionId) && <p><a href={figureHref(q.sectionId)}>回看原图：{conceptFor(q.sectionId)?.name}</a></p>}
-                    <p className="muted">{!progress.mistakes[q.id] ? '已掌握' :
-                      ((progress.history?.[q.id]?.due ?? 0) <= Date.now() ? '已到期' :
-                      '下次复习 ' + new Date(progress.history![q.id].due).toLocaleString('zh-CN')) +
-                      ' · 连续通过 ' + (progress.history?.[q.id]?.streak ?? 0) + '/2'}</p>
-                    {reviewAnswers[q.id] === undefined && !hints[q.id] && <button type="button" className="quiet" onClick={() => setHints(h => ({ ...h, [q.id]: true }))}>先看提示（不计入到期复习）</button>}
-                    {hints[q.id] && <p className="muted">提示：{conceptFor(q.sectionId) ? '从上方回看原图，找出支持判断的变化。' : '先区分题里改变的工艺条件、可观察结构和验证数据。'} 本次作答只记为提示后练习。</p>}
-                    <QuizCard q={q} selected={reviewAnswers[q.id]} onAnswer={i => {
-                      const afterHint = Boolean(hints[q.id])
-                      const now = Date.now()
-                      setReviewAnswers(a => ({ ...a, [q.id]: i }))
-                      setProgress(p => answerQuestion(p, c, q, i, true, now, afterHint))
-                      if (afterHint) setHints(({ [q.id]: used, ...rest }) => rest)
-                    }} />
-                  </div>)}
+                  {reviewed.map(({ c, q }) => {
+                    const figSection = figureForQuestion(q.id)
+                    const concept = figSection ? conceptFor(figSection) : undefined
+                    const sectionId = q.sectionId
+                    const source = sectionId ? c.sections.find(s => s.id === sectionId) : undefined
+                    const secLabel = sectionId ? Number(sectionId.slice(2, 4)) + '.' + sectionId.split('-s')[1] : ''
+                    return <div className="review-item" key={q.id}>
+                      <a className="back" href={sectionId ? figureHref(sectionId) : chapterHref(c.number)}>
+                        回原文：{sectionId ? `${secLabel} 节` : `第 ${c.number} 章`}{source ? ' · ' + source.title.replace(/^\d+\.\d+\s*/, '') : ''} →
+                      </a>
+                      {figSection && concept && <p><a href={figureHref(figSection)}>回看原图：{concept.name}</a></p>}
+                      <p className="muted">{!progress.mistakes[q.id] ? '已掌握' :
+                        ((progress.history?.[q.id]?.due ?? 0) <= Date.now() ? '已到期' :
+                        '下次复习 ' + new Date(progress.history![q.id].due).toLocaleString('zh-CN')) +
+                        ' · 连续通过 ' + (progress.history?.[q.id]?.streak ?? 0) + '/2'}</p>
+                      {reviewAnswers[q.id] === undefined && !hints[q.id] && <button type="button" className="quiet" onClick={() => setHints(h => ({ ...h, [q.id]: true }))}>先看提示（不计入到期复习）</button>}
+                      {hints[q.id] && <p className="muted">提示：{figSection ? '从上方回看原图，找出支持判断的变化。' : '先区分题里改变的工艺条件、可观察结构和验证数据。'} 本次作答只记为提示后练习。</p>}
+                      <QuizCard q={q} selected={reviewAnswers[q.id]} onAnswer={i => {
+                        const afterHint = Boolean(hints[q.id])
+                        const now = Date.now()
+                        setReviewAnswers(a => ({ ...a, [q.id]: i }))
+                        setProgress(p => answerQuestion(p, c, q, i, true, now, afterHint))
+                        if (afterHint) setHints(({ [q.id]: used, ...rest }) => rest)
+                      }} />
+                    </div>
+                  })}
                 </section>
               ) : <CourseDashboard chapters={course.chapters} progress={progress} />}
           </div>

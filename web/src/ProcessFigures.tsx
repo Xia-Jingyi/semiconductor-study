@@ -1,6 +1,7 @@
 import { ExpansionDiagram } from './ProcessFigureExpansion'
 import { expansionScenes } from './process-figure-scenes'
-import { useState } from 'react'
+import { FoundationDiagram, foundationScenes } from './FoundationFigures'
+import { useState, type ComponentType } from 'react'
 import { changeFigureFrame, etchDepths, filmDepth, figureEvidence, hasKeyhole, type FigureStudy } from './figure-study'
 
 const scenes = {
@@ -58,26 +59,39 @@ function Diagram({id, step, caption}:{id:Id; step:number; caption:string}) {
   </svg>
 }
 
+type ExpandedSceneType = { title:string; stages:{label:string; note:string}[]; question:string; answer:string; source?:string; basis?:string }
+type DiagramProps = { id:string; step:number; caption:string }
+function sectionNo(id:string) {
+  const [chapter, section] = id.split('-')
+  return `${Number(chapter.slice(2))}.${Number(section.slice(1))}`
+}
+
 export function hasProcessFigure(id:string) {
-  return Object.hasOwn(scenes,id) || Object.hasOwn(expansionScenes,id)
+  return Object.hasOwn(scenes,id) || Object.hasOwn(expansionScenes,id) || Object.hasOwn(foundationScenes,id)
 }
 export default function ProcessFigures({sectionId,onStudy}:{sectionId:string; onStudy?:(figure:FigureStudy)=>void}) {
   const id = sectionId as Id
   const scene = scenes[id]
-  return scene ? <Scene key={id} id={id} scene={scene} onStudy={onStudy}/>
-    : Object.hasOwn(expansionScenes, sectionId) ? <ExpandedScene key={sectionId} id={sectionId}/> : null
+  if (scene) return <Scene key={id} id={id} scene={scene} onStudy={onStudy}/>
+  if (Object.hasOwn(expansionScenes, sectionId))
+    return <ExpandedScene key={sectionId} id={sectionId} scene={expansionScenes[sectionId]} DiagramComponent={ExpansionDiagram}/>
+  if (Object.hasOwn(foundationScenes, sectionId))
+    return <ExpandedScene key={sectionId} id={sectionId} scene={foundationScenes[sectionId]} DiagramComponent={FoundationDiagram}/>
+  return null
 }
-function ExpandedScene({id}:{id:string}) {
+function ExpandedScene({id, scene, DiagramComponent}:{id:string; scene:ExpandedSceneType; DiagramComponent:ComponentType<DiagramProps>}) {
   const [step,setStep] = useState(0)
-  const scene = expansionScenes[id]
   const stage = scene.stages[step]
+  const reference = scene.source
+    ? <a href={scene.source} target="_blank" rel="noreferrer">原理参考</a>
+    : <span>{scene.basis ?? `依据 ${sectionNo(id)} 节教材`}</span>
   return <div className="viz-card litho-figure">
     <h3>{scene.title}</h3>
-    <ExpansionDiagram id={id} step={step} caption={stage.note}/>
+    <DiagramComponent id={id} step={step} caption={stage.note}/>
     <div className="viz-toggle-row" role="group" aria-label={scene.title+'状态'}>
       {scene.stages.map(({label},i)=><button type="button" key={label} className={'pill'+(step===i?' on':'')} aria-pressed={step===i} onClick={()=>setStep(i)}>{label}</button>)}
     </div>
-    <p className="viz-caption" aria-live="polite">{stage.note} 教学示意，非量测。 <a href={scene.source} target="_blank" rel="noreferrer">原理参考</a></p>
+    <p className="viz-caption" aria-live="polite">{stage.note} 教学示意，非量测。 {reference}</p>
     <details className="deep"><summary>{scene.question}</summary><p>{scene.answer}</p></details>
   </div>
 }

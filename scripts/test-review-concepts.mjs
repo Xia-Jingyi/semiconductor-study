@@ -1,12 +1,17 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { chapterId, initialProgress, answerQuestion } from '../web/src/course.ts'
-import { figureConcepts, conceptFor, figureHref, readingTarget, getReviewItems } from '../web/src/review-concepts.ts'
+import { figureConcepts, conceptFor, figureHref, readingTarget, getReviewItems, questionFigure, figureForQuestion } from '../web/src/review-concepts.ts'
 
 const chapters = Array.from({length:11}, (_, i) =>
   JSON.parse(readFileSync(new URL('../content/' + chapterId(i+1) + '.json', import.meta.url), 'utf8')))
+const allQuestions = chapters.flatMap(c => c.quiz)
 const sections = figureConcepts.flatMap(c => c.sections)
-assert.equal(new Set(sections).size, 12)
+
+// 图索引覆盖 38 节（含第 5 章），动态计数与清单一致
+assert.equal(new Set(sections).size, 38)
+assert.equal(figureConcepts.reduce((n, c) => n + c.sections.length, 0), 38)
+assert.equal(sections.filter(id => id.startsWith('ch05-')).length, 8)
 assert.equal(new Set(figureConcepts.map(c => c.id)).size, figureConcepts.length)
 for (const id of sections) {
   const c = chapters.find(c => c.id === id.split('-s')[0])
@@ -15,7 +20,9 @@ for (const id of sections) {
   assert(conceptFor(id))
 }
 assert.equal(conceptFor('ch10-s6'), conceptFor('ch11-s5'))
-assert.equal(chapters.flatMap(c => c.quiz).filter(q => sections.includes(q.sectionId)).length, 13)
+assert.equal(allQuestions.filter(q => sections.includes(q.sectionId)).length, 39)
+
+// 老复习记录逻辑保持不变
 assert.deepEqual(getReviewItems(chapters, initialProgress, {}, 0), [])
 const c = chapters[8], q = c.quiz.find(q => q.sectionId === 'ch09-s4')
 const right = q.answerIndex, wrong = (right + 1) % q.options.length, day = 86400000
@@ -33,4 +40,41 @@ const twice = answerQuestion(once, c, q, right, true, 4*day)
 assert.deepEqual(getReviewItems(chapters, twice, {}, 4*day), [])
 assert.equal(getReviewItems(chapters, twice, {[q.id]:right}, 4*day)[0].answeredHere, true)
 assert.deepEqual(twice.attempts, missed.attempts)
-console.log('12 figure review links, 13 existing questions and old review history passed')
+
+// ID 有效性：映射的题 ID 与图节 ID 都必须真实存在
+const questionIds = new Set(allQuestions.map(q => q.id))
+const figureSectionIds = new Set(sections)
+for (const [qid, sid] of Object.entries(questionFigure)) {
+  assert(questionIds.has(qid), 'unknown question id: ' + qid)
+  assert(figureSectionIds.has(sid), 'unknown figure section: ' + sid)
+  assert(conceptFor(sid), 'no concept for section: ' + sid)
+  assert.equal(figureForQuestion(qid), sid)
+}
+
+// 误匹配：位于图节但内容无关的题，不应按节误回图
+// ch10-q7 在台阶覆盖图节 ch10-s5，实则讲靶中毒滞回；ch08-q3 在横向展宽图节 ch08-s3，实则讲掩模厚度与纵向射程
+// ch05-q4 在 ch05-s4，但该图只画正胶/负胶，讲的是化学放大胶（CAR），不属于图意
+assert.equal(conceptFor('ch10-s5')?.id, 'film-step-coverage')
+assert.equal(allQuestions.find(q => q.id === 'ch10-q7').sectionId, 'ch10-s5')
+assert.equal(figureForQuestion('ch10-q7'), undefined)
+assert.equal(allQuestions.find(q => q.id === 'ch08-q3').sectionId, 'ch08-s3')
+assert.equal(figureForQuestion('ch08-q3'), undefined)
+assert.equal(allQuestions.find(q => q.id === 'ch11-q3').sectionId, 'ch11-s2')
+assert.equal(figureForQuestion('ch11-q3'), undefined)
+assert.equal(conceptFor('ch05-s4')?.name, '正胶与负胶')
+assert.equal(allQuestions.find(q => q.id === 'ch05-q4').sectionId, 'ch05-s4')
+assert.equal(figureForQuestion('ch05-q4'), undefined)
+
+// 跨节：题目所属小节与所回图不同
+for (const [qid, sid] of [['ch10-q1','ch10-s5'], ['ch03-q7','ch05-s3']]) {
+  const ques = allQuestions.find(q => q.id === qid)
+  assert.equal(figureForQuestion(qid), sid)
+  assert.notEqual(ques.sectionId, sid)
+}
+
+// 无图：无关题只回原文，不回图
+for (const qid of ['ch01-q1', 'ch05-q1', 'ch09-q6', 'ch11-q7']) {
+  assert.equal(figureForQuestion(qid), undefined)
+}
+
+console.log('38 figure sections, precise per-question mapping, mismatch/cross-section/no-figure/ID validity passed')
