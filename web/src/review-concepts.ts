@@ -1,6 +1,6 @@
 import type { Chapter, Progress } from './course'
 
-// 图索引按章节顺序纳入 38 节（含第 5 章 8 节）。
+// 图索引按章节顺序纳入 45 节（含第 5 章 8 节）。
 export const figureConcepts = [
   { id:'moore-dennard', name:'摩尔定律与 Dennard 理想缩放', sections:['ch01-s3'] },
   { id:'chiplet-integration', name:'3D 堆叠与异构集成', sections:['ch01-s6'] },
@@ -30,15 +30,22 @@ export const figureConcepts = [
   { id:'thermal-budget', name:'热预算分配与结深校验', sections:['ch07-s4'] },
   { id:'implant-straggle', name:'离子注入横向展宽', sections:['ch08-s3'] },
   { id:'implant-stopping', name:'核阻止与电子阻止', sections:['ch08-s4'] },
+  { id:'etch-profiles', name:'湿法各向同性、晶面各向异性与干法刻蚀剖面', sections:['ch09-s1'] },
+  { id:'plasma-sheath', name:'鞘层加速与气压散射', sections:['ch09-s2'] },
+  { id:'bosch-etch', name:'Bosch 深硅交替刻蚀与扇贝纹', sections:['ch09-s3'] },
   { id:'etch-profile', name:'不同图形的刻蚀窗口', sections:['ch09-s4'] },
+  { id:'atomic-layer-etch', name:'原子层刻蚀的自限循环', sections:['ch09-s5'] },
   { id:'cmp-topography', name:'凹陷与阵列侵蚀', sections:['ch09-s6'] },
   { id:'deposition-basics', name:'薄膜沉积的覆盖与保留目标', sections:['ch10-s1'] },
   { id:'epitaxy', name:'外延生长与晶格匹配', sections:['ch10-s3'] },
   { id:'film-step-coverage', name:'台阶覆盖率', sections:['ch10-s5'] },
   { id:'gap-fill', name:'沟槽封口、空洞与超填', sections:['ch10-s6','ch11-s5'] },
+  { id:'distributed-rc', name:'分布 RC 延迟与中继器', sections:['ch11-s1'] },
   { id:'metal-si-contact', name:'金属与硅接触', sections:['ch11-s2'] },
+  { id:'dual-damascene', name:'铜双大马士革与扩散阻挡层', sections:['ch11-s3'] },
   { id:'low-k-mechanics', name:'低 k 介质与机械强度', sections:['ch11-s4'] },
   { id:'electromigration', name:'金属输运与空洞', sections:['ch11-s6'] },
+  { id:'heterogeneous-packaging', name:'芯粒与 2.5D/3D 异构封装', sections:['ch11-s7'] },
 ]
 
 export const conceptFor = (sectionId:string) => figureConcepts.find(c => c.sections.includes(sectionId))
@@ -75,14 +82,22 @@ export const questionFigure: Record<string,string> = {
   'ch07-q1': 'ch07-s1',   // 重掺杂表面浓度与薄层电阻
   'ch07-q3': 'ch07-s4',   // 深阱推进与热预算排序
   'ch08-q4': 'ch08-s4',   // 核阻止 vs 电子阻止
+  'ch09-q1': 'ch09-s1',   // 选择比高但各向同性钻蚀
+  'ch09-q2': 'ch09-s1',   // KOH (100) 停在 {111} 的 54.7° 与硬掩模
+  'ch09-q3': 'ch09-s2',   // ICP 源功率与偏压双旋钮解耦
+  'ch09-q5': 'ch09-s3',   // Bosch 交替循环留下扇贝纹
+  'ch09-q7': 'ch09-s5',   // ALE 自限窗口的 EPC 饱和平台
   'ch09-q8': 'ch09-s6',   // 碟形凹陷与侵蚀
   'ch10-q1': 'ch10-s5',   // 深孔台阶覆盖率（跨节 s1→s5）
   'ch10-q4': 'ch10-s3',   // SiGe 外延应力与晶格匹配
   'ch10-q6': 'ch10-s5',   // IMP/SIP 改善孔底覆盖
   'ch10-q8': 'ch10-s6',   // 3D 通孔 Keyhole 空洞
+  'ch11-q1': 'ch11-s1',   // 分布 RC 长度平方与中继器
   'ch11-q2': 'ch11-s2',   // 重掺杂欧姆接触
+  'ch11-q4': 'ch11-s3',   // 双大马士革 TaN/Ta 扩散阻挡层
   'ch11-q5': 'ch11-s4',   // 多孔低 k 集成风险
   'ch11-q6': 'ch11-s5',   // 铜电镀超填添加剂
+  'ch11-q8': 'ch11-s7',   // 混合键合节距与互连密度平方反比
 }
 export const figureForQuestion = (questionId:string) => questionFigure[questionId]
 

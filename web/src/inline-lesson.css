@@ -1,0 +1,48 @@
+/* 内联课文插图：作用域独立，只作用于 .inline-lesson-figure 及其后代。 */
+.inline-lesson-figure {
+  --inline-figure-bg: #0d1424;
+  --inline-figure-ink: #c9d6ee;
+  --inline-figure-edge: #27334a;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 720px;
+  margin: 14px auto;
+  padding: 12px 14px 10px;
+  background: var(--inline-figure-bg);
+  border: 1px solid var(--inline-figure-edge);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+/* SVG 在深底上等比缩放、居中，尺寸适中不溢出容器。 */
+.inline-lesson-figure > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 320px;
+  margin: 0 auto;
+}
+
+.inline-lesson-figure figcaption {
+  margin-top: 8px;
+  color: var(--inline-figure-ink);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* 两端响应：窄屏收紧留白与高度，宽屏保持居中适中尺寸。 */
+@media (max-width: 640px) {
+  .inline-lesson-figure {
+    margin: 12px 0;
+    padding: 10px;
+    border-radius: 10px;
+  }
+  .inline-lesson-figure > svg {
+    max-height: 240px;
+  }
+  .inline-lesson-figure figcaption {
+    font-size: 0.78rem;
+  }
+}

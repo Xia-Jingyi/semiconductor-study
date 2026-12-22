@@ -8,9 +8,9 @@ const chapters = Array.from({length:11}, (_, i) =>
 const allQuestions = chapters.flatMap(c => c.quiz)
 const sections = figureConcepts.flatMap(c => c.sections)
 
-// 图索引覆盖 38 节（含第 5 章），动态计数与清单一致
-assert.equal(new Set(sections).size, 38)
-assert.equal(figureConcepts.reduce((n, c) => n + c.sections.length, 0), 38)
+// 图索引覆盖 45 节（含第 5 章），动态计数与清单一致
+assert.equal(new Set(sections).size, 45)
+assert.equal(figureConcepts.reduce((n, c) => n + c.sections.length, 0), 45)
 assert.equal(sections.filter(id => id.startsWith('ch05-')).length, 8)
 assert.equal(new Set(figureConcepts.map(c => c.id)).size, figureConcepts.length)
 for (const id of sections) {
@@ -20,7 +20,11 @@ for (const id of sections) {
   assert(conceptFor(id))
 }
 assert.equal(conceptFor('ch10-s6'), conceptFor('ch11-s5'))
-assert.equal(allQuestions.filter(q => sections.includes(q.sectionId)).length, 39)
+// 新增 7 节实际对应 9 题（ch09-s1 两题，其余各一题），加上原有 39 题
+const pilotSections = ['ch09-s1','ch09-s2','ch09-s3','ch09-s5','ch11-s1','ch11-s3','ch11-s7']
+const pilotQuestions = allQuestions.filter(q => pilotSections.includes(q.sectionId)).length
+assert.equal(pilotQuestions, 9)
+assert.equal(allQuestions.filter(q => sections.includes(q.sectionId)).length, 39 + pilotQuestions)
 
 // 老复习记录逻辑保持不变
 assert.deepEqual(getReviewItems(chapters, initialProgress, {}, 0), [])
@@ -72,9 +76,18 @@ for (const [qid, sid] of [['ch10-q1','ch10-s5'], ['ch03-q7','ch05-s3']]) {
   assert.notEqual(ques.sectionId, sid)
 }
 
+// 新增 7 节互动图对应的高度相关试题
+for (const [qid, sid] of [
+  ['ch09-q1','ch09-s1'], ['ch09-q2','ch09-s1'], ['ch09-q3','ch09-s2'], ['ch09-q5','ch09-s3'],
+  ['ch09-q7','ch09-s5'], ['ch11-q1','ch11-s1'], ['ch11-q4','ch11-s3'], ['ch11-q8','ch11-s7'],
+]) {
+  assert.equal(figureForQuestion(qid), sid)
+  assert.equal(allQuestions.find(q => q.id === qid).sectionId, sid)
+}
+
 // 无图：无关题只回原文，不回图
 for (const qid of ['ch01-q1', 'ch05-q1', 'ch09-q6', 'ch11-q7']) {
   assert.equal(figureForQuestion(qid), undefined)
 }
 
-console.log('38 figure sections, precise per-question mapping, mismatch/cross-section/no-figure/ID validity passed')
+console.log('45 figure sections, precise per-question mapping, mismatch/cross-section/no-figure/ID validity passed')

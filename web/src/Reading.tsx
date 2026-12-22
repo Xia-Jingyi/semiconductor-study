@@ -1,8 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import Markdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
-import remarkMath from 'remark-math'
-import rehypeKatex from 'rehype-katex'
 import 'katex/dist/katex.min.css'
 import type { Chapter, Diagram, Progress, Question, Section } from './course'
 import { chapterHref } from './course'
@@ -20,11 +16,7 @@ import type { FigureStudy } from './figure-study'
 import EtchCmpLesson from './EtchCmpLesson'
 import ChapterPractice from './ChapterPractice'
 import { bcdCases } from './bcd-cases'
-
-function Prose({ text }: { text: string }) {
-  return <div className="prose"><Markdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}
-    components={{ table: props => <div className="table-scroll" tabIndex={0}><table {...props} /></div> }}>{text}</Markdown></div>
-}
+import { IllustratedProse, Prose } from './IllustratedProse'
 
 let diagramId = 0
 let renderQueue = Promise.resolve()
@@ -519,7 +511,7 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
 
               <details className="deep">
                 <summary>🔧 展开工程视角（工业界怎么权衡）</summary>
-                <div className="deep-content"><Prose text={current.section.engineering} /></div>
+                <div className="deep-content"><IllustratedProse text={current.section.engineering} sectionId={current.section.id} kind="engineering" /></div>
               </details>
 
               {current.section.deepDive && (
@@ -527,7 +519,7 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
                   <summary>{current.section.deepDive.title}</summary>
                   <div className="deep-content">
                     <p className="muted">{current.section.deepDive.bookRef}</p>
-                    <Prose text={current.section.deepDive.content} />
+                    <IllustratedProse text={current.section.deepDive.content} sectionId={current.section.id} kind="deepDive" />
                   </div>
                 </details>
               )}
@@ -603,12 +595,12 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
           <ProcessFigures sectionId={section.id} onStudy={onStudy && (figure => onStudy(section, figure))} />
           <div className="lesson-explanation">
             <h3>直觉理解</h3><Prose text={section.intuition} />
-            <h3>工程视角</h3><Prose text={section.engineering} />
+            <h3>工程视角</h3><IllustratedProse text={section.engineering} sectionId={section.id} kind="engineering" />
           </div>
           <div className="takeaways"><h3>本节记住这几点</h3><ul>{section.keyTakeaways.map(line => <li key={line}>{line}</li>)}</ul></div>
           {section.diagram && <Flowchart diagram={section.diagram} dark={dark} />}
           {section.deepDive && <details className="deep"><summary>{section.deepDive.title}</summary>
-            <div className="deep-content"><p className="muted">{section.deepDive.bookRef}</p><Prose text={section.deepDive.content} /></div>
+            <div className="deep-content"><p className="muted">{section.deepDive.bookRef}</p><IllustratedProse text={section.deepDive.content} sectionId={section.id} kind="deepDive" /></div>
           </details>}
           {section.id === 'ch05-s3' && <LithographyLesson />}
           {section.id === 'ch09-s1' && <EtchCmpLesson />}
