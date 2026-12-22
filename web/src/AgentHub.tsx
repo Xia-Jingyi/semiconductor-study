@@ -523,7 +523,7 @@ export function AgentHub({
           </div>
         </div>
         {studyBack && <div className="study-return">
-          <a href={studyBack}>返回课程</a>
+          <a href={studyBack}>{studyBack === '#/pipeline' ? '返回虚拟晶圆厂' : '返回课程'}</a>
           {initialStudy && <span>本节练习草稿可编辑，发送后 AI 才会开始提问。</span>}
         </div>}
 

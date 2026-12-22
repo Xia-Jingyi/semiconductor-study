@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import FabDiagram from './FabDiagram'
+import FabTutor from './FabTutor'
 import MaterialLegend from './MaterialLegend'
 import { readLocal, writeLocal } from './course'
 import { figureHref } from './review-concepts'
@@ -7,29 +8,74 @@ import { fabSteps, isFabStepIndex } from './fab-steps'
 import './virtual-fab.css'
 
 const STORE_KEY = 'virtual-fab-step'
+const SESSION_KEY = 'virtual-fab-study'
 const LAST = fabSteps.length - 1
 
-export default function VirtualFab() {
-  const [step, setStep] = useState<number>(() => {
-    const saved = readLocal<unknown>(STORE_KEY, 0)
-    return isFabStepIndex(saved) ? saved : 0
-  })
-  const [compare, setCompare] = useState(false)
+type Drafts = Record<string, string>
+type Study = { step: number; compare: boolean; drafts: Drafts }
+type SessionStudy = { step: number | null; compare: boolean; drafts: Drafts }
+
+// 草稿按「所选步 + 对比开关」隔离；答案只进 React 状态与 sessionStorage，不写 localStorage / URL。
+function draftKey(step: number, compare: boolean) {
+  return `${step}:${compare ? 'compare' : 'step'}`
+}
+
+function readSession(): SessionStudy {
+  const empty: SessionStudy = { step: null, compare: false, drafts: {} }
+  try {
+    const raw = sessionStorage.getItem(SESSION_KEY)
+    if (!raw) return empty
+    const data = JSON.parse(raw) as Partial<Study>
+    const step = isFabStepIndex(data.step) ? data.step : null
+    const drafts: Drafts = {}
+    if (data.drafts && typeof data.drafts === 'object' && !Array.isArray(data.drafts)) {
+      for (const [key, value] of Object.entries(data.drafts)) {
+        if (/^\d+:(step|compare)$/.test(key) && typeof value === 'string') drafts[key] = value
+      }
+    }
+    return { step, compare: data.compare === true, drafts }
+  } catch {
+    return empty
+  }
+}
+
+function initialStudy(): Study {
+  const saved = readSession()
+  const local = readLocal<unknown>(STORE_KEY, 0)
+  const step = saved.step !== null ? saved.step : isFabStepIndex(local) ? local : 0
+  return { step, compare: step > 0 && saved.compare, drafts: saved.drafts }
+}
+
+export default function VirtualFab({ onStudy }: { onStudy?: (prompt: string) => void }) {
+  const [study, setStudy] = useState<Study>(initialStudy)
   const [faultOpen, setFaultOpen] = useState(false)
 
-  useEffect(() => { if (isFabStepIndex(step)) writeLocal(STORE_KEY, step) }, [step])
+  // 保留原有步骤续读：步骤仍写 localStorage；对比与草稿只经校验后写 sessionStorage。
+  useEffect(() => { writeLocal(STORE_KEY, study.step) }, [study.step])
+  useEffect(() => {
+    try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(study)) } catch { /* 隐私模式或存储已满：仅保留在 React 状态。 */ }
+  }, [study])
 
   function selectStep(next: number) {
     const safe = Math.min(LAST, Math.max(0, Math.trunc(next)))
     if (!isFabStepIndex(safe)) return
-    setStep(safe)
-    setCompare(false)
+    setStudy(prev => ({ ...prev, step: safe, compare: false }))
     setFaultOpen(false)
   }
 
+  const { step, compare, drafts } = study
   const current = fabSteps[step]
   const shown = compare ? Math.max(0, step - 1) : step
   const shownStep = fabSteps[shown]
+  const key = draftKey(step, compare)
+  const answer = drafts[key] ?? ''
+  function setAnswer(next: string | ((prev: string) => string)) {
+    setStudy(prev => {
+      const before = prev.drafts[key] ?? ''
+      const value = typeof next === 'function' ? next(before) : next
+      return { ...prev, drafts: { ...prev.drafts, [key]: value } }
+    })
+  }
   const sec = current.sectionId.split('-s')
   const secLabel = `${Number(sec[0].slice(2))}.${sec[1]} 节`
 
@@ -67,7 +113,7 @@ export default function VirtualFab() {
               <button type="button" className="vfab-btn" disabled={step === 0} onClick={() => selectStep(step - 1)}>← 上一步</button>
               <button type="button" className="vfab-btn" disabled={step === LAST} onClick={() => selectStep(step + 1)}>下一步 →</button>
               <button type="button" className={`vfab-btn vfab-btn-toggle ${compare ? 'is-on' : ''}`}
-                aria-pressed={compare} disabled={step === 0} onClick={() => setCompare(c => !c)}>
+                aria-pressed={compare} disabled={step === 0} onClick={() => setStudy(prev => ({ ...prev, compare: !prev.compare }))}>
                 {compare ? '退出对比' : '对比上一步'}
               </button>
             </div>
@@ -83,6 +129,14 @@ export default function VirtualFab() {
                 <summary>展开看参考答案</summary>
                 <p className="vfab-a">参考答案：{current.fault.answer}</p>
               </details>
+              <FabTutor
+                key={`${step}-${shown}`}
+                selected={current}
+                shown={shownStep}
+                answer={answer}
+                onAnswer={setAnswer}
+                onStudy={onStudy}
+              />
             </div>
             <a className="vfab-link" href={figureHref(current.sectionId)}>回原文：{secLabel} →</a>
           </article>

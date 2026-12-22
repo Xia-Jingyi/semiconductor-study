@@ -328,7 +328,11 @@ function App() {
                 <section className="utility pipeline-page">
                   <h1>虚拟晶圆厂</h1>
                   <Suspense fallback={<p className="panel" role="status">正在加载虚拟晶圆厂…</p>}>
-                    <VirtualFab />
+                    <VirtualFab onStudy={isServer ? prompt => {
+                      setHandoffConv(null)
+                      setStudyDraft({ prompt, back: '#/pipeline' })
+                      location.hash = '#/agent'
+                    } : undefined} />
                   </Suspense>
                   <div className="pipeline-original">
                     <h2>芯片工艺流水线</h2>
