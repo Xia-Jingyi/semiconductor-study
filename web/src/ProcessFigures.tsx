@@ -2,6 +2,7 @@ import { ExpansionDiagram, expansionLegends } from './ProcessFigureExpansion'
 import { expansionScenes } from './process-figure-scenes'
 import { FoundationDiagram, foundationScenes, foundationLegends } from './FoundationFigures'
 import { pilotScenes, PilotDiagram } from './PilotFigures'
+import { fabProcessScenes, FabProcessDiagram } from './FabProcessFigures'
 import { deviceScenes, DeviceDiagram } from './DeviceFigures'
 import { dopingScenes, DopingDiagram } from './DopingFigures'
 import { useState, type ComponentType } from 'react'
@@ -97,7 +98,7 @@ function sectionNo(id:string) {
 }
 
 export function hasProcessFigure(id:string) {
-  return Object.hasOwn(scenes,id) || Object.hasOwn(expansionScenes,id) || Object.hasOwn(foundationScenes,id) || Object.hasOwn(pilotScenes,id) || Object.hasOwn(deviceScenes,id) || Object.hasOwn(dopingScenes,id)
+  return Object.hasOwn(scenes,id) || Object.hasOwn(expansionScenes,id) || Object.hasOwn(foundationScenes,id) || Object.hasOwn(pilotScenes,id) || Object.hasOwn(fabProcessScenes,id) || Object.hasOwn(deviceScenes,id) || Object.hasOwn(dopingScenes,id)
 }
 export default function ProcessFigures({sectionId,onStudy}:{sectionId:string; onStudy?:(figure:FigureStudy)=>void}) {
   const id = sectionId as Id
@@ -109,6 +110,8 @@ export default function ProcessFigures({sectionId,onStudy}:{sectionId:string; on
     return <ExpandedScene key={sectionId} id={sectionId} scene={foundationScenes[sectionId]} DiagramComponent={FoundationDiagram} legend={foundationLegends[sectionId]}/>
   if (Object.hasOwn(pilotScenes, sectionId))
     return <ExpandedScene key={sectionId} id={sectionId} scene={pilotScenes[sectionId]} DiagramComponent={PilotDiagram}/>
+  if (Object.hasOwn(fabProcessScenes, sectionId))
+    return <ExpandedScene key={sectionId} id={sectionId} scene={fabProcessScenes[sectionId]} DiagramComponent={FabProcessDiagram}/>
   if (Object.hasOwn(deviceScenes, sectionId))
     return <ExpandedScene key={sectionId} id={sectionId} scene={deviceScenes[sectionId]} DiagramComponent={DeviceDiagram}/>
   if (Object.hasOwn(dopingScenes, sectionId))

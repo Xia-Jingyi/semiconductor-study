@@ -6,10 +6,13 @@ import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import rehypeKatex from 'rehype-katex'
 import Inline02 from './Inline02'
+import Inline03 from './Inline03'
+import Inline04 from './Inline04'
 import Inline06 from './Inline06'
 import Inline07 from './Inline07'
 import Inline08 from './Inline08'
 import Inline09 from './Inline09'
+import Inline10 from './Inline10'
 import Inline11 from './Inline11'
 import './inline-lesson.css'
 
@@ -42,17 +45,21 @@ export function Prose({ text, components }: { text: string; components?: Compone
 
 const INLINE_COMPONENTS: Record<string, ComponentType<InlineProps>> = {
   ch02: Inline02,
+  ch03: Inline03,
+  ch04: Inline04,
   ch06: Inline06,
   ch07: Inline07,
   ch08: Inline08,
   ch09: Inline09,
+  ch10: Inline10,
   ch11: Inline11,
 }
 
-// 第 2、6、7、8、9、11 章逐节插图的落点：按节放在「引入该节核心机理的段落」之后。
+// 第 2、3、4、6、7、8、9、10、11 章逐节插图的落点：按节放在「引入该节核心机理的段落」之后。
 // 数值是「在其后插入」的完整块序号（0 起，工程 / 深挖各自按主题取不同段落）；
 // 切分只发生在空行边界，表格 / 公式 / 列表始终留在同一个块内，不会被拆开。
 // 公式列表整体留在同一块内，落点只取块与块之间的空行，不会把公式从配套正文切断。
+// 单段正文（如 ch04-s2 工程栏）落点即段尾，也在段尾正常显示插图。
 // 其余章节没有登记，走原样渲染分支。
 const FIGURE_AFTER: Record<string, Record<InlineKind, number>> = {
   'ch02-s1': { engineering: 0, deepDive: 0 },
@@ -62,6 +69,19 @@ const FIGURE_AFTER: Record<string, Record<InlineKind, number>> = {
   'ch02-s5': { engineering: 1, deepDive: 1 },
   'ch02-s6': { engineering: 0, deepDive: 1 },
   'ch02-s7': { engineering: 1, deepDive: 1 },
+  'ch03-s1': { engineering: 1, deepDive: 0 },
+  'ch03-s2': { engineering: 0, deepDive: 0 },
+  'ch03-s3': { engineering: 0, deepDive: 1 },
+  'ch03-s4': { engineering: 1, deepDive: 0 },
+  'ch03-s5': { engineering: 0, deepDive: 1 },
+  'ch03-s6': { engineering: 0, deepDive: 0 },
+  'ch03-s7': { engineering: 1, deepDive: 0 },
+  'ch04-s1': { engineering: 0, deepDive: 1 },
+  'ch04-s2': { engineering: 0, deepDive: 1 },
+  'ch04-s3': { engineering: 0, deepDive: 1 },
+  'ch04-s4': { engineering: 1, deepDive: 1 },
+  'ch04-s5': { engineering: 0, deepDive: 1 },
+  'ch04-s6': { engineering: 0, deepDive: 1 },
   'ch06-s1': { engineering: 1, deepDive: 0 },
   'ch06-s2': { engineering: 0, deepDive: 0 },
   'ch06-s3': { engineering: 1, deepDive: 1 },
@@ -87,6 +107,12 @@ const FIGURE_AFTER: Record<string, Record<InlineKind, number>> = {
   'ch09-s4': { engineering: 1, deepDive: 0 },
   'ch09-s5': { engineering: 1, deepDive: 1 },
   'ch09-s6': { engineering: 2, deepDive: 1 },
+  'ch10-s1': { engineering: 1, deepDive: 1 },
+  'ch10-s2': { engineering: 1, deepDive: 1 },
+  'ch10-s3': { engineering: 1, deepDive: 0 },
+  'ch10-s4': { engineering: 1, deepDive: 0 },
+  'ch10-s5': { engineering: 1, deepDive: 1 },
+  'ch10-s6': { engineering: 1, deepDive: 1 },
   'ch11-s1': { engineering: 0, deepDive: 0 },
   'ch11-s2': { engineering: 2, deepDive: 1 },
   'ch11-s3': { engineering: 1, deepDive: 1 },
@@ -113,7 +139,8 @@ export function IllustratedProse({ text, sectionId, kind }: { text: string; sect
     return <Prose text={text} components={{ ol: olWithFigure(<Inline id={sectionId} kind={kind} />, after) }} />
   }
   const parts = splitBlocks(text)
-  if (after >= parts.length - 1) {
+  // 落点为最后一块（含单段正文）时也必须显示：段尾插图，rest 为空。
+  if (after >= parts.length) {
     return <Prose text={text} />
   }
   const before = parts.slice(0, after + 1).join('\n\n')
@@ -121,6 +148,6 @@ export function IllustratedProse({ text, sectionId, kind }: { text: string; sect
   return <>
     <Prose text={before} />
     <Inline id={sectionId} kind={kind} />
-    <Prose text={rest} />
+    {rest && <Prose text={rest} />}
   </>
 }

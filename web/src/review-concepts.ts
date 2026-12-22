@@ -1,6 +1,6 @@
 import type { Chapter, Progress } from './course'
 
-// 图索引按章节顺序纳入 60 节（含第 5 章 8 节、第 2/6 章器件互动图 8 节、第 7/8 章掺杂互动图 7 节）。
+// 图索引按章节顺序纳入 68 节（含第 5 章 8 节、第 2/6 章器件互动图 8 节、第 7/8 章掺杂互动图 7 节、第 3/4/10 章工艺互动图 8 节）。
 export const figureConcepts = [
   { id:'moore-dennard', name:'摩尔定律与 Dennard 理想缩放', sections:['ch01-s3'] },
   { id:'chiplet-integration', name:'3D 堆叠与异构集成', sections:['ch01-s6'] },
@@ -12,10 +12,16 @@ export const figureConcepts = [
   { id:'hkmg-replacement-gate', name:'高k金属栅替代栅与铜互连', sections:['ch02-s6'] },
   { id:'finfet-gaa', name:'FinFET 与全环绕栅极', sections:['ch02-s7'] },
   { id:'silicon-purification', name:'硅提纯：从石英砂到电子级多晶硅', sections:['ch03-s1'] },
+  { id:'cz-segregation', name:'直拉法与区熔法：杂质分凝', sections:['ch03-s2'] },
   { id:'oxygen-carbon', name:'硅片中的氧与碳', sections:['ch03-s3'] },
   { id:'miller-crystal', name:'晶体结构与密勒指数', sections:['ch03-s4'] },
+  { id:'crystal-defects', name:'晶体缺陷谱系：点缺陷、位错与层错', sections:['ch03-s5'] },
+  { id:'wafer-preparation', name:'晶圆切片研磨抛光与 SOI', sections:['ch03-s6'] },
   { id:'compound-semiconductor', name:'化合物半导体与宽禁带材料', sections:['ch03-s7'] },
   { id:'contamination-defense', name:'污染防线与良率爬坡', sections:['ch04-s1'] },
+  { id:'cleanroom', name:'洁净室 ISO 分级与垂直层流', sections:['ch04-s2'] },
+  { id:'rca-clean', name:'RCA 标准清洗与兆声波', sections:['ch04-s3'] },
+  { id:'gettering', name:'吸杂：释放、扩散与捕集', sections:['ch04-s4'] },
   { id:'yield-model', name:'良率模型：泊松、墨菲与负二项', sections:['ch04-s5'] },
   { id:'process-capability', name:'制程能力 Cp/Cpk 与量产爬坡', sections:['ch04-s6'] },
   { id:'litho-flow', name:'光刻基本流程：曝光与显影', sections:['ch05-s1'] },
@@ -52,7 +58,9 @@ export const figureConcepts = [
   { id:'atomic-layer-etch', name:'原子层刻蚀的自限循环', sections:['ch09-s5'] },
   { id:'cmp-topography', name:'凹陷与阵列侵蚀', sections:['ch09-s6'] },
   { id:'deposition-basics', name:'薄膜沉积的覆盖与保留目标', sections:['ch10-s1'] },
+  { id:'cvd-transport', name:'CVD 传质-反应串联与 LPCVD', sections:['ch10-s2'] },
   { id:'epitaxy', name:'外延生长与晶格匹配', sections:['ch10-s3'] },
+  { id:'ald-self-limiting', name:'PECVD 等离子体活化与 ALD 自限循环', sections:['ch10-s4'] },
   { id:'film-step-coverage', name:'台阶覆盖率', sections:['ch10-s5'] },
   { id:'gap-fill', name:'沟槽封口、空洞与超填', sections:['ch10-s6','ch11-s5'] },
   { id:'distributed-rc', name:'分布 RC 延迟与中继器', sections:['ch11-s1'] },
@@ -81,11 +89,16 @@ export const questionFigure: Record<string,string> = {
   'ch02-q6': 'ch02-s6',   // 高k金属栅后栅（Gate-Last）替换
   'ch02-q8': 'ch02-s7',   // FinFET 三面栅控击败 UTB-SOI，迈向 GAA
   'ch03-q1': 'ch03-s1',   // 硅提纯：三氯氢硅中间步骤
+  'ch03-q3': 'ch03-s2',   // CZ 分凝系数 k0<1：尾部浓度更高
   'ch03-q4': 'ch03-s3',   // 硅片中氧的积极作用
   'ch03-q5': 'ch03-s4',   // (100) 与 (111) 晶面 / 密勒指数
+  'ch03-q6': 'ch03-s5',   // 重掺杂移动费米能级放大总点缺陷浓度
   'ch03-q7': 'ch05-s3',   // 晶圆平坦度 → 焦深/失焦图
   'ch03-q8': 'ch03-s7',   // GaN 外延在 Si(111) / 宽禁带材料
   'ch04-q1': 'ch04-s1',   // 开发期 vs 量产期主导缺陷
+  'ch04-q2': 'ch04-s2',   // 洁净室人体微粒源与 FOUP 隔离
+  'ch04-q4': 'ch04-s3',   // RCA 清洗中 H2O2 主导氧化防止反镀
+  'ch04-q6': 'ch04-s4',   // 垂直功率器件改用背面外吸杂
   'ch04-q7': 'ch04-s5',   // 泊松模型低估良率
   'ch04-q8': 'ch04-s6',   // Cp 与 Cpk 背离
   'ch05-q2': 'ch05-s2',   // 接触式 vs 缩小投影
@@ -121,7 +134,10 @@ export const questionFigure: Record<string,string> = {
   'ch09-q7': 'ch09-s5',   // ALE 自限窗口的 EPC 饱和平台
   'ch09-q8': 'ch09-s6',   // 碟形凹陷与侵蚀
   'ch10-q1': 'ch10-s5',   // 深孔台阶覆盖率（跨节 s1→s5）
+  'ch10-q2': 'ch10-s2',   // CVD 表面反应受限区：温度敏感、流场不敏感
+  'ch10-q3': 'ch10-s2',   // LPCVD 降压使传质系数暴增
   'ch10-q4': 'ch10-s3',   // SiGe 外延应力与晶格匹配
+  'ch10-q5': 'ch10-s4',   // ALD 饱和后加长曝光不改变 GPC
   'ch10-q6': 'ch10-s5',   // IMP/SIP 改善孔底覆盖
   'ch10-q8': 'ch10-s6',   // 3D 通孔 Keyhole 空洞
   'ch11-q1': 'ch11-s1',   // 分布 RC 长度平方与中继器

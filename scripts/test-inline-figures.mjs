@@ -1,4 +1,4 @@
-// 内存打包并静态渲染第 2、6、7、8、9、11 章逐节插图与真实 IllustratedProse，另校验 7+8+7 节互动图 SVG 与帧间几何差异。
+// 内存打包并静态渲染第 2、3、4、6、7、8、9、10、11 章逐节插图与真实 IllustratedProse，另校验 7+8+7+8 节互动图 SVG 与帧间几何差异。
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -11,12 +11,16 @@ const { renderToStaticMarkup } = require('react-dom/server')
 
 const entry = `export { IllustratedProse, Prose } from './IllustratedProse'
 export { default as Inline02 } from './Inline02'
+export { default as Inline03 } from './Inline03'
+export { default as Inline04 } from './Inline04'
 export { default as Inline06 } from './Inline06'
 export { default as Inline07 } from './Inline07'
 export { default as Inline08 } from './Inline08'
 export { default as Inline09 } from './Inline09'
+export { default as Inline10 } from './Inline10'
 export { default as Inline11 } from './Inline11'
 export { pilotScenes, PilotDiagram } from './PilotFigures'
+export { fabProcessScenes, FabProcessDiagram } from './FabProcessFigures'
 export { deviceScenes, DeviceDiagram } from './DeviceFigures'
 export { dopingScenes, DopingDiagram } from './DopingFigures'`
 const built = esbuild.buildSync({
@@ -27,12 +31,12 @@ const built = esbuild.buildSync({
 })
 const mod = { exports: {} }
 new Function('require', 'module', 'exports', built.outputFiles[0].text)(require, mod, mod.exports)
-const { IllustratedProse, Prose, Inline02, Inline06, Inline07, Inline08, Inline09, Inline11, pilotScenes, PilotDiagram, deviceScenes, DeviceDiagram, dopingScenes, DopingDiagram } = mod.exports
-const inline = { ch02: Inline02, ch06: Inline06, ch07: Inline07, ch08: Inline08, ch09: Inline09, ch11: Inline11 }
+const { IllustratedProse, Prose, Inline02, Inline03, Inline04, Inline06, Inline07, Inline08, Inline09, Inline10, Inline11, pilotScenes, PilotDiagram, fabProcessScenes, FabProcessDiagram, deviceScenes, DeviceDiagram, dopingScenes, DopingDiagram } = mod.exports
+const inline = { ch02: Inline02, ch03: Inline03, ch04: Inline04, ch06: Inline06, ch07: Inline07, ch08: Inline08, ch09: Inline09, ch10: Inline10, ch11: Inline11 }
 
 const json = name => JSON.parse(readFileSync(new URL(`../content/${name}.json`, import.meta.url), 'utf8'))
-const sections = [json('ch02'), json('ch06'), json('ch07'), json('ch08'), json('ch09'), json('ch11')].flatMap(c => c.sections)
-assert.equal(sections.length, 39, '六章合计 39 节')
+const sections = [json('ch02'), json('ch03'), json('ch04'), json('ch06'), json('ch07'), json('ch08'), json('ch09'), json('ch10'), json('ch11')].flatMap(c => c.sections)
+assert.equal(sections.length, 58, '九章合计 58 节')
 
 function render(Component, props) {
   assert.equal(typeof Component, 'function')
@@ -95,7 +99,7 @@ for (const section of sections) {
       `${section.id}/${kind} 去掉插图后与 Prose 渲染不一致`)
   }
 }
-assert.equal(figures.size, 78, '39 节 × 2 应为独立插图')
+assert.equal(figures.size, 116, '58 节 × 2 应为独立插图')
 
 assert.equal(Object.keys(pilotScenes).length, 7, '互动图应覆盖 7 节')
 for (const [id, scene] of Object.entries(pilotScenes)) {
@@ -104,6 +108,18 @@ for (const [id, scene] of Object.entries(pilotScenes)) {
   const frames = new Set()
   for (let step = 0; step < scene.stages.length; step++) {
     const { svg } = render(PilotDiagram, { id, step, caption: scene.stages[step].label })
+    const geom = geometry(svg)
+    assert.ok(!frames.has(geom), `${id} step ${step} 图形与先前帧相同`)
+    frames.add(geom)
+  }
+}
+assert.equal(Object.keys(fabProcessScenes).length, 8, '工艺互动图应覆盖 8 节')
+for (const [id, scene] of Object.entries(fabProcessScenes)) {
+  assert.ok(sections.some(s => s.id === id), `未知工艺互动图小节: ${id}`)
+  assert.ok(scene.stages.length >= 3, `${id} 至少 3 帧`)
+  const frames = new Set()
+  for (let step = 0; step < scene.stages.length; step++) {
+    const { svg } = render(FabProcessDiagram, { id, step, caption: scene.stages[step].label })
     const geom = geometry(svg)
     assert.ok(!frames.has(geom), `${id} step ${step} 图形与先前帧相同`)
     frames.add(geom)
@@ -133,4 +149,4 @@ for (const [id, scene] of Object.entries(dopingScenes)) {
     frames.add(geom)
   }
 }
-console.log('39 sections × 2 inline SVGs (figcaption + aria-label), IllustratedProse == Prose without figure, 7 pilot + 8 device + 7 doping scenes × ≥3 distinct frames, no NaN/Infinity')
+console.log('58 sections × 2 inline SVGs (figcaption + aria-label), IllustratedProse == Prose without figure, 7 pilot + 8 fab + 8 device + 7 doping scenes × ≥3 distinct frames, no NaN/Infinity')
