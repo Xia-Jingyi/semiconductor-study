@@ -1,8 +1,12 @@
 import type { Chapter, Progress } from './course'
 
-// 图索引按章节顺序纳入 68 节（含第 5 章 8 节、第 2/6 章器件互动图 8 节、第 7/8 章掺杂互动图 7 节、第 3/4/10 章工艺互动图 8 节）。
+// 图索引按章节顺序纳入 72 节（含第 1 章入门互动图 6 节、第 5 章 8 节、第 2/6 章器件互动图 8 节、第 7/8 章掺杂互动图 7 节、第 3/4/10 章工艺互动图 8 节）。
 export const figureConcepts = [
+  { id:'planar-process', name:'平面工艺与光刻图形化', sections:['ch01-s1'] },
+  { id:'nmos-cmos-switch', name:'NMOS 沟道与 CMOS 开关', sections:['ch01-s2'] },
   { id:'moore-dennard', name:'摩尔定律与 Dennard 理想缩放', sections:['ch01-s3'] },
+  { id:'subthreshold-limit', name:'亚阈值摆幅与理想缩放终结', sections:['ch01-s4'] },
+  { id:'finfet-gaa-evolution', name:'应变硅、HKMG 与 FinFET/GAA 演进', sections:['ch01-s5'] },
   { id:'chiplet-integration', name:'3D 堆叠与异构集成', sections:['ch01-s6'] },
   { id:'cmos-stack', name:'器件、接触与互连', sections:['ch02-s1'] },
   { id:'sti-twin-well', name:'浅沟槽隔离与双阱注入', sections:['ch02-s2'] },
@@ -82,7 +86,10 @@ export function readingTarget(view:string) {
 // 允许跨小节：题目 sectionId 与所回图节可以不同。
 // 5.4 只画正胶/负胶，不覆盖化学放大胶，故 ch05-q4 不映射。
 export const questionFigure: Record<string,string> = {
+  'ch01-q1': 'ch01-s1',   // SiO2 掺杂掩膜与表面钝化
+  'ch01-q2': 'ch01-s2',   // N+ 源漏电子蓄水池与 NMOS 沟道
   'ch01-q5': 'ch01-s3',   // Dennard 恒定电场缩放
+  'ch01-q6': 'ch01-s4',   // 60 mV/dec 亚阈值摆幅与漏电墙
   'ch01-q8': 'ch01-s6',   // 芯粒与异构集成
   'ch02-q2': 'ch02-s2',   // STI 薄衬垫氧化层与 2.2 倍体积膨胀
   'ch02-q4': 'ch02-s4',   // LDD/无光刻侧墙定位深源漏

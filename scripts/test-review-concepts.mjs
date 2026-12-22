@@ -8,9 +8,9 @@ const chapters = Array.from({length:11}, (_, i) =>
 const allQuestions = chapters.flatMap(c => c.quiz)
 const sections = figureConcepts.flatMap(c => c.sections)
 
-// 图索引覆盖 68 节（含第 5 章与第 2/6 章器件互动图、第 7/8 章掺杂互动图、第 3/4/10 章工艺互动图），动态计数与清单一致
-assert.equal(new Set(sections).size, 68)
-assert.equal(figureConcepts.reduce((n, c) => n + c.sections.length, 0), 68)
+// 图索引覆盖 72 节（含第 1 章入门互动图、第 5 章与第 2/6 章器件互动图、第 7/8 章掺杂互动图、第 3/4/10 章工艺互动图），动态计数与清单一致
+assert.equal(new Set(sections).size, 72)
+assert.equal(figureConcepts.reduce((n, c) => n + c.sections.length, 0), 72)
 assert.equal(sections.filter(id => id.startsWith('ch05-')).length, 8)
 assert.equal(new Set(figureConcepts.map(c => c.id)).size, figureConcepts.length)
 for (const id of sections) {
@@ -36,7 +36,11 @@ assert.equal(dopingQuestions, 12)
 const fabSections = ['ch03-s2','ch03-s5','ch03-s6','ch04-s2','ch04-s3','ch04-s4','ch10-s2','ch10-s4']
 const fabQuestions = allQuestions.filter(q => fabSections.includes(q.sectionId)).length
 assert.equal(fabQuestions, 12)
-assert.equal(allQuestions.filter(q => sections.includes(q.sectionId)).length, 39 + pilotQuestions + deviceQuestions + dopingQuestions + fabQuestions)
+// 新增 4 节入门互动图对应 6 题（ch01-s2 三题，其余各一题）
+const introSections = ['ch01-s1','ch01-s2','ch01-s4','ch01-s5']
+const introQuestions = allQuestions.filter(q => introSections.includes(q.sectionId)).length
+assert.equal(introQuestions, 6)
+assert.equal(allQuestions.filter(q => sections.includes(q.sectionId)).length, 39 + pilotQuestions + deviceQuestions + dopingQuestions + fabQuestions + introQuestions)
 
 // 老复习记录逻辑保持不变
 assert.deepEqual(getReviewItems(chapters, initialProgress, {}, 0), [])
@@ -125,9 +129,17 @@ for (const [qid, sid] of [
   assert.equal(allQuestions.find(q => q.id === qid).sectionId, sid)
 }
 
+// 新增 4 节入门互动图对应的高度相关试题
+for (const [qid, sid] of [
+  ['ch01-q1','ch01-s1'], ['ch01-q2','ch01-s2'], ['ch01-q6','ch01-s4'],
+]) {
+  assert.equal(figureForQuestion(qid), sid)
+  assert.equal(allQuestions.find(q => q.id === qid).sectionId, sid)
+}
+
 // 无图：无关题只回原文，不回图
-for (const qid of ['ch01-q1', 'ch05-q1', 'ch09-q6', 'ch11-q7']) {
+for (const qid of ['ch01-q3', 'ch01-q4', 'ch01-q7', 'ch05-q1', 'ch09-q6', 'ch11-q7']) {
   assert.equal(figureForQuestion(qid), undefined)
 }
 
-console.log('68 figure sections, precise per-question mapping, mismatch/cross-section/no-figure/ID validity passed')
+console.log('72 figure sections, precise per-question mapping, mismatch/cross-section/no-figure/ID validity passed')

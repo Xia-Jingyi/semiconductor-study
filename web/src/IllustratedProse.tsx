@@ -1,39 +1,46 @@
-import { Children, cloneElement, isValidElement } from 'react'
+import { lazy, Suspense } from 'react'
 import type { ComponentPropsWithoutRef, ComponentType, ReactNode } from 'react'
 import Markdown from 'react-markdown'
 import type { Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import rehypeKatex from 'rehype-katex'
-import Inline02 from './Inline02'
-import Inline03 from './Inline03'
-import Inline04 from './Inline04'
-import Inline06 from './Inline06'
-import Inline07 from './Inline07'
-import Inline08 from './Inline08'
-import Inline09 from './Inline09'
-import Inline10 from './Inline10'
-import Inline11 from './Inline11'
+import FigureZoom from './FigureZoom'
 import './inline-lesson.css'
 
 export type InlineKind = 'engineering' | 'deepDive'
 
 type InlineProps = { id: string; kind: InlineKind }
 
-type OlProps = ComponentPropsWithoutRef<'ol'> & { node?: unknown }
+type LiProps = ComponentPropsWithoutRef<'li'> & {
+  node?: { position?: { start?: { line?: number } } }
+}
 
-// 在有序列表指定序号（0 起）的 li 末尾追加插图，仅计 li 子节点，保持单个 ol、li 序号、p 与公式不变。
-function olWithFigure(figure: ReactNode, after: number) {
-  return function OlWithFigure({ children, node, ...props }: OlProps) {
-    void node
-    let liIndex = 0
-    const items = Children.map(children, child => {
-      if (!isValidElement<{ children?: ReactNode }>(child) || child.type !== 'li') return child
-      const index = liIndex++
-      if (index !== after) return child
-      return cloneElement(child, {}, <>{child.props.children}{figure}</>)
-    })
-    return <ol {...props}>{items}</ol>
+// 计算第 blockIndex 个空行块在原文中的首行号（1 起），用于匹配 mdast 的 node.position.start.line。
+function blockStartLine(text: string, blockIndex: number): number | undefined {
+  let block = -1
+  let inBlock = false
+  const lines = text.split('\n')
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].trim() === '') {
+      inBlock = false
+      continue
+    }
+    if (!inBlock) {
+      inBlock = true
+      block++
+      if (block === blockIndex) return i + 1
+    }
+  }
+  return undefined
+}
+
+// 仅在 node.position.start.line 命中目标行的 li 末尾追加插图；解构掉 node，避免传入 DOM。
+// 按行号匹配而非按 ol 内的 li 序号：正文被拆成多个 ol 时也只命中唯一一处，不会重复插图。
+function liWithFigure(figure: ReactNode, line: number) {
+  return function LiWithFigure({ node, children, ...props }: LiProps) {
+    const hit = node?.position?.start?.line === line
+    return <li {...props}>{children}{hit ? figure : null}</li>
   }
 }
 
@@ -43,25 +50,36 @@ export function Prose({ text, components }: { text: string; components?: Compone
     components={{ table: props => <div className="table-scroll" tabIndex={0}><table {...props} /></div>, ...components }}>{text}</Markdown></div>
 }
 
+// 按章动态导入插图模块，Vite 会为每章单独拆包。
 const INLINE_COMPONENTS: Record<string, ComponentType<InlineProps>> = {
-  ch02: Inline02,
-  ch03: Inline03,
-  ch04: Inline04,
-  ch06: Inline06,
-  ch07: Inline07,
-  ch08: Inline08,
-  ch09: Inline09,
-  ch10: Inline10,
-  ch11: Inline11,
+  ch01: lazy(() => import('./Inline01')),
+  ch02: lazy(() => import('./Inline02')),
+  ch03: lazy(() => import('./Inline03')),
+  ch04: lazy(() => import('./Inline04')),
+  ch05: lazy(() => import('./Inline05')),
+  ch06: lazy(() => import('./Inline06')),
+  ch07: lazy(() => import('./Inline07')),
+  ch08: lazy(() => import('./Inline08')),
+  ch09: lazy(() => import('./Inline09')),
+  ch10: lazy(() => import('./Inline10')),
+  ch11: lazy(() => import('./Inline11')),
 }
 
-// 第 2、3、4、6、7、8、9、10、11 章逐节插图的落点：按节放在「引入该节核心机理的段落」之后。
+// 插图异步加载期间预留与原图接近的高度，避免正文跳动。
+const figureFallback = <div className="inline-lesson-figure" style={{ minHeight: 220 }} aria-hidden="true" />
+
+// 全部 11 章逐节插图的落点：按节放在「引入该节核心机理的段落」之后。
 // 数值是「在其后插入」的完整块序号（0 起，工程 / 深挖各自按主题取不同段落）；
 // 切分只发生在空行边界，表格 / 公式 / 列表始终留在同一个块内，不会被拆开。
 // 公式列表整体留在同一块内，落点只取块与块之间的空行，不会把公式从配套正文切断。
 // 单段正文（如 ch04-s2 工程栏）落点即段尾，也在段尾正常显示插图。
-// 其余章节没有登记，走原样渲染分支。
 const FIGURE_AFTER: Record<string, Record<InlineKind, number>> = {
+  'ch01-s1': { engineering: 1, deepDive: 1 },
+  'ch01-s2': { engineering: 0, deepDive: 1 },
+  'ch01-s3': { engineering: 2, deepDive: 1 },
+  'ch01-s4': { engineering: 0, deepDive: 0 },
+  'ch01-s5': { engineering: 1, deepDive: 0 },
+  'ch01-s6': { engineering: 1, deepDive: 1 },
   'ch02-s1': { engineering: 0, deepDive: 0 },
   'ch02-s2': { engineering: 0, deepDive: 1 },
   'ch02-s3': { engineering: 1, deepDive: 0 },
@@ -82,6 +100,14 @@ const FIGURE_AFTER: Record<string, Record<InlineKind, number>> = {
   'ch04-s4': { engineering: 1, deepDive: 1 },
   'ch04-s5': { engineering: 0, deepDive: 1 },
   'ch04-s6': { engineering: 0, deepDive: 1 },
+  'ch05-s1': { engineering: 1, deepDive: 0 },
+  'ch05-s2': { engineering: 1, deepDive: 0 },
+  'ch05-s3': { engineering: 0, deepDive: 1 },
+  'ch05-s4': { engineering: 0, deepDive: 0 },
+  'ch05-s5': { engineering: 0, deepDive: 0 },
+  'ch05-s6': { engineering: 0, deepDive: 1 },
+  'ch05-s7': { engineering: 0, deepDive: 0 },
+  'ch05-s8': { engineering: 0, deepDive: 1 },
   'ch06-s1': { engineering: 1, deepDive: 0 },
   'ch06-s2': { engineering: 0, deepDive: 0 },
   'ch06-s3': { engineering: 1, deepDive: 1 },
@@ -133,10 +159,14 @@ export function IllustratedProse({ text, sectionId, kind }: { text: string; sect
   if (!Inline || after === undefined || after < 0) {
     return <Prose text={text} />
   }
-  // ch02 的 deepDive 全篇是一个 loose 有序列表，切分会使 ol 变两个且改变 p 结构；
-  // 改为在完整渲染的 ol 中按 li 序号插入插图。
-  if (sectionId.startsWith('ch02-') && kind === 'deepDive') {
-    return <Prose text={text} components={{ ol: olWithFigure(<Inline id={sectionId} kind={kind} />, after) }} />
+  // 只在插图组件局部包 Suspense，正文仍同步渲染。
+  const figure = <Suspense fallback={figureFallback}><FigureZoom><Inline id={sectionId} kind={kind} /></FigureZoom></Suspense>
+  // ch01 / ch02 的 deepDive 正文是 loose 有序列表，且可能被打断成多个 ol；
+  // 按空行块首行号匹配 li 的 node.position.start.line，仅命中唯一 li 插入插图，避免多 ol 重复。
+  if (kind === 'deepDive' && (sectionId.startsWith('ch01-') || sectionId.startsWith('ch02-'))) {
+    const line = blockStartLine(text, after)
+    if (line === undefined) return <Prose text={text} />
+    return <Prose text={text} components={{ li: liWithFigure(figure, line) }} />
   }
   const parts = splitBlocks(text)
   // 落点为最后一块（含单段正文）时也必须显示：段尾插图，rest 为空。
@@ -147,7 +177,7 @@ export function IllustratedProse({ text, sectionId, kind }: { text: string; sect
   const rest = parts.slice(after + 1).join('\n\n')
   return <>
     <Prose text={before} />
-    <Inline id={sectionId} kind={kind} />
+    {figure}
     {rest && <Prose text={rest} />}
   </>
 }
