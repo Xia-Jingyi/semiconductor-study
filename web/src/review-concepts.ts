@@ -1,6 +1,6 @@
 import type { Chapter, Progress } from './course'
 
-// 图索引按章节顺序纳入 53 节（含第 5 章 8 节、第 2/6 章器件互动图 8 节）。
+// 图索引按章节顺序纳入 60 节（含第 5 章 8 节、第 2/6 章器件互动图 8 节、第 7/8 章掺杂互动图 7 节）。
 export const figureConcepts = [
   { id:'moore-dennard', name:'摩尔定律与 Dennard 理想缩放', sections:['ch01-s3'] },
   { id:'chiplet-integration', name:'3D 堆叠与异构集成', sections:['ch01-s6'] },
@@ -35,9 +35,16 @@ export const figureConcepts = [
   { id:'tunneling-high-k', name:'量子隧穿与高k介质', sections:['ch06-s7'] },
   { id:'doping-sheet-resistance', name:'掺杂定位与薄层电阻', sections:['ch07-s1'] },
   { id:'diffusion-gradient', name:'浓度梯度与扩散通量', sections:['ch07-s2'] },
+  { id:'constant-limited-source', name:'恒定源预沉积与有限源推进', sections:['ch07-s3'] },
   { id:'thermal-budget', name:'热预算分配与结深校验', sections:['ch07-s4'] },
+  { id:'segregation-snowplow', name:'界面分凝与雪犁堆积', sections:['ch07-s5'] },
+  { id:'point-defect-diffusion', name:'空位/间隙扩散与 OED/ORD', sections:['ch07-s6'] },
+  { id:'implanter-beamline', name:'束线离子注入机与剂量计量', sections:['ch08-s1'] },
+  { id:'implant-range-channeling', name:'投影射程、展宽与沟道效应', sections:['ch08-s2'] },
   { id:'implant-straggle', name:'离子注入横向展宽', sections:['ch08-s3'] },
   { id:'implant-stopping', name:'核阻止与电子阻止', sections:['ch08-s4'] },
+  { id:'annealing-activation', name:'退火晶格修复与固相外延', sections:['ch08-s5'] },
+  { id:'ultra-shallow-ted', name:'超浅结与瞬态增强扩散 TED', sections:['ch08-s6'] },
   { id:'etch-profiles', name:'湿法各向同性、晶面各向异性与干法刻蚀剖面', sections:['ch09-s1'] },
   { id:'plasma-sheath', name:'鞘层加速与气压散射', sections:['ch09-s2'] },
   { id:'bosch-etch', name:'Bosch 深硅交替刻蚀与扇贝纹', sections:['ch09-s3'] },
@@ -96,8 +103,17 @@ export const questionFigure: Record<string,string> = {
   'ch06-q7': 'ch06-s6',   // 合成气体退火钝化 Qit
   'ch06-q8': 'ch06-s7',   // 高 k 介质阻断隧穿并保持 EOT
   'ch07-q1': 'ch07-s1',   // 重掺杂表面浓度与薄层电阻
+  'ch07-q2': 'ch07-s3',   // 有限源推进：剂量守恒与半高斯展宽
   'ch07-q3': 'ch07-s4',   // 深阱推进与热预算排序
+  'ch07-q5': 'ch07-s5',   // Si/SiO2 界面偏析：硼耗尽与磷雪犁堆积
+  'ch07-q6': 'ch07-s6',   // 热氧化注入 I 致 B/P 的 OED 与 Sb 的 ORD
+  'ch07-q7': 'ch07-s6',   // 点缺陷梯度驱动沟道硼上坡扩散（RSCE）
+  'ch08-q1': 'ch08-s1',   // 质量分析与能量分配实现浅结
+  'ch08-q2': 'ch08-s2',   // 沟道深尾与倾角抑制
   'ch08-q4': 'ch08-s4',   // 核阻止 vs 电子阻止
+  'ch08-q5': 'ch08-s5',   // PAI 后 SPE 再生与 EOR 位错环代价
+  'ch08-q6': 'ch08-s6',   // 低温 {311} 溶解缓慢致 TED 展宽更大
+  'ch08-q7': 'ch08-s6',   // 毫秒闪光/激光退火高激活并抑制 TED
   'ch09-q1': 'ch09-s1',   // 选择比高但各向同性钻蚀
   'ch09-q2': 'ch09-s1',   // KOH (100) 停在 {111} 的 54.7° 与硬掩模
   'ch09-q3': 'ch09-s2',   // ICP 源功率与偏压双旋钮解耦

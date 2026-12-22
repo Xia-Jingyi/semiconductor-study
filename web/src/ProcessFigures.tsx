@@ -3,6 +3,7 @@ import { expansionScenes } from './process-figure-scenes'
 import { FoundationDiagram, foundationScenes, foundationLegends } from './FoundationFigures'
 import { pilotScenes, PilotDiagram } from './PilotFigures'
 import { deviceScenes, DeviceDiagram } from './DeviceFigures'
+import { dopingScenes, DopingDiagram } from './DopingFigures'
 import { useState, type ComponentType } from 'react'
 import { changeFigureFrame, etchDepths, filmDepth, figureEvidence, hasKeyhole, type FigureStudy } from './figure-study'
 import { materials } from './materials'
@@ -96,7 +97,7 @@ function sectionNo(id:string) {
 }
 
 export function hasProcessFigure(id:string) {
-  return Object.hasOwn(scenes,id) || Object.hasOwn(expansionScenes,id) || Object.hasOwn(foundationScenes,id) || Object.hasOwn(pilotScenes,id) || Object.hasOwn(deviceScenes,id)
+  return Object.hasOwn(scenes,id) || Object.hasOwn(expansionScenes,id) || Object.hasOwn(foundationScenes,id) || Object.hasOwn(pilotScenes,id) || Object.hasOwn(deviceScenes,id) || Object.hasOwn(dopingScenes,id)
 }
 export default function ProcessFigures({sectionId,onStudy}:{sectionId:string; onStudy?:(figure:FigureStudy)=>void}) {
   const id = sectionId as Id
@@ -110,6 +111,8 @@ export default function ProcessFigures({sectionId,onStudy}:{sectionId:string; on
     return <ExpandedScene key={sectionId} id={sectionId} scene={pilotScenes[sectionId]} DiagramComponent={PilotDiagram}/>
   if (Object.hasOwn(deviceScenes, sectionId))
     return <ExpandedScene key={sectionId} id={sectionId} scene={deviceScenes[sectionId]} DiagramComponent={DeviceDiagram}/>
+  if (Object.hasOwn(dopingScenes, sectionId))
+    return <ExpandedScene key={sectionId} id={sectionId} scene={dopingScenes[sectionId]} DiagramComponent={DopingDiagram}/>
   return null
 }
 function ExpandedScene({id, scene, DiagramComponent, legend}:{id:string; scene:ExpandedSceneType; DiagramComponent:ComponentType<DiagramProps>; legend?:LegendSource}) {

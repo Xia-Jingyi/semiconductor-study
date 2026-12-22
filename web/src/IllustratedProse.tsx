@@ -7,6 +7,8 @@ import remarkMath from 'remark-math'
 import rehypeKatex from 'rehype-katex'
 import Inline02 from './Inline02'
 import Inline06 from './Inline06'
+import Inline07 from './Inline07'
+import Inline08 from './Inline08'
 import Inline09 from './Inline09'
 import Inline11 from './Inline11'
 import './inline-lesson.css'
@@ -41,11 +43,13 @@ export function Prose({ text, components }: { text: string; components?: Compone
 const INLINE_COMPONENTS: Record<string, ComponentType<InlineProps>> = {
   ch02: Inline02,
   ch06: Inline06,
+  ch07: Inline07,
+  ch08: Inline08,
   ch09: Inline09,
   ch11: Inline11,
 }
 
-// 第 2、6、9、11 章逐节插图的落点：按节放在「引入该节核心机理的段落」之后。
+// 第 2、6、7、8、9、11 章逐节插图的落点：按节放在「引入该节核心机理的段落」之后。
 // 数值是「在其后插入」的完整块序号（0 起，工程 / 深挖各自按主题取不同段落）；
 // 切分只发生在空行边界，表格 / 公式 / 列表始终留在同一个块内，不会被拆开。
 // 公式列表整体留在同一块内，落点只取块与块之间的空行，不会把公式从配套正文切断。
@@ -65,6 +69,18 @@ const FIGURE_AFTER: Record<string, Record<InlineKind, number>> = {
   'ch06-s5': { engineering: 2, deepDive: 0 },
   'ch06-s6': { engineering: 1, deepDive: 1 },
   'ch06-s7': { engineering: 2, deepDive: 1 },
+  'ch07-s1': { engineering: 0, deepDive: 1 },
+  'ch07-s2': { engineering: 1, deepDive: 1 },
+  'ch07-s3': { engineering: 0, deepDive: 0 },
+  'ch07-s4': { engineering: 0, deepDive: 0 },
+  'ch07-s5': { engineering: 0, deepDive: 1 },
+  'ch07-s6': { engineering: 0, deepDive: 1 },
+  'ch08-s1': { engineering: 0, deepDive: 0 },
+  'ch08-s2': { engineering: 1, deepDive: 0 },
+  'ch08-s3': { engineering: 0, deepDive: 0 },
+  'ch08-s4': { engineering: 0, deepDive: 0 },
+  'ch08-s5': { engineering: 0, deepDive: 1 },
+  'ch08-s6': { engineering: 0, deepDive: 0 },
   'ch09-s1': { engineering: 0, deepDive: 2 },
   'ch09-s2': { engineering: 1, deepDive: 2 },
   'ch09-s3': { engineering: 2, deepDive: 2 },

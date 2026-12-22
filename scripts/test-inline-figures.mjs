@@ -1,4 +1,4 @@
-// 内存打包并静态渲染第 2、6、9、11 章逐节插图与真实 IllustratedProse，另校验 7+8 节互动图 SVG 与帧间几何差异。
+// 内存打包并静态渲染第 2、6、7、8、9、11 章逐节插图与真实 IllustratedProse，另校验 7+8+7 节互动图 SVG 与帧间几何差异。
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -12,10 +12,13 @@ const { renderToStaticMarkup } = require('react-dom/server')
 const entry = `export { IllustratedProse, Prose } from './IllustratedProse'
 export { default as Inline02 } from './Inline02'
 export { default as Inline06 } from './Inline06'
+export { default as Inline07 } from './Inline07'
+export { default as Inline08 } from './Inline08'
 export { default as Inline09 } from './Inline09'
 export { default as Inline11 } from './Inline11'
 export { pilotScenes, PilotDiagram } from './PilotFigures'
-export { deviceScenes, DeviceDiagram } from './DeviceFigures'`
+export { deviceScenes, DeviceDiagram } from './DeviceFigures'
+export { dopingScenes, DopingDiagram } from './DopingFigures'`
 const built = esbuild.buildSync({
   stdin: { contents: entry, resolveDir: fileURLToPath(new URL('../web/src/', import.meta.url)), loader: 'tsx', sourcefile: 'inline-figures.tsx' },
   bundle: true, write: false, platform: 'node', format: 'cjs', jsx: 'automatic',
@@ -24,12 +27,12 @@ const built = esbuild.buildSync({
 })
 const mod = { exports: {} }
 new Function('require', 'module', 'exports', built.outputFiles[0].text)(require, mod, mod.exports)
-const { IllustratedProse, Prose, Inline02, Inline06, Inline09, Inline11, pilotScenes, PilotDiagram, deviceScenes, DeviceDiagram } = mod.exports
-const inline = { ch02: Inline02, ch06: Inline06, ch09: Inline09, ch11: Inline11 }
+const { IllustratedProse, Prose, Inline02, Inline06, Inline07, Inline08, Inline09, Inline11, pilotScenes, PilotDiagram, deviceScenes, DeviceDiagram, dopingScenes, DopingDiagram } = mod.exports
+const inline = { ch02: Inline02, ch06: Inline06, ch07: Inline07, ch08: Inline08, ch09: Inline09, ch11: Inline11 }
 
 const json = name => JSON.parse(readFileSync(new URL(`../content/${name}.json`, import.meta.url), 'utf8'))
-const sections = [json('ch02'), json('ch06'), json('ch09'), json('ch11')].flatMap(c => c.sections)
-assert.equal(sections.length, 27, '四章合计 27 节')
+const sections = [json('ch02'), json('ch06'), json('ch07'), json('ch08'), json('ch09'), json('ch11')].flatMap(c => c.sections)
+assert.equal(sections.length, 39, '六章合计 39 节')
 
 function render(Component, props) {
   assert.equal(typeof Component, 'function')
@@ -92,7 +95,7 @@ for (const section of sections) {
       `${section.id}/${kind} 去掉插图后与 Prose 渲染不一致`)
   }
 }
-assert.equal(figures.size, 54, '27 节 × 2 应为独立插图')
+assert.equal(figures.size, 78, '39 节 × 2 应为独立插图')
 
 assert.equal(Object.keys(pilotScenes).length, 7, '互动图应覆盖 7 节')
 for (const [id, scene] of Object.entries(pilotScenes)) {
@@ -118,4 +121,16 @@ for (const [id, scene] of Object.entries(deviceScenes)) {
     frames.add(geom)
   }
 }
-console.log('27 sections × 2 inline SVGs (figcaption + aria-label), IllustratedProse == Prose without figure, 7 pilot + 8 device scenes × ≥3 distinct frames, no NaN/Infinity')
+assert.equal(Object.keys(dopingScenes).length, 7, '掺杂互动图应覆盖 7 节')
+for (const [id, scene] of Object.entries(dopingScenes)) {
+  assert.ok(sections.some(s => s.id === id), `未知掺杂互动图小节: ${id}`)
+  assert.ok(scene.stages.length >= 3, `${id} 至少 3 帧`)
+  const frames = new Set()
+  for (let step = 0; step < scene.stages.length; step++) {
+    const { svg } = render(DopingDiagram, { id, step, caption: scene.stages[step].label })
+    const geom = geometry(svg)
+    assert.ok(!frames.has(geom), `${id} step ${step} 图形与先前帧相同`)
+    frames.add(geom)
+  }
+}
+console.log('39 sections × 2 inline SVGs (figcaption + aria-label), IllustratedProse == Prose without figure, 7 pilot + 8 device + 7 doping scenes × ≥3 distinct frames, no NaN/Infinity')

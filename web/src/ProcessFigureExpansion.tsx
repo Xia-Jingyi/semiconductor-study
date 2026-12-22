@@ -71,7 +71,7 @@ export function ExpansionDiagram({id, step, caption}:{id:string; step:number; ca
       const shallow='M57 75 C106 86 142 94 172 102 C206 111 243 122 312 130'
       const flat='M57 102 H312'
       drawing = <>
-        {path('M47 33 V156 H324')}{txt(61,23,'浓度 C(x)')}{txt(316,183,'入硅深度 x')}
+        {path('M47 33 V156 H324')}{txt(61,16,'浓度 C(x)')}{txt(316,183,'入硅深度 x')}
         {path('M172 40 V156',white,'4 4')}{txt(172,178,'x₀')}
         {path(step===0?steep:step===1?shallow:flat,accent)}
         {path(step===1?steep:shallow,defect,'7 3')}
