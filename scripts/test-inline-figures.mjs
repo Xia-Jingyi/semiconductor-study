@@ -1,4 +1,4 @@
-// 内存打包并静态渲染第 9、11 章逐节插图与 7 节互动图，校验 SVG 与帧间几何差异。
+// 内存打包并静态渲染第 2、6、9、11 章逐节插图与真实 IllustratedProse，另校验 7+8 节互动图 SVG 与帧间几何差异。
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -9,22 +9,27 @@ const esbuild = require('esbuild')
 const React = require('react')
 const { renderToStaticMarkup } = require('react-dom/server')
 
-const entry = `export { default as Inline09 } from './Inline09'
+const entry = `export { IllustratedProse, Prose } from './IllustratedProse'
+export { default as Inline02 } from './Inline02'
+export { default as Inline06 } from './Inline06'
+export { default as Inline09 } from './Inline09'
 export { default as Inline11 } from './Inline11'
-export { pilotScenes, PilotDiagram } from './PilotFigures'`
+export { pilotScenes, PilotDiagram } from './PilotFigures'
+export { deviceScenes, DeviceDiagram } from './DeviceFigures'`
 const built = esbuild.buildSync({
   stdin: { contents: entry, resolveDir: fileURLToPath(new URL('../web/src/', import.meta.url)), loader: 'tsx', sourcefile: 'inline-figures.tsx' },
   bundle: true, write: false, platform: 'node', format: 'cjs', jsx: 'automatic',
+  loader: { '.css': 'empty' },
   external: ['react', 'react/*'],
 })
 const mod = { exports: {} }
 new Function('require', 'module', 'exports', built.outputFiles[0].text)(require, mod, mod.exports)
-const { Inline09, Inline11, pilotScenes, PilotDiagram } = mod.exports
-const inline = { ch09: Inline09, ch11: Inline11 }
+const { IllustratedProse, Prose, Inline02, Inline06, Inline09, Inline11, pilotScenes, PilotDiagram, deviceScenes, DeviceDiagram } = mod.exports
+const inline = { ch02: Inline02, ch06: Inline06, ch09: Inline09, ch11: Inline11 }
 
 const json = name => JSON.parse(readFileSync(new URL(`../content/${name}.json`, import.meta.url), 'utf8'))
-const sections = [json('ch09'), json('ch11')].flatMap(c => c.sections)
-assert.equal(sections.length, 13, '两章合计 13 节')
+const sections = [json('ch02'), json('ch06'), json('ch09'), json('ch11')].flatMap(c => c.sections)
+assert.equal(sections.length, 27, '四章合计 27 节')
 
 function render(Component, props) {
   assert.equal(typeof Component, 'function')
@@ -41,6 +46,29 @@ function render(Component, props) {
 // 去掉 <text> 与 aria-*，仅按图形几何比较，避免仅靠图名/标签区分。
 const geometry = svg => svg.replace(/<text\b[^>]*>[\s\S]*?<\/text>/g, '').replace(/\saria-[\w-]+="[^"]*"/g, '')
 
+const compact = html => html.replace(/\s+/g, '')
+
+// 提取所有外层 <div class="prose"> 的内容（保留内部嵌套 div），用于拼合对照。
+function proseBodies(html) {
+  const open = '<div class="prose">'
+  const bodies = []
+  for (let at = html.indexOf(open); at >= 0; at = html.indexOf(open, at)) {
+    const start = at + open.length
+    let pos = start, depth = 1, end = -1
+    while (depth > 0) {
+      const nextOpen = html.indexOf('<div', pos)
+      const nextClose = html.indexOf('</div>', pos)
+      assert(nextClose >= 0, 'unbalanced <div>')
+      if (nextOpen >= 0 && nextOpen < nextClose) { depth++; pos = nextOpen + 4 }
+      else { depth--; end = nextClose; pos = nextClose + 6 }
+    }
+    bodies.push(html.slice(start, end))
+    at = pos
+  }
+  assert(bodies.length > 0, '缺少 .prose 外层容器')
+  return bodies
+}
+
 const figures = new Set()
 for (const section of sections) {
   const Inline = inline[section.id.slice(0, 4)]
@@ -51,10 +79,20 @@ for (const section of sections) {
     const { html } = render(Inline, { id: section.id, kind })
     assert.equal((html.match(/<figcaption\b/g) ?? []).length, 1, `${section.id}/${kind} 缺 figcaption`)
     assert.match(html, /<figcaption\b[^>]*>[^<]+/, `${section.id}/${kind} figcaption 为空`)
-    figures.add(html)
+    figures.add(geometry(html.replace(/<figcaption[\s\S]*?<\/figcaption>/g, '')))
+
+    // 渲染真实 IllustratedProse：两种正文均恰好一幅图，去掉 figure 后与 Prose 原文一致。
+    const illustrated = renderToStaticMarkup(React.createElement(IllustratedProse, { text: body, sectionId: section.id, kind }))
+    assert.equal((illustrated.match(/<figure\b/g) ?? []).length, 1, `${section.id}/${kind} IllustratedProse 应恰好一幅图`)
+    // KaTeX 也会输出 SVG，直接核对已单独校验过的整幅插图。
+    assert.ok(illustrated.includes(html), `${section.id}/${kind} 插图与章节或栏目不符`)
+    const reference = renderToStaticMarkup(React.createElement(Prose, { text: body }))
+    const withoutFigure = illustrated.replace(/<figure\b[^>]*>[\s\S]*?<\/figure>/g, '')
+    assert.equal(compact(proseBodies(withoutFigure).join('')), compact(proseBodies(reference).join('')),
+      `${section.id}/${kind} 去掉插图后与 Prose 渲染不一致`)
   }
 }
-assert.equal(figures.size, 26, '13 节 × 2 应为独立插图')
+assert.equal(figures.size, 54, '27 节 × 2 应为独立插图')
 
 assert.equal(Object.keys(pilotScenes).length, 7, '互动图应覆盖 7 节')
 for (const [id, scene] of Object.entries(pilotScenes)) {
@@ -68,4 +106,16 @@ for (const [id, scene] of Object.entries(pilotScenes)) {
     frames.add(geom)
   }
 }
-console.log('13 sections × 2 inline SVGs (figcaption + aria-label), 7 pilot scenes × ≥3 distinct frames, no NaN/Infinity')
+assert.equal(Object.keys(deviceScenes).length, 8, '器件互动图应覆盖 8 节')
+for (const [id, scene] of Object.entries(deviceScenes)) {
+  assert.ok(sections.some(s => s.id === id), `未知器件互动图小节: ${id}`)
+  assert.ok(scene.stages.length >= 3, `${id} 至少 3 帧`)
+  const frames = new Set()
+  for (let step = 0; step < scene.stages.length; step++) {
+    const { svg } = render(DeviceDiagram, { id, step, caption: scene.stages[step].label })
+    const geom = geometry(svg)
+    assert.ok(!frames.has(geom), `${id} step ${step} 图形与先前帧相同`)
+    frames.add(geom)
+  }
+}
+console.log('27 sections × 2 inline SVGs (figcaption + aria-label), IllustratedProse == Prose without figure, 7 pilot + 8 device scenes × ≥3 distinct frames, no NaN/Infinity')

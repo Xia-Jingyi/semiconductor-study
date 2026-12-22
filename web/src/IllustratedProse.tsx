@@ -1,8 +1,12 @@
-import type { ComponentType } from 'react'
+import { Children, cloneElement, isValidElement } from 'react'
+import type { ComponentPropsWithoutRef, ComponentType, ReactNode } from 'react'
 import Markdown from 'react-markdown'
+import type { Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import rehypeKatex from 'rehype-katex'
+import Inline02 from './Inline02'
+import Inline06 from './Inline06'
 import Inline09 from './Inline09'
 import Inline11 from './Inline11'
 import './inline-lesson.css'
@@ -11,22 +15,56 @@ export type InlineKind = 'engineering' | 'deepDive'
 
 type InlineProps = { id: string; kind: InlineKind }
 
+type OlProps = ComponentPropsWithoutRef<'ol'> & { node?: unknown }
+
+// 在有序列表指定序号（0 起）的 li 末尾追加插图，仅计 li 子节点，保持单个 ol、li 序号、p 与公式不变。
+function olWithFigure(figure: ReactNode, after: number) {
+  return function OlWithFigure({ children, node, ...props }: OlProps) {
+    void node
+    let liIndex = 0
+    const items = Children.map(children, child => {
+      if (!isValidElement<{ children?: ReactNode }>(child) || child.type !== 'li') return child
+      const index = liIndex++
+      if (index !== after) return child
+      return cloneElement(child, {}, <>{child.props.children}{figure}</>)
+    })
+    return <ol {...props}>{items}</ol>
+  }
+}
+
 // 与 Reading.tsx 中原有的 Prose 完全一致的渲染器，集中在此复用。
-export function Prose({ text }: { text: string }) {
+export function Prose({ text, components }: { text: string; components?: Components }) {
   return <div className="prose"><Markdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}
-    components={{ table: props => <div className="table-scroll" tabIndex={0}><table {...props} /></div> }}>{text}</Markdown></div>
+    components={{ table: props => <div className="table-scroll" tabIndex={0}><table {...props} /></div>, ...components }}>{text}</Markdown></div>
 }
 
 const INLINE_COMPONENTS: Record<string, ComponentType<InlineProps>> = {
+  ch02: Inline02,
+  ch06: Inline06,
   ch09: Inline09,
   ch11: Inline11,
 }
 
-// 第 9、11 章逐节插图的落点：按节放在「引入该节核心机理的段落」之后。
+// 第 2、6、9、11 章逐节插图的落点：按节放在「引入该节核心机理的段落」之后。
 // 数值是「在其后插入」的完整块序号（0 起，工程 / 深挖各自按主题取不同段落）；
 // 切分只发生在空行边界，表格 / 公式 / 列表始终留在同一个块内，不会被拆开。
+// 公式列表整体留在同一块内，落点只取块与块之间的空行，不会把公式从配套正文切断。
 // 其余章节没有登记，走原样渲染分支。
 const FIGURE_AFTER: Record<string, Record<InlineKind, number>> = {
+  'ch02-s1': { engineering: 0, deepDive: 0 },
+  'ch02-s2': { engineering: 0, deepDive: 1 },
+  'ch02-s3': { engineering: 1, deepDive: 0 },
+  'ch02-s4': { engineering: 0, deepDive: 1 },
+  'ch02-s5': { engineering: 1, deepDive: 1 },
+  'ch02-s6': { engineering: 0, deepDive: 1 },
+  'ch02-s7': { engineering: 1, deepDive: 1 },
+  'ch06-s1': { engineering: 1, deepDive: 0 },
+  'ch06-s2': { engineering: 0, deepDive: 0 },
+  'ch06-s3': { engineering: 1, deepDive: 1 },
+  'ch06-s4': { engineering: 0, deepDive: 1 },
+  'ch06-s5': { engineering: 2, deepDive: 0 },
+  'ch06-s6': { engineering: 1, deepDive: 1 },
+  'ch06-s7': { engineering: 2, deepDive: 1 },
   'ch09-s1': { engineering: 0, deepDive: 2 },
   'ch09-s2': { engineering: 1, deepDive: 2 },
   'ch09-s3': { engineering: 2, deepDive: 2 },
@@ -49,9 +87,17 @@ function splitBlocks(text: string): string[] {
 export function IllustratedProse({ text, sectionId, kind }: { text: string; sectionId: string; kind: InlineKind }) {
   const Inline = INLINE_COMPONENTS[sectionId.slice(0, 4)]
   const after = FIGURE_AFTER[sectionId]?.[kind]
+  // 未登记章节、未登记的小节或负落点：保持原渲染，不多字也不少字。
+  if (!Inline || after === undefined || after < 0) {
+    return <Prose text={text} />
+  }
+  // ch02 的 deepDive 全篇是一个 loose 有序列表，切分会使 ol 变两个且改变 p 结构；
+  // 改为在完整渲染的 ol 中按 li 序号插入插图。
+  if (sectionId.startsWith('ch02-') && kind === 'deepDive') {
+    return <Prose text={text} components={{ ol: olWithFigure(<Inline id={sectionId} kind={kind} />, after) }} />
+  }
   const parts = splitBlocks(text)
-  // 非第 9/11 章、未登记的小节或只有一段的正文：保持原渲染，不多字也不少字。
-  if (!Inline || after === undefined || after < 0 || after >= parts.length - 1) {
+  if (after >= parts.length - 1) {
     return <Prose text={text} />
   }
   const before = parts.slice(0, after + 1).join('\n\n')

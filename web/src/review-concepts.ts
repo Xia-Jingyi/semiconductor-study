@@ -1,12 +1,16 @@
 import type { Chapter, Progress } from './course'
 
-// 图索引按章节顺序纳入 45 节（含第 5 章 8 节）。
+// 图索引按章节顺序纳入 53 节（含第 5 章 8 节、第 2/6 章器件互动图 8 节）。
 export const figureConcepts = [
   { id:'moore-dennard', name:'摩尔定律与 Dennard 理想缩放', sections:['ch01-s3'] },
   { id:'chiplet-integration', name:'3D 堆叠与异构集成', sections:['ch01-s6'] },
   { id:'cmos-stack', name:'器件、接触与互连', sections:['ch02-s1'] },
+  { id:'sti-twin-well', name:'浅沟槽隔离与双阱注入', sections:['ch02-s2'] },
   { id:'dummy-gate', name:'栅氧化与多晶硅伪栅', sections:['ch02-s3'] },
+  { id:'halo-ldd-spacer', name:'Halo/LDD 与无光刻侧墙', sections:['ch02-s4'] },
   { id:'strain-silicide', name:'应变工程与金属硅化物', sections:['ch02-s5'] },
+  { id:'hkmg-replacement-gate', name:'高k金属栅替代栅与铜互连', sections:['ch02-s6'] },
+  { id:'finfet-gaa', name:'FinFET 与全环绕栅极', sections:['ch02-s7'] },
   { id:'silicon-purification', name:'硅提纯：从石英砂到电子级多晶硅', sections:['ch03-s1'] },
   { id:'oxygen-carbon', name:'硅片中的氧与碳', sections:['ch03-s3'] },
   { id:'miller-crystal', name:'晶体结构与密勒指数', sections:['ch03-s4'] },
@@ -23,8 +27,12 @@ export const figureConcepts = [
   { id:'litho-multipattern', name:'自对准多重图形化', sections:['ch05-s7'] },
   { id:'litho-overlay', name:'随机缺陷与套刻量测', sections:['ch05-s8'] },
   { id:'si-sio2-interface', name:'Si/SiO2 界面与硅的优势', sections:['ch06-s1'] },
+  { id:'dry-wet-oxidation', name:'干氧与湿氧热氧化', sections:['ch06-s2'] },
+  { id:'deal-grove', name:'Deal-Grove 氧化动力学', sections:['ch06-s3'] },
   { id:'oxidation-rate-tune', name:'氧化速率的晶向、掺杂与压力调控', sections:['ch06-s4'] },
+  { id:'locos-sti', name:'LOCOS 鸟嘴与浅沟槽隔离演进', sections:['ch06-s5'] },
   { id:'oxide-charges', name:'氧化层与界面电荷', sections:['ch06-s6'] },
+  { id:'tunneling-high-k', name:'量子隧穿与高k介质', sections:['ch06-s7'] },
   { id:'doping-sheet-resistance', name:'掺杂定位与薄层电阻', sections:['ch07-s1'] },
   { id:'diffusion-gradient', name:'浓度梯度与扩散通量', sections:['ch07-s2'] },
   { id:'thermal-budget', name:'热预算分配与结深校验', sections:['ch07-s4'] },
@@ -61,6 +69,10 @@ export function readingTarget(view:string) {
 export const questionFigure: Record<string,string> = {
   'ch01-q5': 'ch01-s3',   // Dennard 恒定电场缩放
   'ch01-q8': 'ch01-s6',   // 芯粒与异构集成
+  'ch02-q2': 'ch02-s2',   // STI 薄衬垫氧化层与 2.2 倍体积膨胀
+  'ch02-q4': 'ch02-s4',   // LDD/无光刻侧墙定位深源漏
+  'ch02-q6': 'ch02-s6',   // 高k金属栅后栅（Gate-Last）替换
+  'ch02-q8': 'ch02-s7',   // FinFET 三面栅控击败 UTB-SOI，迈向 GAA
   'ch03-q1': 'ch03-s1',   // 硅提纯：三氯氢硅中间步骤
   'ch03-q4': 'ch03-s3',   // 硅片中氧的积极作用
   'ch03-q5': 'ch03-s4',   // (100) 与 (111) 晶面 / 密勒指数
@@ -77,8 +89,12 @@ export const questionFigure: Record<string,string> = {
   'ch05-q9': 'ch05-s8',   // EUV 随机漏印
   'ch05-q10': 'ch05-s8',  // 套刻偏差与返工
   'ch06-q1': 'ch06-s1',   // 硅 vs Ge/GaAs：Si/SiO2 界面
+  'ch06-q2': 'ch06-s2',   // 2.2 倍体积膨胀消耗硅厚度
+  'ch06-q4': 'ch06-s3',   // Deal-Grove 厚氧化层扩散限速
   'ch06-q5': 'ch06-s4',   // 重掺杂加速氧化
+  'ch06-q6': 'ch06-s5',   // LOCOS 鸟嘴演进到 STI
   'ch06-q7': 'ch06-s6',   // 合成气体退火钝化 Qit
+  'ch06-q8': 'ch06-s7',   // 高 k 介质阻断隧穿并保持 EOT
   'ch07-q1': 'ch07-s1',   // 重掺杂表面浓度与薄层电阻
   'ch07-q3': 'ch07-s4',   // 深阱推进与热预算排序
   'ch08-q4': 'ch08-s4',   // 核阻止 vs 电子阻止
