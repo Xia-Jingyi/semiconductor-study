@@ -64,21 +64,21 @@ export type ReadingProgress = {
 }
 
 export const READING_POSITION_STORAGE_KEY = 'silicon-reading-position'
-const READING_MODE_STORAGE_KEY = 'silicon-read-mode'
+const READING_MODE_STORAGE_KEY = 'silicon-textbook-mode'
 
 export function normalizeReadingMode(value: unknown): ReadingMode {
-  return value === 'full' ? 'full' : 'cards'
+  return value === 'cards' ? 'cards' : 'full'
 }
 
 export function readReadingMode(): ReadingMode {
   const storage = getStorage()
-  if (!storage) return 'cards'
+  if (!storage) return 'full'
   try {
     const raw = storage.getItem(READING_MODE_STORAGE_KEY)
-    if (!raw) return 'cards'
+    if (!raw) return 'full'
     try { return normalizeReadingMode(JSON.parse(raw)) } catch { return normalizeReadingMode(raw) }
   } catch {
-    return 'cards'
+    return 'full'
   }
 }
 

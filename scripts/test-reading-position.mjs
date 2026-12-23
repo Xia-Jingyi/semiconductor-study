@@ -1,3 +1,4 @@
+import { prompts } from '../web/src/reading-prompts.ts'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
@@ -8,6 +9,10 @@ import {
 } from '../web/src/reading-position.ts'
 
 const readChapter = id => JSON.parse(readFileSync(new URL('../content/' + id + '.json', import.meta.url), 'utf8'))
+const sections = Array.from({length: 11}, (_, i) => readChapter('ch' + String(i + 1).padStart(2, '0'))).flatMap(ch => ch.sections)
+assert.deepEqual(Object.keys(prompts).sort(), sections.map(s => s.id).sort())
+assert.equal(new Set(Object.values(prompts)).size, sections.length)
+for (const prompt of Object.values(prompts)) assert.match(prompt, /？$/)
 const ch05 = readChapter('ch05')
 const ch06 = readChapter('ch06')
 const ch09 = readChapter('ch09')
@@ -136,7 +141,7 @@ assert.equal(withVisitedIds(list, ['intro']), list)
 assert.deepEqual(withVisitedIds(list, ['intro', 'finish']), ['intro', 'finish'])
 assert.equal(normalizeReadingMode('full'), 'full')
 assert.equal(normalizeReadingMode('cards'), 'cards')
-assert.equal(normalizeReadingMode('legacy-mode'), 'cards')
-assert.equal(normalizeReadingMode(null), 'cards')
+assert.equal(normalizeReadingMode('legacy-mode'), 'full')
+assert.equal(normalizeReadingMode(null), 'full')
 
 console.log('reading positions, legacy data, explicit links, reset and truthful progress passed')

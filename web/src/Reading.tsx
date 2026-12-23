@@ -1,3 +1,6 @@
+import WireDelay from './WireDelay'
+import BookLayout from './BookLayout'
+import { prompts } from './reading-prompts'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import 'katex/dist/katex.min.css'
 import type { Chapter, Diagram, Progress, Question, Section } from './course'
@@ -61,7 +64,7 @@ function deckLabel(chapter: Chapter, card: DeckCard): string {
     case 'etch': return '刻蚀与 CMP 实验'
     case 'practice': return bcdCases[chapter.id] ? 'BCD 工艺整合案例' : '工程应用练习'
     case 'quiz': return '随堂小测 ' + card.quizNumber
-    case 'finish': return '本章通关'
+    case 'finish': return '本章回顾'
     default: return '本章内容'
   }
 }
@@ -433,8 +436,8 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
     <div className="reading-top-bar">
       <a className="back" href="#/course">← 课程目录</a>
       <div className="mode-switch" role="tablist" aria-label="学习模式">
-        <button type="button" role="tab" aria-selected={mode === 'cards'} className={mode === 'cards' ? 'active' : ''} onClick={() => switchMode('cards')}>🃏 卡片模式</button>
-        <button type="button" role="tab" aria-selected={mode === 'full'} className={mode === 'full' ? 'active' : ''} onClick={() => switchMode('full')}>📄 全文模式</button>
+        <button type="button" role="tab" aria-selected={mode === 'full'} className={mode === 'full' ? 'active' : ''} onClick={() => switchMode('full')}>课程学习</button>
+        <button type="button" role="tab" aria-selected={mode === 'cards'} className={mode === 'cards' ? 'active' : ''} onClick={() => switchMode('cards')}>快速复习</button>
       </div>
     </div>
     <p className="muted" role="status" style={{ margin: '0 0 8px' }}>{positionText}</p>
@@ -470,13 +473,13 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
           ))}
         </div>
 
-        <div className={`study-card ${current.kind === 'section' && (chapter.id === 'ch05' || hasProcessFigure(current.section.id)) ? 'section-with-figure' : ''}`} key={`${chapter.id}-${cardIndex}`}>
+        <div className="study-card" key={`${chapter.id}-${cardIndex}`}>
           {current.kind === 'intro' && (
             <>
               <p className="eyebrow">第 {chapter.number} 章 · 约 {chapter.readingMinutes} 分钟 · {chapter.bookPages}</p>
               <h1 className="card-title">{chapter.title}</h1>
               <p className="intro-line">{chapter.oneLiner}</p>
-              <p className="pipeline-label">📍 {chapter.pipelinePosition}</p>
+              <p className="pipeline-label">{chapter.pipelinePosition}</p>
               {experimentIndex >= 0 && <button type="button" className="primary" onClick={() => setCard(experimentIndex)}>
                 {chapter.id === 'ch05' ? '开始光刻焦深实验' : '开始刻蚀与 CMP 实验'}
               </button>}
@@ -485,49 +488,21 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
                 <h3>30 秒抓住本章重点</h3>
                 <ul>{chapter.tldr.map(line => <li key={line}>{line}</li>)}</ul>
               </div>
-              <p className="swipe-hint">💡 提示：左右滑动卡片，或点下方「下一张」轻松闯关</p>
+              <p className="swipe-hint">先凭记忆回答，再核对要点。左右滑动切换卡片。</p>
             </>
           )}
 
           {current.kind === 'section' && (
             <>
-              <h2 className="card-title">{current.section.title}</h2>
-              {chapter.id === 'ch05' && <LithographyFigures sectionId={current.section.id} />}
-              <ProcessFigures sectionId={current.section.id} onStudy={onStudy && (figure => onStudy(current.section, figure))} />
-
-              <div className="takeaways">
-                <h3>本节要点</h3>
-                <ul>{current.section.keyTakeaways.map(line => <li key={line}>{line}</li>)}</ul>
-              </div>
-
-              {current.section.diagram && (chapter.id === 'ch05' ?
-                <details className="deep"><summary>查看本节流程图</summary>
-                  <Flowchart diagram={current.section.diagram} dark={dark} />
-                </details> : <Flowchart diagram={current.section.diagram} dark={dark} />)}
-
-              <div className="intuition-box">
-                <h3>💡 大白话直觉</h3>
-                <Prose text={current.section.intuition} />
-              </div>
-
-              <details className="deep">
-                <summary>🔧 展开工程视角（工业界怎么权衡）</summary>
+              <p className="eyebrow">{current.section.title}</p>
+              <h2 className="card-title">{prompts[current.section.id] ?? current.section.title}</h2>
+              <details className="deep recall">
+                <summary>想好后，核对要点</summary>
                 <div className="deep-content">
-                  <IllustratedProse text={current.section.engineering} sectionId={current.section.id} kind="engineering" />
-                  <RealPhoto sectionId={current.section.id} />
+                  {current.section.keyTakeaways.map(line => <Prose key={line} text={line} />)}
                 </div>
               </details>
-
-              {current.section.deepDive && (
-                <details className="deep">
-                  <summary>{current.section.deepDive.title}</summary>
-                  <div className="deep-content">
-                    <p className="muted">{current.section.deepDive.bookRef}</p>
-                    <IllustratedProse text={current.section.deepDive.content} sectionId={current.section.id} kind="deepDive" />
-                  </div>
-                </details>
-              )}
-              {onStudy && <button type="button" className="quiet" onClick={() => onStudy(current.section)}>用 AI 练习本节</button>}
+              <button className="quiet" onClick={() => switchMode('full')}>回到本节图文 →</button>
             </>
           )}
 
@@ -581,7 +556,8 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
       </div>
       </div>
     ) : (
-      <>
+      <BookLayout key={chapter.id} chapter={chapter} active={state.sectionId} jump={scrollToFullSection}
+        review={() => switchMode('cards')} study={onStudy}>
         <header className="chapter-intro">
           <p className="eyebrow">第 {chapter.number} 章 · {chapter.readingMinutes} 分钟 · {chapter.bookPages}</p>
           <h1>{chapter.title}</h1>
@@ -595,27 +571,46 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
         {chapter.overviewDiagram && <Flowchart diagram={chapter.overviewDiagram} dark={dark} />}
         {chapter.sections.map(section => <section className={hasProcessFigure(section.id) ? "lesson section-with-figure" : "lesson"} key={section.id} id={section.id}>
           <h2>{section.title}</h2>
+          <p className="guide-question">{prompts[section.id]}</p>
           {chapter.id === 'ch05' && <LithographyFigures sectionId={section.id} />}
           <ProcessFigures sectionId={section.id} onStudy={onStudy && (figure => onStudy(section, figure))} />
-          <div className="lesson-explanation">
-            <h3>直觉理解</h3><Prose text={section.intuition} />
-            <h3>工程视角</h3><IllustratedProse text={section.engineering} sectionId={section.id} kind="engineering" />
-            <RealPhoto sectionId={section.id} />
-          </div>
-          <div className="takeaways"><h3>本节记住这几点</h3><ul>{section.keyTakeaways.map(line => <li key={line}>{line}</li>)}</ul></div>
+          <Prose text={section.intuition} />
+          <IllustratedProse text={section.engineering} sectionId={section.id} kind="engineering" />
+          <RealPhoto sectionId={section.id} />
           {section.diagram && <Flowchart diagram={section.diagram} dark={dark} />}
-          {section.deepDive && <details className="deep"><summary>{section.deepDive.title}</summary>
-            <div className="deep-content"><p className="muted">{section.deepDive.bookRef}</p><IllustratedProse text={section.deepDive.content} sectionId={section.id} kind="deepDive" /></div>
-          </details>}
+          {section.deepDive && <>
+            <h3 className="topic">{section.deepDive.title.replace(/^.*?硬核深挖[：:]\s*/, '')}</h3>
+            <p className="book-ref">{section.deepDive.bookRef}</p>
+            <IllustratedProse text={section.deepDive.content} sectionId={section.id} kind="deepDive" />
+          </>}
           {section.id === 'ch05-s3' && <LithographyLesson />}
           {section.id === 'ch09-s1' && <EtchCmpLesson />}
+          {section.id === 'ch11-s1' && <WireDelay />}
+          <div className="takeaways"><h3>本节要点</h3>
+            <ul>{section.keyTakeaways.map(line => <li key={line}><Prose text={line} /></li>)}</ul>
+          </div>
+          {chapter.quiz.filter(q => q.sectionId === section.id).map(q =>
+            <QuizCard key={q.id} q={q} selected={attempt?.answers[q.id]} onAnswer={i => onAnswer(q, i)} />)}
           {onStudy && <button type="button" className="quiet" onClick={() => onStudy(section)}>用 AI 练习本节</button>}
         </section>)}
         <ChapterPractice chapterId={chapter.id} />
         <section className="lesson">
-          <div className="section-heading"><h2>随堂自测</h2>{attempt && <button className="quiet" onClick={onReset}>重新作答</button>}</div>
+          <div className="section-heading"><h2>随堂自测汇总</h2>{attempt && <button className="quiet" onClick={onReset}>重新作答</button>}</div>
           <p className="muted" aria-live="polite">得分 {attempt?.score ?? 0} / {chapter.quiz.length} · 已答 {answeredCount} 题 · 已浏览 {readSections} / {totalSections} 节</p>
-          {chapter.quiz.map(q => <QuizCard key={q.id} q={q} selected={attempt?.answers[q.id]} onAnswer={i => onAnswer(q, i)} />)}
+          <nav className="quiz-summary" aria-label="按小节回看自测">
+            {chapter.sections.map(section => {
+              const questions = chapter.quiz.filter(q => q.sectionId === section.id)
+              if (!questions.length) return null
+              const answered = questions.filter(q => attempt?.answers[q.id] !== undefined)
+              const wrong = answered.filter(q => attempt?.answers[q.id] !== q.answerIndex).length
+              const pending = questions.length - answered.length
+              return <button key={section.id} onClick={() => scrollToFullSection(section.id)}>
+                <span>{section.title.split('：')[0]}</span>
+                <strong>{[wrong && wrong + ' 题需复习', pending && pending + ' 题未答'].filter(Boolean).join(' · ') || '全部答对'}</strong>
+              </button>
+            })}
+          </nav>
+          {chapter.quiz.filter(q => !chapter.sections.some(s => s.id === q.sectionId)).map(q => <QuizCard key={q.id} q={q} selected={attempt?.answers[q.id]} onAnswer={i => onAnswer(q, i)} />)}
           <button className="primary" aria-pressed={completed} onClick={onComplete}>
             {completed ? '✓ 已学完 · 撤销标记' : '标记本章已学完'}
           </button>
@@ -624,7 +619,7 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
           {chapter.number > 1 && <a href={chapterHref(chapter.number - 1)}>← 上一章</a>}
           {chapter.number < 11 && <a href={chapterHref(chapter.number + 1)}>下一章 →</a>}
         </nav>
-      </>
+      </BookLayout>
     )}
   </article>
 }

@@ -1,0 +1,90 @@
+import { useRef, useState, type ReactNode } from 'react'
+import type { Chapter, Section } from './course'
+import { buildStudyPrompt } from './figure-study'
+import { prompts } from './reading-prompts'
+import './textbook.css'
+
+function Notes({ id }: { id: string }) {
+  const key = 'silicon-note-' + id
+  const [saved, setSaved] = useState(true)
+  const [text, setText] = useState(() => {
+    try { return localStorage.getItem(key) ?? '' } catch { return '' }
+  })
+  return <>
+    <textarea aria-label="阅读笔记" placeholder="记下疑问、参数或判断依据…" rows={5} value={text} onChange={event => {
+      const value = event.target.value
+      setText(value)
+      try {
+        if (value) localStorage.setItem(key, value)
+        else localStorage.removeItem(key)
+        setSaved(true)
+      } catch { setSaved(false) }
+    }} />
+    <p role="status">{saved ? '笔记仅保存在当前浏览器' : '保存失败，请先复制笔记'}</p>
+  </>
+}
+
+export default function BookLayout({ chapter, active, jump, review, study, children }: {
+  chapter: Chapter
+  active: string
+  jump: (id: string) => void
+  review: () => void
+  study?: (section: Section) => void
+  children: ReactNode
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [panel, setPanel] = useState<'index' | 'notes' | 'ask' | null>(null)
+  const section = chapter.sections.find(s => s.id === active)
+  const practice = chapter.id + '-practice'
+  const next = active === practice ? null : chapter.sections[chapter.sections.findIndex(s => s.id === active) + 1]
+  function go(id: string) {
+    dialog.current?.close()
+    jump(id)
+  }
+  function open(which: 'index' | 'notes' | 'ask') {
+    setPanel(which)
+    if (!dialog.current?.open) dialog.current?.showModal()
+  }
+  function ask() {
+    if (!section) return
+    if (!study) return open('ask')
+    dialog.current?.close()
+    study(section)
+  }
+  const index = <>
+    <h2>第 {chapter.number} 章目录</h2>
+    {[{ id: '', title: '本章概览' }, ...chapter.sections, { id: practice, title: '工程练习与自测' }].map(s =>
+      <button key={s.id} aria-current={active === s.id ? 'step' : undefined} onClick={() => go(s.id)}>{s.title.split('：')[0]}</button>)}
+  </>
+  const tools = <>
+    <h3>{section?.title.split('：')[0] ?? (active === practice ? '工程练习' : '本章概览')}</h3>
+    {section && <p>{prompts[section.id]}</p>}
+    <Notes key={active || chapter.id} id={active || chapter.id} />
+    {section && <button onClick={ask}>{study ? "就本节提问" : "生成 AI 提问词"}</button>}
+    <button onClick={() => { dialog.current?.close(); review() }}>快速复习</button>
+    {active !== practice && <button onClick={() => go(next?.id ?? practice)}>{next ? '下一节' : '工程练习'} →</button>}
+  </>
+  return <>
+    <div className="book-grid">
+      <nav className="book-index" aria-label="本章目录">{index}</nav>
+      <div className="book-body">{children}</div>
+      <aside className="book-tools" key={panel ?? 'closed'}>{tools}</aside>
+    </div>
+    <nav className="book-bar" aria-label="阅读工具">
+      <button onClick={() => open('index')}>目录</button>
+      <button onClick={() => open('notes')}>笔记</button>
+      {section && <button onClick={ask}>提问</button>}
+      {active === practice ? <button onClick={review}>快速复习</button> :
+        <button onClick={() => go(next?.id ?? practice)}>{next ? '下一节' : '练习'} →</button>}
+    </nav>
+    <dialog ref={dialog} className="book-sheet" aria-label={panel === 'index' ? '章节目录' : panel === 'ask' ? 'AI 提问词' : '阅读笔记'} onClose={() => setPanel(null)}>
+      <button onClick={() => dialog.current?.close()}>关闭</button>
+      {panel === 'index' ? index : panel === 'notes' ? tools : section && panel === 'ask' ? <>
+        <h3>AI 提问词</h3>
+        <p>复制下方内容，粘贴到你使用的 AI 助手中。</p>
+        <textarea aria-label="本节提问词" rows={8} readOnly onFocus={e => e.target.select()}
+          value={buildStudyPrompt(chapter, section) + '\n请围绕这个问题出题：' + prompts[section.id]} />
+      </> : null}
+    </dialog>
+  </>
+}

@@ -46,8 +46,15 @@ function liWithFigure(figure: ReactNode, line: number) {
 
 // 与 Reading.tsx 中原有的 Prose 完全一致的渲染器，集中在此复用。
 export function Prose({ text, components }: { text: string; components?: Components }) {
+  // Chinese words often follow a bold closing bracket without a space.
+  // Separate the Markdown delimiter from adjacent Han text for CommonMark.
+  const markdown = text.replace(/\*\*([^*\n]+)\*\*/gu, (match, body: string, offset: number) => {
+    const before = /\p{Script=Han}/u.test(text[offset - 1] ?? '') && /^\p{P}/u.test(body)
+    const after = /\p{Script=Han}/u.test(text[offset + match.length] ?? '') && /\p{P}$/u.test(body)
+    return (before ? '\u200a' : '') + match + (after ? '\u200a' : '')
+  })
   return <div className="prose"><Markdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}
-    components={{ table: props => <div className="table-scroll" tabIndex={0}><table {...props} /></div>, ...components }}>{text}</Markdown></div>
+    components={{ table: props => <div className="table-scroll" tabIndex={0}><table {...props} /></div>, ...components }}>{markdown}</Markdown></div>
 }
 
 // 按章动态导入插图模块，Vite 会为每章单独拆包。
