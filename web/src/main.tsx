@@ -7,12 +7,78 @@ import { QuizCard } from './QuizCard'
 import { AgentHub, type ServerHealth } from './AgentHub'
 import { DriveHub } from './DriveHub'
 import { UploadPage } from './Upload'
-import { answerQuestion, chapterHref, chapterId, loadCourse, readLocal, readProgress, stages, titles, writeLocal, writeProgress } from './course'
+import { answerQuestion, chapterHref, chapterId, loadCourse, readLocal, readProgress, reviewIntervals, stages, titles, writeLocal, writeProgress } from './course'
 import type { Chapter, Progress, Question } from './course'
 import './style.css'
+import './review-plan.css'
 
 const Reading = lazy(() => import('./Reading'))
 const VirtualFab = lazy(() => import('./VirtualFab'))
+
+type ReviewPlan = 'short' | 'long'
+
+type ReviewDayBucket = {
+  key: string
+  label: string
+  isToday: boolean
+  dueNow: number
+  todayLater: number
+  future: number
+  total: number
+}
+
+function buildReviewSchedule(items: ReturnType<typeof getReviewItems>, progress: Progress, now: number) {
+  const start = new Date(now)
+  start.setHours(0, 0, 0, 0)
+  const dayStarts = Array.from({ length: 8 }, (_, offset) =>
+    new Date(start.getFullYear(), start.getMonth(), start.getDate() + offset).getTime(),
+  )
+  const buckets: ReviewDayBucket[] = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(dayStarts[i])
+    return {
+      key: `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`,
+      label: i === 0 ? '今天' : i === 1 ? '明天' : `${d.getMonth() + 1}/${d.getDate()}`,
+      isToday: i === 0,
+      dueNow: 0,
+      todayLater: 0,
+      future: 0,
+      total: 0,
+    }
+  })
+
+  let poolCount = 0
+  let dueNowTotal = 0
+  let todayLaterTotal = 0
+  let laterThan7Days = 0
+
+  for (const { q } of items) {
+    if (!progress.mistakes[q.id]) continue
+    poolCount++
+    const due = progress.history?.[q.id]?.due ?? 0
+    if (due <= now) {
+      buckets[0].dueNow++
+      buckets[0].total++
+      dueNowTotal++
+    } else if (due < dayStarts[1]) {
+      buckets[0].todayLater++
+      buckets[0].total++
+      todayLaterTotal++
+    } else if (due >= dayStarts[7]) {
+      laterThan7Days++
+    } else {
+      for (let i = 1; i < 7; i++) {
+        if (due >= dayStarts[i] && due < dayStarts[i + 1]) {
+          buckets[i].future++
+          buckets[i].total++
+          break
+        }
+      }
+    }
+  }
+
+  const maxCount = Math.max(1, ...buckets.map(b => b.total))
+  return { buckets, poolCount, dueNowTotal, todayLaterTotal, laterThan7Days, maxCount }
+}
 
 const route = () => location.hash.slice(1) || '/'
 const normalize = (s: string) => s.normalize('NFKC').toLowerCase().replace(/[\s\p{P}]/gu, '')
@@ -147,6 +213,7 @@ function App() {
   const [reviewFilter, setReviewFilter] = useState<'due' | 'all'>('due')
   const [reviewMinutes, setReviewMinutes] = useState<10 | 15 | 0>(10)
   const [hints, setHints] = useState<Record<string, true>>({})
+  const [reviewNow, setReviewNow] = useState(Date.now)
 
   // Cross-tab handoff from DriveHub -> AgentHub
   const [handoffConv, setHandoffConv] = useState<{ id: string; attach: string[] } | null>(null)
@@ -197,6 +264,20 @@ function App() {
   const chapter = course?.chapters[n - 1]
   useEffect(() => { if (chapter) setProgress(p => ({ ...p, resume: chapter.number })) }, [chapter])
 
+  const reviewActive = view === '/review' && health !== null && (!isServer || auth?.authenticated)
+  useEffect(() => {
+    if (!reviewActive) return
+    const refresh = () => setReviewNow(Date.now())
+    refresh()
+    const timer = setInterval(refresh, 30_000)
+    const onVisibility = () => { if (document.visibilityState === 'visible') refresh() }
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
+  }, [reviewActive])
+
   if (health === null) {
     return <div className="login-shell"><p className="muted">正在连接工作台…</p></div>
   }
@@ -221,8 +302,11 @@ function App() {
     const q = normalize(query)
     return !q || fuzzyMatch(normalize(t.term), q) || fuzzyMatch(normalize(t.en), q)
   }) ?? []
-  const reviewItems = view === '/review' ? getReviewItems(course?.chapters ?? [], progress, reviewAnswers) : []
+  const reviewPlan: ReviewPlan = progress.reviewPlan === 'long' ? 'long' : 'short'
+  const intervals = reviewIntervals(progress)
+  const reviewItems = view === '/review' ? getReviewItems(course?.chapters ?? [], progress, reviewAnswers, reviewNow) : []
   const dueCount = reviewItems.filter(item => item.due).length
+  const reviewSchedule = view === '/review' ? buildReviewSchedule(reviewItems, progress, reviewNow) : null
   const reviewList = reviewFilter === 'all' ? reviewItems : reviewItems.filter(item => item.due || item.answeredHere)
   const reviewed = reviewFilter === 'due' && reviewMinutes ? reviewList.slice(0, Math.floor(reviewMinutes / 2)) : reviewList
 
@@ -378,14 +462,115 @@ function App() {
               ) : view === '/review' ? (
                 <section className="utility">
                   <h1>错题与测验复习</h1>
-                  <p>答错后隔 1 天复习，答对后再隔 3 天复习。两次到期都答对即可移出。提前练习答对不计次数，答错重新计时。复习不影响章节分数。</p>
+                  <div className="review-panel">
+                    <div className="review-plan-card">
+                      <div className="review-card-head">
+                        <h2>复习计划</h2>
+                        <span className="review-plan-badge">{intervals.join(' → ')} 天 · {intervals.length} 轮毕业</span>
+                      </div>
+                      <div className="review-plan-switch" role="group" aria-label="复习计划">
+                        <button
+                          type="button"
+                          className={`review-plan-option ${reviewPlan === 'short' ? 'active' : ''}`}
+                          aria-pressed={reviewPlan === 'short'}
+                          onClick={() => setProgress(p => ({ ...p, reviewPlan: 'short' }))}
+                        >
+                          <strong>标准计划</strong>
+                          <span>间隔 1、3 天 · 连续 2 次到期答对毕业</span>
+                        </button>
+                        <button
+                          type="button"
+                          className={`review-plan-option ${reviewPlan === 'long' ? 'active' : ''}`}
+                          aria-pressed={reviewPlan === 'long'}
+                          onClick={() => setProgress(p => ({ ...p, reviewPlan: 'long' }))}
+                        >
+                          <strong>长期计划</strong>
+                          <span>间隔 1、3、7、14、30 天 · 连续 5 次到期答对毕业</span>
+                        </button>
+                      </div>
+                      <p className="review-plan-note">
+                        答错后按 {intervals.join(' → ')} 天间隔复习，连续 {intervals.length} 次到期答对即可移出错题池。切换计划不改当前排期和连续通过次数；提前练习答对不计次数，答错重新计时；复习不影响章节分数。
+                      </p>
+                    </div>
+
+                    {reviewSchedule && (
+                      <div className="review-schedule" aria-label="未来 7 天到期分布">
+                        <div className="review-card-head">
+                          <h2>未来 7 天到期分布</h2>
+                          <div className="review-schedule-stats">
+                            <span className="review-stat-pill">错题池 {reviewSchedule.poolCount}</span>
+                            <span className="review-stat-pill is-due">已到期 {reviewSchedule.dueNowTotal}</span>
+                            {reviewSchedule.todayLaterTotal > 0 && (
+                              <span className="review-stat-pill is-today-later">今日稍后 {reviewSchedule.todayLaterTotal}</span>
+                            )}
+                            {reviewSchedule.laterThan7Days > 0 && (
+                              <span className="review-stat-pill">7 天后 {reviewSchedule.laterThan7Days}</span>
+                            )}
+                          </div>
+                        </div>
+                        <div className="review-dist-grid">
+                          {reviewSchedule.buckets.map(day => {
+                            const ariaText = day.isToday
+                              ? `今天：已到期 ${day.dueNow} 题，今日稍后 ${day.todayLater} 题`
+                              : `${day.label}：${day.future} 题到期`
+                            return (
+                              <div
+                                key={day.key}
+                                className={`review-dist-col ${day.isToday ? 'is-today' : ''}`}
+                                title={ariaText}
+                                aria-label={ariaText}
+                              >
+                                <span className={`review-dist-count ${day.total === 0 ? 'is-zero' : ''}`}>{day.total}</span>
+                                <div className="review-dist-bar-wrap" aria-hidden="true">
+                                  {day.total === 0 ? (
+                                    <span className="review-dist-empty" />
+                                  ) : (
+                                    <div className="review-dist-stack">
+                                      {day.isToday ? (
+                                        <>
+                                          {day.todayLater > 0 && (
+                                            <span
+                                              className="review-dist-seg is-today-later"
+                                              style={{ height: `${(day.todayLater / reviewSchedule.maxCount) * 100}%` }}
+                                            />
+                                          )}
+                                          {day.dueNow > 0 && (
+                                            <span
+                                              className="review-dist-seg is-due"
+                                              style={{ height: `${(day.dueNow / reviewSchedule.maxCount) * 100}%` }}
+                                            />
+                                          )}
+                                        </>
+                                      ) : (
+                                        <span
+                                          className="review-dist-seg is-future"
+                                          style={{ height: `${(day.future / reviewSchedule.maxCount) * 100}%` }}
+                                        />
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                                <span className="review-dist-label">{day.label}</span>
+                              </div>
+                            )
+                          })}
+                        </div>
+                        <div className="review-dist-legend">
+                          <span><i className="review-dist-swatch is-due" aria-hidden="true" />已到期</span>
+                          <span><i className="review-dist-swatch is-today-later" aria-hidden="true" />今日稍后</span>
+                          <span><i className="review-dist-swatch is-future" aria-hidden="true" />未来 6 天</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
                   <div className="tag-list">{course.chapters.filter(c => c && progress.attempts[c.id]).map(c => c && <a href={chapterHref(c.number)} key={c.id}>{c.title} · {progress.attempts[c.id].score}/{c.quiz.length}</a>)}</div>
                   <div className="mode-switch" role="group" aria-label="复习范围">
-                    <button type="button" aria-pressed={reviewFilter === 'due'} className={reviewFilter === 'due' ? 'active' : ''} onClick={() => setReviewFilter('due')}>今日到期 ({dueCount})</button>
+                    <button type="button" aria-pressed={reviewFilter === 'due'} className={reviewFilter === 'due' ? 'active' : ''} onClick={() => setReviewFilter('due')}>当前到期 ({dueCount})</button>
                     <button type="button" aria-pressed={reviewFilter === 'all'} className={reviewFilter === 'all' ? 'active' : ''} onClick={() => setReviewFilter('all')}>全部错题</button>
                   </div>
                   {reviewFilter === 'due' && <>
-                    <p className="muted">今日到期包含截至现在已到期的题（含过期）；稍后到期的题可在「全部错题」看到。</p>
+                    <p className="muted">当前到期包含截至现在已到期的题（含过期）；今日稍后及未来到期的题可在「全部错题」看到。</p>
                     <label>本轮预计用时 <select value={reviewMinutes} onChange={e => setReviewMinutes(Number(e.target.value) as 10 | 15 | 0)}>
                       <option value={10}>约 10 分钟 · 最多 5 题</option>
                       <option value={15}>约 15 分钟 · 最多 7 题</option>
@@ -393,7 +578,7 @@ function App() {
                     </select></label>
                     {reviewed.length < reviewList.length && <p className="muted">本轮先做 {reviewed.length} 道，其他到期题仍保留。</p>}
                   </>}
-                  {!reviewed.length && <p className="muted">{reviewFilter === 'due' ? '目前没有到期的错题；可以在全部错题里提前练习。' : '目前没有待复习的错题。'}</p>}
+                  {!reviewed.length && <p className="muted">{reviewFilter === 'due' ? '目前没有当前到期的错题；可以在全部错题里提前练习。' : '目前没有待复习的错题。'}</p>}
                   <details className="deep">
                     <summary>按知识点回看原图（{figureConcepts.reduce((n, c) => n + c.sections.length, 0)} 节）</summary>
                     <ul>{figureConcepts.map(concept => <li key={concept.id}>
@@ -406,15 +591,32 @@ function App() {
                     const sectionId = q.sectionId
                     const source = sectionId ? c.sections.find(s => s.id === sectionId) : undefined
                     const secLabel = sectionId ? Number(sectionId.slice(2, 4)) + '.' + sectionId.split('-s')[1] : ''
+                    const inPool = Boolean(progress.mistakes[q.id])
+                    const dueAt = progress.history?.[q.id]?.due ?? 0
+                    const isDue = inPool && dueAt <= reviewNow
+                    const streak = progress.history?.[q.id]?.streak ?? 0
+                    const totalRounds = intervals.length
+                    const remainingRounds = Math.max(1, totalRounds - streak)
+                    const nextInterval = intervals[streak + 1]
                     return <div className="review-item" key={q.id}>
                       <a className="back" href={sectionId ? figureHref(sectionId) : chapterHref(c.number)}>
                         回原文：{sectionId ? `${secLabel} 节` : `第 ${c.number} 章`}{source ? ' · ' + source.title.replace(/^\d+\.\d+\s*/, '') : ''} →
                       </a>
                       {figSection && concept && <p><a href={figureHref(figSection)}>回看原图：{concept.name}</a></p>}
-                      <p className="muted">{!progress.mistakes[q.id] ? '已掌握' :
-                        ((progress.history?.[q.id]?.due ?? 0) <= Date.now() ? '已到期' :
-                        '下次复习 ' + new Date(progress.history![q.id].due).toLocaleString('zh-CN')) +
-                        ' · 连续通过 ' + (progress.history?.[q.id]?.streak ?? 0) + '/2'}</p>
+                      <div className="review-item-meta">
+                        {!inPool ? (
+                          <span className="review-status-tag is-graduated">已毕业 · 已移出错题池</span>
+                        ) : (
+                          <>
+                            <span className={`review-status-tag ${isDue ? 'is-due' : ''}`}>
+                              {isDue ? '当前已到期' : '下次复习 ' + new Date(dueAt).toLocaleString('zh-CN')}
+                            </span>
+                            <span>连续通过 {streak} 次</span>
+                            <span>剩余 {remainingRounds} 轮</span>
+                            <span>{nextInterval !== undefined ? `下次到期答对隔 ${nextInterval} 天` : '下次到期答对即毕业'}</span>
+                          </>
+                        )}
+                      </div>
                       {reviewAnswers[q.id] === undefined && !hints[q.id] && <button type="button" className="quiet" onClick={() => setHints(h => ({ ...h, [q.id]: true }))}>先看提示（不计入到期复习）</button>}
                       {hints[q.id] && <p className="muted">提示：{figSection ? '从上方回看原图，找出支持判断的变化。' : '先区分题里改变的工艺条件、可观察结构和验证数据。'} 本次作答只记为提示后练习。</p>}
                       <QuizCard q={q} selected={reviewAnswers[q.id]} onAnswer={i => {

@@ -1,0 +1,351 @@
+/* Review Plan & 7-Day Due Distribution (Scoped to Review Page) */
+.review-panel {
+  --rp-due: #c2410c;
+  --rp-due-soft: #fff1eb;
+  --rp-today: #d97706;
+  --rp-today-soft: #fef7e6;
+  --rp-future: var(--accent);
+  --rp-graduated: #15803d;
+  --rp-graduated-soft: #ecfdf3;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 12px 0 14px;
+}
+
+:root[data-theme="dark"] .review-panel {
+  --rp-due: #fb923c;
+  --rp-due-soft: #3a2116;
+  --rp-today: #fbbf24;
+  --rp-today-soft: #382c12;
+  --rp-future: var(--accent);
+  --rp-graduated: #86efac;
+  --rp-graduated-soft: #143321;
+}
+
+.review-plan-card,
+.review-schedule {
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  padding: 14px;
+}
+
+.review-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  margin-bottom: 10px;
+}
+
+.review-card-head h2 {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--ink);
+}
+
+.review-plan-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: .78rem;
+  font-weight: 700;
+}
+
+.review-plan-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.review-plan-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1.5px solid var(--edge);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  transition: border-color .15s ease, background .15s ease;
+}
+
+.review-plan-option:hover {
+  border-color: var(--accent);
+}
+
+.review-plan-option.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.review-plan-option strong {
+  font-size: .92rem;
+  color: var(--ink);
+}
+
+.review-plan-option.active strong {
+  color: var(--accent);
+}
+
+.review-plan-option span {
+  font-size: .78rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.review-plan-note {
+  margin-top: 10px;
+  font-size: .84rem;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+/* 7-Day Due Distribution */
+.review-schedule-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.review-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  border: 1px solid var(--edge);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: .76rem;
+  font-weight: 650;
+}
+
+.review-stat-pill.is-due {
+  border-color: color-mix(in srgb, var(--rp-due) 38%, transparent);
+  background: var(--rp-due-soft);
+  color: var(--rp-due);
+}
+
+.review-stat-pill.is-today-later {
+  border-color: color-mix(in srgb, var(--rp-today) 38%, transparent);
+  background: var(--rp-today-soft);
+  color: var(--rp-today);
+}
+
+.review-dist-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.review-dist-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 4px 7px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid transparent;
+  min-width: 0;
+}
+
+.review-dist-col.is-today {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent-soft) 55%, var(--paper));
+}
+
+.review-dist-count {
+  font-size: .8rem;
+  font-weight: 750;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.review-dist-count.is-zero {
+  color: var(--muted);
+  font-weight: 500;
+  opacity: .7;
+}
+
+.review-dist-bar-wrap {
+  width: 100%;
+  height: 58px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.review-dist-stack {
+  width: 100%;
+  max-width: 26px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+}
+
+.review-dist-seg {
+  width: 100%;
+  min-height: 5px;
+  border-radius: 4px;
+  transition: height .2s ease;
+}
+
+.review-dist-seg.is-due {
+  background: var(--rp-due);
+}
+
+.review-dist-seg.is-today-later {
+  background: var(--rp-today);
+}
+
+.review-dist-seg.is-future {
+  background: var(--rp-future);
+}
+
+.review-dist-empty {
+  width: 100%;
+  max-width: 26px;
+  height: 3px;
+  border-radius: 99px;
+  background: var(--edge);
+}
+
+.review-dist-label {
+  font-size: .74rem;
+  color: var(--muted);
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+.review-dist-col.is-today .review-dist-label {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.review-dist-sub {
+  font-size: .68rem;
+  color: var(--muted);
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.review-dist-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 10px;
+  font-size: .76rem;
+  color: var(--muted);
+}
+
+.review-dist-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.review-dist-swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.review-dist-swatch.is-due {
+  background: var(--rp-due);
+}
+
+.review-dist-swatch.is-today-later {
+  background: var(--rp-today);
+}
+
+.review-dist-swatch.is-future {
+  background: var(--rp-future);
+}
+
+/* Per-Item Progress Meta */
+.review-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 6px 0 8px;
+  font-size: .82rem;
+  color: var(--muted);
+}
+
+.review-status-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-size: .76rem;
+  font-weight: 700;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  color: var(--ink);
+}
+
+.review-status-tag.is-due {
+  border-color: color-mix(in srgb, var(--rp-due) 40%, transparent);
+  background: var(--rp-due-soft);
+  color: var(--rp-due);
+}
+
+.review-status-tag.is-graduated {
+  border-color: color-mix(in srgb, var(--rp-graduated) 40%, transparent);
+  background: var(--rp-graduated-soft);
+  color: var(--rp-graduated);
+}
+
+@media (max-width: 520px) {
+  .review-plan-card,
+  .review-schedule {
+    padding: 12px;
+  }
+
+  .review-plan-switch {
+    grid-template-columns: 1fr;
+  }
+
+  .review-dist-grid {
+    gap: 4px;
+  }
+
+  .review-dist-col {
+    padding: 6px 2px;
+  }
+
+  .review-dist-bar-wrap {
+    height: 48px;
+  }
+
+  .review-dist-stack,
+  .review-dist-empty {
+    max-width: 18px;
+  }
+
+  .review-dist-count {
+    font-size: .74rem;
+  }
+
+  .review-dist-label {
+    font-size: .68rem;
+  }
+}

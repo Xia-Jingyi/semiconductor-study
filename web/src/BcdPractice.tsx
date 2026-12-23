@@ -1,6 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { chooseEvidence, type BcdCase } from './bcd-cases'
 
+function formatInternalSource(link: string): string {
+  const match = link.match(/^#\/ch(\d+)(?:\?section=ch(\d+)-s(\d+))?$/)
+  if (match) {
+    const chapter = Number(match[2] ?? match[1])
+    return match[3] ? `回看第 ${chapter} 章第 ${Number(match[3])} 节` : `回看第 ${chapter} 章`
+  }
+  return '回看课程小节'
+}
+
 export default function BcdPractice({ item }: { item: BcdCase }) {
   const [choice,setChoice] = useState<number | null>(null)
   const [revealed,setRevealed] = useState(false)
@@ -41,7 +50,16 @@ export default function BcdPractice({ item }: { item: BcdCase }) {
         <dt>教学通过条件</dt><dd>{item.acceptance}</dd>
         <dt>证据边界</dt><dd>{item.limitation}</dd>
       </dl>
-      <p>原理参考：{item.sources.map((link,index)=><a key={link} href={link} target="_blank" rel="noreferrer">{'研究 '+(index+1)} </a>)}（不是合成数字的来源）</p>
+      <p>原理参考：{(() => {
+        let externalIndex = 0
+        return item.sources.map(link => {
+          if (link.startsWith('#/')) {
+            return <a key={link} href={link}>{formatInternalSource(link)} </a>
+          }
+          externalIndex += 1
+          return <a key={link} href={link} target="_blank" rel="noreferrer">{'研究 ' + externalIndex} </a>
+        })
+      })()}（不是合成数字的来源）</p>
       <button type="button" className="quiet" onClick={()=>{setChoice(null);setRevealed(false);requestAnimationFrame(()=>firstChoice.current?.focus())}}>重新判断</button>
     </>}
   </section>

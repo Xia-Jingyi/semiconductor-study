@@ -81,8 +81,17 @@ type Review = { due: number; streak: number; tries: number; firstCorrect: boolea
 type LearningEventKind = 'lesson-quiz' | 'due-review' | 'early-practice' | 'hint-practice'
 type LearningEvent = { kind: LearningEventKind; time: number; questionId: string; option: number; correct: boolean }
 type LearningLog = { version: 1; events: LearningEvent[] }
-export type Progress = { learningLog?: LearningLog; history?: Record<string, Review>; completed: string[]; attempts: Record<string, Attempt>; mistakes: Record<string, true>; resume: number | null }
+export type Progress = { learningLog?: LearningLog; history?: Record<string, Review>; completed: string[]; attempts: Record<string, Attempt>; mistakes: Record<string, true>; resume: number | null; reviewPlan?: 'short' | 'long' }
 export const initialProgress: Progress = { completed: [], attempts: {}, mistakes: {}, resume: null }
+
+const reviewSchedules = {
+  short: Object.freeze([1, 3]),
+  long: Object.freeze([1, 3, 7, 14, 30]),
+} as const
+
+export function reviewIntervals(progress: Progress): readonly number[] {
+  return progress.reviewPlan === 'long' ? reviewSchedules.long : reviewSchedules.short
+}
 
 export function readLocal<T>(key: string, fallback: T): T {
   try { return JSON.parse(localStorage.getItem('silicon-' + key) ?? 'null') ?? fallback } catch { return fallback }
@@ -117,6 +126,7 @@ export function answerQuestion(progress: Progress, chapter: Chapter, question: Q
   const score = chapter.quiz.filter(q => answers[q.id] === q.answerIndex).length
   const mistakes = { ...progress.mistakes }
   const previous = progress.history?.[question.id]
+  const intervals = reviewIntervals(progress)
   const state = {
     due: previous?.due ?? 0, streak: previous?.streak ?? 0,
     tries: (previous?.tries ?? 0) + 1,
@@ -125,11 +135,11 @@ export function answerQuestion(progress: Progress, chapter: Chapter, question: Q
   if (!correct) {
     mistakes[question.id] = true
     state.streak = 0
-    state.due = now + 86400000
+    state.due = now + intervals[0] * 86400000
   } else if (review && mistakes[question.id] && now >= state.due) {
     state.streak++
-    if (state.streak >= 2) delete mistakes[question.id]
-    else state.due = now + 3 * 86400000
+    if (state.streak >= intervals.length) delete mistakes[question.id]
+    else state.due = now + intervals[state.streak] * 86400000
   }
   const attempts = review ? progress.attempts : { ...progress.attempts, [chapter.id]: { answers, score } }
   return { ...progress, attempts, mistakes, learningLog, history: { ...progress.history, [question.id]: state } }

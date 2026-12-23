@@ -1,0 +1,103 @@
+/* 实拍照片：样式严格限定在 .real-photo 与 FigureZoom 弹窗内的 .real-photo-figure。 */
+
+.real-photo {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 720px;
+  margin: 14px auto;
+}
+
+.real-photo-figure {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 720px;
+  margin: 0;
+  padding: 10px;
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+/* 宽 100% 等比缩放；高度上限仅在未放大时生效，放大后由 FigureZoom 滚动查看原比例 */
+.real-photo-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 340px;
+  object-fit: contain;
+  margin: 0 auto;
+  background: var(--surface);
+}
+
+.real-photo-figure figcaption {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.55;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.real-photo-credit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+.real-photo-credit a {
+  color: var(--accent);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+/* 放大弹窗深色画布适配；data-fit=false 表示已放大，取消高度上限 */
+.figure-zoom-dialog .real-photo-figure {
+  max-width: none;
+  margin: 0;
+  padding: 8px;
+  background: #0f182a;
+  border-color: #2d3f60;
+}
+
+.figure-zoom-dialog .real-photo-figure figcaption {
+  color: #a6b7d4;
+}
+
+.figure-zoom-dialog .figure-zoom-content[data-fit="true"] .real-photo-img {
+  max-height: calc(100dvh - 210px);
+  background: #0b1220;
+}
+
+.figure-zoom-dialog .figure-zoom-content[data-fit="false"] .real-photo-img {
+  max-height: none;
+  background: #0b1220;
+}
+
+@media (max-width: 640px) {
+  .real-photo {
+    margin: 12px 0;
+  }
+
+  .real-photo-figure {
+    padding: 8px;
+    border-radius: 10px;
+  }
+
+  .real-photo-img {
+    max-height: 240px;
+  }
+
+  .real-photo-figure figcaption,
+  .real-photo-credit {
+    font-size: 0.76rem;
+  }
+
+  .figure-zoom-dialog .figure-zoom-content[data-fit="true"] .real-photo-img {
+    max-height: calc(100dvh - 180px);
+  }
+}

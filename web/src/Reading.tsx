@@ -17,6 +17,7 @@ import EtchCmpLesson from './EtchCmpLesson'
 import ChapterPractice from './ChapterPractice'
 import { bcdCases } from './bcd-cases'
 import { IllustratedProse, Prose } from './IllustratedProse'
+import RealPhoto from './RealPhoto'
 
 let diagramId = 0
 let renderQueue = Promise.resolve()
@@ -511,7 +512,10 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
 
               <details className="deep">
                 <summary>🔧 展开工程视角（工业界怎么权衡）</summary>
-                <div className="deep-content"><IllustratedProse text={current.section.engineering} sectionId={current.section.id} kind="engineering" /></div>
+                <div className="deep-content">
+                  <IllustratedProse text={current.section.engineering} sectionId={current.section.id} kind="engineering" />
+                  <RealPhoto sectionId={current.section.id} />
+                </div>
               </details>
 
               {current.section.deepDive && (
@@ -596,6 +600,7 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
           <div className="lesson-explanation">
             <h3>直觉理解</h3><Prose text={section.intuition} />
             <h3>工程视角</h3><IllustratedProse text={section.engineering} sectionId={section.id} kind="engineering" />
+            <RealPhoto sectionId={section.id} />
           </div>
           <div className="takeaways"><h3>本节记住这几点</h3><ul>{section.keyTakeaways.map(line => <li key={line}>{line}</li>)}</ul></div>
           {section.diagram && <Flowchart diagram={section.diagram} dark={dark} />}
