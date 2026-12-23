@@ -173,7 +173,7 @@
 /* Long inline equations scroll locally without moving the article. */
 .reading .prose :not(.katex-display) > .katex {
   display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden;
-  padding-block: .15em; vertical-align: middle;
+  padding: .15em .08em; vertical-align: middle; scrollbar-width: none;
 }
 
 .wire-delay label, .wire-delay output { display: block; margin-block: 1em; }
@@ -188,3 +188,11 @@
 }
 .quiz-summary strong { color: var(--accent); flex: none; font-size: .84rem; }
 .quiz-summary button:hover { background: var(--accent-soft); }
+
+.part-nav { display: flex; gap: 6px; flex-wrap: wrap; }
+.part-nav button.quiet { white-space: normal; min-height: 42px; text-align: left; }
+.reading .topic { scroll-margin-top: 18px; }
+.study-stop { padding: 16px; margin-block: 20px; background: var(--surface); border-radius: 12px; }
+.study-stop svg { display: block; width: min(100%, 480px); margin: 12px auto; background: #17263c; border-radius: 8px; }
+.study-stop label, .study-stop output { display: block; margin: 8px 0; line-height: 1.65; }
+.study-stop input { display: block; width: 100%; accent-color: var(--accent); min-height: 38px; }

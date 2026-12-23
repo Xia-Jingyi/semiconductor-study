@@ -20,18 +20,18 @@ for (const id of sections) {
   assert(conceptFor(id))
 }
 assert.equal(conceptFor('ch10-s6'), conceptFor('ch11-s5'))
-// 新增 7 节实际对应 9 题（ch09-s1 两题，其余各一题），加上其他 43 题
+// 新增 7 节实际对应 10 题（ch09-s1、ch09-s3 各两题），加上其他 46 题
 const pilotSections = ['ch09-s1','ch09-s2','ch09-s3','ch09-s5','ch11-s1','ch11-s3','ch11-s7']
 const pilotQuestions = allQuestions.filter(q => pilotSections.includes(q.sectionId)).length
-assert.equal(pilotQuestions, 9)
+assert.equal(pilotQuestions, 10)
 // 新增 8 节器件互动图对应 12 题（ch02-s2/s4/s6 与 ch06-s2 各两题，ch02-s7 与 ch06-s3/s5/s7 各一题）
 const deviceSections = ['ch02-s2','ch02-s4','ch02-s6','ch02-s7','ch06-s2','ch06-s3','ch06-s5','ch06-s7']
 const deviceQuestions = allQuestions.filter(q => deviceSections.includes(q.sectionId)).length
 assert.equal(deviceQuestions, 12)
-// 新增 7 节掺杂互动图对应 12 题（ch07-s3/s5/s6 与 ch08-s1/s2/s5/s6）
+// 新增 7 节掺杂互动图对应 14 题（ch07-s3/s5/s6 与 ch08-s1/s2/s5/s6）
 const dopingSections = ['ch07-s3','ch07-s5','ch07-s6','ch08-s1','ch08-s2','ch08-s5','ch08-s6']
 const dopingQuestions = allQuestions.filter(q => dopingSections.includes(q.sectionId)).length
-assert.equal(dopingQuestions, 12)
+assert.equal(dopingQuestions, 14)
 // 新增 8 节工艺互动图对应 12 题（ch03-s2 两题、ch04-s3 三题、ch10-s2 两题，其余各一题）
 const fabSections = ['ch03-s2','ch03-s5','ch03-s6','ch04-s2','ch04-s3','ch04-s4','ch10-s2','ch10-s4']
 const fabQuestions = allQuestions.filter(q => fabSections.includes(q.sectionId)).length
@@ -40,7 +40,7 @@ assert.equal(fabQuestions, 12)
 const introSections = ['ch01-s1','ch01-s2','ch01-s4','ch01-s5']
 const introQuestions = allQuestions.filter(q => introSections.includes(q.sectionId)).length
 assert.equal(introQuestions, 6)
-assert.equal(allQuestions.filter(q => sections.includes(q.sectionId)).length, 43 + pilotQuestions + deviceQuestions + dopingQuestions + fabQuestions + introQuestions)
+assert.equal(allQuestions.filter(q => sections.includes(q.sectionId)).length, 46 + pilotQuestions + deviceQuestions + dopingQuestions + fabQuestions + introQuestions)
 
 // 老复习记录逻辑保持不变
 assert.deepEqual(getReviewItems(chapters, initialProgress, {}, 0), [])

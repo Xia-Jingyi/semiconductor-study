@@ -131,7 +131,7 @@ for (const [chapterId, component] of [['ch01', 'Inline01'], ['ch02', 'Inline02']
   }
 }
 
-// ---- 94 题：来源小节有效、ID 唯一且编号归属本章 ----
+// ---- 100 题：来源小节有效、ID 唯一且编号归属本章 ----
 const questionIds = new Set()
 let questionCount = 0
 for (const c of chapters) {
@@ -148,6 +148,6 @@ for (const c of chapters) {
       `题目 ${q.id} 来源小节无效: ${q.sectionId}`)
   }
 }
-assert.equal(questionCount, 94, '课程应有 94 题')
+assert.equal(questionCount, 100, '课程应有 100 题')
 
-console.log('11 chapters / 72 sections covered, 72 figure registrations match source, all 11 chapters fully interactive and illustrated (72 illustrated sections), 94 questions with valid sources and unique IDs')
+console.log('11 chapters / 72 sections covered, 72 figure registrations match source, all 11 chapters fully interactive and illustrated (72 illustrated sections), 100 questions with valid sources and unique IDs')

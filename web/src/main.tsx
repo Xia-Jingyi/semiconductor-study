@@ -12,6 +12,8 @@ import type { Chapter, Progress, Question } from './course'
 import './style.css'
 import './review-plan.css'
 
+const Atlas = lazy(() => import('./Atlas'))
+const BcdCourse = lazy(() => import('./BcdCourse'))
 const Reading = lazy(() => import('./Reading'))
 const VirtualFab = lazy(() => import('./VirtualFab'))
 
@@ -101,7 +103,7 @@ function CourseDashboard({ chapters, progress }: { chapters: (Chapter | null)[];
       <div className="hero-copy">
         <p className="eyebrow"><span className="signal" />半导体制造学习笔记</p>
         <h1>从晶圆到芯片</h1>
-        <p>11 章互动卡片课 · 全章节交互式 SVG 图解 · 130 张术语闪卡</p>
+        <p>11 章图解课程 · 参数实验 · BCD 工艺整合实训</p>
         {next && <a className="hero-button" href={chapterHref(next.number)}>{progress.resume === next.number ? '继续学习' : '开始学习'} <span aria-hidden="true">→</span></a>}
       </div>
     </section>
@@ -111,7 +113,8 @@ function CourseDashboard({ chapters, progress }: { chapters: (Chapter | null)[];
       <strong>{Math.round(count / total * 100)}%</strong>
     </section>
     <div className="course-subnav">
-      <a href="#/course">📖 全部 11 章</a>
+      <a href="#/atlas">原书索引</a>
+      <a href="#/bcd">BCD 工艺整合</a>
       <a className="vfab-entry" href="#/pipeline">🏭 虚拟晶圆厂</a>
       <a href="#/glossary">🃏 术语闪卡</a>
       <a href="#/review">🎯 错题复习</a>
@@ -288,7 +291,7 @@ function App() {
   }
 
   // Determine active top-level section: 'agent' | 'drive' | 'course'
-  const isCourseRoute = view === '/course' || view === '/pipeline' || view === '/glossary' || view === '/review' || n > 0
+  const isCourseRoute = chapterPath === '/atlas' || chapterPath === '/bcd' || view === '/course' || view === '/pipeline' || view === '/glossary' || view === '/review' || n > 0
   const isDriveRoute = view === '/drive' || view === '/upload'
   const activeTab: 'agent' | 'drive' | 'course' = isCourseRoute
     ? 'course'
@@ -396,7 +399,11 @@ function App() {
             </div>
 
             {!course ? <p className="panel" role="status">正在加载课程…</p>
-              : n > 0 ? chapter ? (
+              : chapterPath === '/atlas' || chapterPath === '/bcd' ? (
+                <Suspense fallback={<p role="status">正在载入专题…</p>}>
+                  {chapterPath === '/atlas' ? <Atlas key={view} sectionId={sectionId} chapters={course.chapters} /> : <BcdCourse />}
+                </Suspense>
+              ) : n > 0 ? chapter ? (
                 <Suspense fallback={<p className="panel" role="status">正在加载章节…</p>}>
                   <Reading key={chapter.id} chapter={chapter} dark={dark} progress={progress} sectionId={sectionId}
                     onAnswer={(q, i) => answer(chapter, q, i)} onComplete={() => toggleComplete(chapter)} onReset={() => resetAttempt(chapter)}

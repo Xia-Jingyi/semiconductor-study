@@ -159,7 +159,7 @@ function splitBlocks(text: string): string[] {
   return text.split(/\n\s*\n/).map(block => block.trim()).filter(Boolean)
 }
 
-export function IllustratedProse({ text, sectionId, kind }: { text: string; sectionId: string; kind: InlineKind }) {
+export function IllustratedProse({ text, sectionId, kind, interlude }: { text: string; sectionId: string; kind: InlineKind; interlude?: ReactNode }) {
   const Inline = INLINE_COMPONENTS[sectionId.slice(0, 4)]
   const after = FIGURE_AFTER[sectionId]?.[kind]
   // 未登记章节、未登记的小节或负落点：保持原渲染，不多字也不少字。
@@ -185,6 +185,7 @@ export function IllustratedProse({ text, sectionId, kind }: { text: string; sect
   return <>
     <Prose text={before} />
     {figure}
+    {interlude}
     {rest && <Prose text={rest} />}
   </>
 }

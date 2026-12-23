@@ -1,3 +1,5 @@
+import StudyStop from './StudyStop'
+import { stops } from './study-stops'
 import CalculationLab from './CalculationLab'
 import WireDelay from './WireDelay'
 import BookLayout from './BookLayout'
@@ -106,7 +108,7 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
   onAnswer: (q: Question, option: number) => void; onComplete: () => void; onReset: () => void
   onStudy?: (section: Section, figure?: FigureStudy) => void
 }) {
-  const [mode, setMode] = useState<ReadingMode>(readReadingMode)
+  const [mode, setMode] = useState<ReadingMode>(() => sectionId ? 'full' : readReadingMode())
   const deck = useMemo(() => buildDeck(chapter), [chapter])
   const articleRef = useRef<HTMLElement>(null)
   const touchRef = useRef<{ x: number; y: number } | null>(null)
@@ -250,7 +252,6 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
     timers.push(setTimeout(() => { cleanup() }, 5000))
   }, [updateReading])
 
-  useEffect(() => { writeReadingMode(mode) }, [mode])
 
   useEffect(() => {
     if (readingRef.current.chapterId === chapter.id) return
@@ -384,6 +385,7 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
 
   function switchMode(next: ReadingMode) {
     if (next === mode) return
+    writeReadingMode(next)
     setMode(next)
     if (next === 'cards') {
       updateReading(prev => {
@@ -573,6 +575,15 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
         {chapter.sections.map(section => <section className={hasProcessFigure(section.id) ? "lesson section-with-figure" : "lesson"} key={section.id} id={section.id}>
           <h2>{section.title}</h2>
           <p className="guide-question">{prompts[section.id]}</p>
+          {stops[section.id] && <nav className="part-nav" aria-label="分段学习">
+            {[stops[section.id].first, stops[section.id].second].map((title, i) =>
+              <button key={title} className="quiet" onClick={() => {
+                scrollCleanupRef.current()
+                const target = document.getElementById(section.id + '-part' + (i+1))
+                target?.focus({preventScroll:true})
+                target?.scrollIntoView({block:'start'})
+              }}>{i === 0 ? '上篇' : '下篇'} · {title}</button>)}
+          </nav>}
           {chapter.id === 'ch05' && <LithographyFigures sectionId={section.id} />}
           <ProcessFigures sectionId={section.id} onStudy={onStudy && (figure => onStudy(section, figure))} />
           <Prose text={section.intuition} />
@@ -580,9 +591,9 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
           <RealPhoto sectionId={section.id} />
           {section.diagram && <Flowchart diagram={section.diagram} dark={dark} />}
           {section.deepDive && <>
-            <h3 className="topic">{section.deepDive.title.replace(/^.*?硬核深挖[：:]\s*/, '')}</h3>
-            <p className="book-ref">{section.deepDive.bookRef}</p>
-            <IllustratedProse text={section.deepDive.content} sectionId={section.id} kind="deepDive" />
+            <h3 className="topic" id={section.id+'-part1'} tabIndex={-1}>{stops[section.id] ? '上篇 · ' + stops[section.id].first : section.deepDive.title.replace(/^.*?硬核深挖[：:]\s*/, '')}</h3>
+            <p className="book-ref">{section.deepDive.bookRef} · <a href={"#/atlas?section=" + section.id}>对照原书主题</a></p>
+            <IllustratedProse text={section.deepDive.content} sectionId={section.id} kind="deepDive" interlude={stops[section.id] && <StudyStop id={section.id} />} />
           </>}
           <CalculationLab sectionId={section.id} />
           {section.id === 'ch05-s3' && <LithographyLesson />}
