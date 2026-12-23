@@ -112,7 +112,7 @@ function s1DeepDive() {
 
   return frame(
     '左：法拉第杯入口设负压抑制极将二次电子压回杯内，防止电流多计与剂量高估；右：对束流 I(t) 随时间积分得到总电荷 Q，除以 qA 即得注入剂量 D',
-    '读图：左为法拉第杯，负偏压抑制极将轰击晶圆逸出的二次电子 e⁻ 挡回杯内，避免电流虚高造成剂量高估；右为实时束流积分，阴影面积 Q=∫I(t)dt 达标即关束。教学示意非量测。',
+    '读图：左为法拉第杯，负偏压抑制极将轰击晶圆逸出的二次电子 e⁻ 挡回杯内，避免电流虚高造成剂量高估；右为实时束流积分，阴影面积是电荷量 ∫I(t)dt，除以单个离子的电荷量及面积得到面剂量 D（正文记作 Q）。教学示意非量测。',
     <>
       {T(180, 16, '法拉第杯：抑制二次电子与剂量积分', 13)}
       {L(180, 28, 180, 178, mask, 1, '3 3')}
@@ -157,7 +157,7 @@ function s1DeepDive() {
       <path d={`${poly(areaPts)} Z`} fill={accent} opacity={0.24} />
       <path d={poly(curvePts)} fill="none" stroke={accent} strokeWidth={2.2} />
       {T(202, 54, 'I(t)', 12, white, 'end')}
-      {T(274, 108, '面积 Q = ∫I dt', 12, light)}
+      {T(274, 108, '电荷量 ∫I dt', 12, light)}
       {T(274, 152, '时间 t（达标即关束）', 12, white)}
       {T(274, 174, 'D = ∫I(t)dt / (q·A)', 12, accent)}
     </>
@@ -187,8 +187,8 @@ function s2Engineering() {
   const xJ = xOf(xjU)
 
   return frame(
-    '离子自左表面入射硅衬底，浓度呈高斯分布：峰值位于投影射程 R_p，半宽标准差为 ΔR_p，与衬底背景浓度 C_B 交点决定结深 x_j',
-    '读图：按高斯公式 C(x)=[D/(√2π·ΔR_p)]exp[−(x−R_p)²/(2ΔR_p²)] 绘制。峰值在 R_p 处，高度降至 60.7% 处半宽为 ΔR_p，与衬底背景 C_B 交点即结深 x_j。教学示意非量测。',
+    '离子自左表面入射硅衬底，浓度呈高斯分布：峰值位于投影射程 R_p，降至峰值 60.7% 处半宽为 ΔR_p，与衬底背景浓度 C_B 交点决定结深 x_j',
+    '读图：按高斯公式 C(x)=[D/(√2π·ΔR_p)]exp[−(x−R_p)²/(2ΔR_p²)] 绘制。峰值在 R_p 处，高度降至 60.7% 处半宽为 ΔR_p，假设完全激活且与衬底导电类型相反，深侧与背景 C_B 的交点估算结深 x_j。教学示意非量测。',
     <>
       {T(180, 16, '投影射程 R_p 与纵向离散 ΔR_p（高斯分布）', 13)}
 
@@ -267,7 +267,7 @@ function s2DeepDive() {
 
   return frame(
     '左：轻离子(如 B)因背散射呈负偏斜浅表拖尾，重离子(如 As)近似对称高斯；右：退火热扩散使总剂量守恒下峰值降低、宽度展宽至 √(ΔR_p²+2Dt)',
-    '读图：左为偏斜对比，轻离子反散射多致浅表侧饱满、深处陡降（γ₁<0）；右为退火扩散前后，由 σ_eff=√(ΔR_p²+2Dt) 与总剂量守恒，峰值降为 σ_0/σ_eff 且结深向内推进。教学示意非量测。',
+    '读图：左为偏斜对比，轻离子反散射多致浅表侧饱满、深处陡降（γ₁<0）；右为退火扩散前后，由 σ_eff=√(ΔR_p²+2Dt) 与总剂量守恒，峰值降为原来的 σ_0/σ_eff，结深还取决于背景浓度。教学示意非量测。',
     <>
       {T(180, 16, '偏斜分布（轻/重离子）与退火扩散展宽', 13)}
       {L(180, 28, 180, 178, mask, 1, '3 3')}
@@ -359,7 +359,7 @@ function s3DeepDive() {
 
   return frame(
     '左：按 1/2 erfc(−y/(√2 ΔR_⊥)) 曲线，掩模正边缘处浓度恰好降为开窗区的 50%；右：倾角注入时高掩模一侧产生无离子到达的阴影缺剂区',
-    '读图：左示掩模边缘横向浓度曲线，边缘 y=0 处恒为 50%，向外按误差函数滚降；右示 7° 防沟道倾角注入在掩模背侧形成阴影缺剂区，工程上须多步旋转晶圆补偿。教学示意非量测。',
+    '读图：左示掩模边缘横向浓度曲线，宽窗口、正入射且横向高斯对称时，边缘 y=0 处约为 50%，向外按误差函数滚降；右示 7° 防沟道倾角注入在掩模背侧形成阴影缺剂区，工程上须多步旋转晶圆补偿。教学示意非量测。',
     <>
       {T(180, 16, '掩模边缘剂量：erfc 滚降与倾角阴影', 13)}
       {L(184, 28, 184, 178, mask, 1, '3 3')}
@@ -482,12 +482,14 @@ function s4DeepDive() {
     sePts.push([xOf(le), yOf(ve)])
     totPts.push([xOf(le), yOf(vn + ve)])
   }
-  const leC = Math.log10(2.02)
-  const xC = xOf(leC), yC = yOf(sn(2.02))
+  // The intersection of these two reduced stopping functions, rounded to four decimals.
+  const crossover = 2.337
+  const leC = Math.log10(crossover)
+  const xC = xOf(leC), yC = yOf(sn(crossover))
 
   return frame(
     '对数能量坐标下，核阻止 S_n(E) 在低能区先升后降，电子阻止 S_e(E) 按 √E 单调上升，两者交于特征能量 E_c',
-    '读图：按 ZBL 核阻止公式与 Lindhard 电子阻止 S_e∝√E 绘于对数能量轴。E<E_c 时核阻止主导（低能与射程末端损伤重），E>E_c 时电子阻止主导。教学示意非量测。',
+    '读图：补充模型用 ZBL 型核阻止拟合与电子阻止 S_e=0.16√E 绘制，E 为约化能量，交点取决于所选系数。E<E_c 时核阻止主导（低能与射程末端损伤重），E>E_c 时电子阻止主导。教学示意非量测。',
     <>
       {T(180, 16, '阻止本领 S_n(E) 与 S_e(E) 随能量趋势', 13)}
       {L(52, 44, 52, 138, white)}
@@ -508,7 +510,7 @@ function s4DeepDive() {
       {T(302, 130, '电子主导', 12, accent)}
 
       {T(196, 154, '离子能量 E（对数坐标）', 12, white)}
-      {T(180, 176, '轻离子 E_c 低(B ~15 keV)；重离子高(As ~800 keV)', 12, light)}
+      {T(180, 176, '图中 E 为约化能量，非 keV 实测值', 12, light)}
     </>
   )
 }
@@ -655,7 +657,7 @@ function s6Engineering() {
 
   return frame(
     '对数时间轴上对比三种退火：炉管低温长时、尖峰 RTA 秒级升温、毫秒退火 LSA 极高温极短时；示例假设激活的激活能高于扩散激活能，高温短时可兼顾高激活与超浅结',
-    '读图：横轴为对数时间（1 ms 至 1000 s），纵轴为峰值温度。示例假设 E_a(激活) > E_a(扩散)，向左上角（更高温度、更短时间）推进可大幅提高固溶度与激活率，同时压缩 √(Dt) 结深。教学示意非量测。',
+    '读图：横轴为对数时间（1 ms 至 1000 s），纵轴为峰值温度。示例假设 E_a(激活) > E_a(扩散)，向左上角（更高温度、更短时间）推进可大幅提高固溶度与激活率，若累计扩散预算减小，特征扩散长度也会减小。教学示意非量测。',
     <>
       {T(180, 16, '超浅结热预算：高温短时抑扩散、提激活', 13)}
       {L(56, 44, 56, 138, white)}
@@ -688,22 +690,23 @@ function s6Engineering() {
   )
 }
 
-// 8.6 深挖：瞬态增强扩散 (TED) 动力学与结深突增
+// 8.6 深挖：瞬态增强扩散 (TED) 动力学与扩散长度
 function s6DeepDive() {
-  // 左图：过饱和自间隙按指数衰减，D_eff/D_eq = 1 + A*exp(-t/τ) (A=999, τ=0.2)
+  // Both panels share the same dimensionless time and enhancement model.
+  const K = 999, tau = 0.08
   const lxOf = (t: number) => 44 + t * 124
   const lyOf = (ld: number) => 136 - (ld / 3.2) * 86
   const dPts: [number, number][] = []
   for (let i = 0; i <= 48; i++) {
     const t = i / 48
-    const ratio = 1 + 999 * Math.exp(-t / 0.19)
+    const ratio = 1 + K * Math.exp(-t / tau)
     dPts.push([lxOf(t), lyOf(Math.log10(ratio))])
   }
 
-  // 右图：结深推进 Δx_j(t) ∝ sqrt(∫ D_eff dt) vs 平衡 sqrt(t)
+  // 右图：扩散长度 L(t) ∝ sqrt(∫ D_eff dt) vs 平衡 sqrt(t)
   const rxOf = (t: number) => 204 + t * 134
   const ryOf = (v: number) => 136 - v * 84
-  const K = 18, tau = 0.13
+
   const maxX = Math.sqrt(1 + K * tau * (1 - Math.exp(-1 / tau)))
   const tedPts: [number, number][] = []
   const eqPts: [number, number][] = []
@@ -716,10 +719,10 @@ function s6DeepDive() {
   }
 
   return frame(
-    '左：注入产生大量过饱和硅自间隙原子 I，使退火初期有效扩散率 D_eff 飙升千倍，随后随间隙复合回落至平衡值 D_eq；右：结深 Δx_j 在瞬态初期急剧突增，随后斜率趋缓',
-    '读图：左为有效扩散率比值 D_eff/D_eq=1+A·exp(−t/τ) 随退火时间衰减；右为积分得到的结深推进 Δx_j，TED 导致初期结深突增（远超纯平衡 √(Dt)），待过饱和间隙耗尽后熄灭。教学示意非量测。',
+    '左：注入产生大量过饱和硅自间隙原子 I，使退火初期有效扩散率 D_eff 飙升千倍，随后随间隙复合回落至平衡值 D_eq；右：扩散长度在瞬态初期迅速增加，随后斜率趋缓',
+    '读图：左为有效扩散率比值 D_eff/D_eq=1+999·exp(−t/τ)，τ 取归一化时长的 0.08。右图以同一参数画出相对扩散长度 √(∫D_eff dt) 与平衡扩散对照。实际结深还取决于初始剖面和背景浓度。教学示意非量测。',
     <>
-      {T(180, 16, '瞬态增强扩散 (TED)：过饱和自间隙与结深突增', 13)}
+      {T(180, 16, '瞬态增强扩散 (TED)：扩散率与特征扩散长度', 13)}
       {L(182, 28, 182, 178, mask, 1, '3 3')}
 
       {/* 左：D_eff/D_eq 衰减 */}
@@ -737,16 +740,16 @@ function s6DeepDive() {
       {T(106, 152, '退火时间 t', 12, white)}
       {T(100, 174, 'B–I 对高速扩散后熄灭', 12, light)}
 
-      {/* 右：结深突增对比 */}
-      {T(272, 34, '结深推进 Δx_j 对比', 12, accent)}
+      {/* 右：扩散长度对比 */}
+      {T(272, 34, '相对扩散长度', 12, accent)}
       {R(204, 48, 36, 88, defect, 0.14)}
       {L(204, 46, 204, 136, white)}
       {L(204, 136, 340, 136, white)}
       <path d={poly(eqPts)} fill="none" stroke={metal} strokeWidth={2} strokeDasharray="4 3" />
       <path d={poly(tedPts)} fill="none" stroke={defect} strokeWidth={2.4} />
-      {A(rxOf(0.55), ryOf(0.37), rxOf(0.55), ryOf(0.84), light, 3.8)}
+      {A(rxOf(0.55), ryOf(0.09), rxOf(0.55), ryOf(0.87), light, 3.8)}
 
-      {T(292, 58, '含 TED 突增', 12, defect)}
+      {T(292, 58, '含 TED', 12, defect)}
       {T(296, 114, '平衡扩散', 12, metal)}
       {T(272, 152, '退火时间 t', 12, white)}
       {T(272, 174, '毫秒退火或共注入可抑 TED', 12, accent)}

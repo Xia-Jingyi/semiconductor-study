@@ -625,7 +625,7 @@ function s5DeepDive() {
 function s6Engineering() {
   return frame(
     'BEOL 多层铜互连截面：底层细密本地布线、中层中等信号线、顶层粗厚电源与时钟轨，嵌于低 k 介质中',
-    '后端互连（BEOL）呈“下细上粗”金字塔：底层 M1–M2 细密连接相邻晶体管，中层承接模块路由，顶层加宽加厚降低供电与全局时钟的 RC 压降。教学示意非量测。',
+    '后端互连（BEOL）呈“下细上粗”金字塔：底层 M1–M2 细密连接相邻晶体管，中层承接模块路由，顶层加宽加厚有助于降低供电 IR 压降和全局时钟线电阻。教学示意非量测。',
     <>
       {T(180, 16, 'BEOL 多层互连金字塔：下细上粗与通孔堆叠', 13)}
 
@@ -690,7 +690,7 @@ function s6Engineering() {
 // 2.6 深挖：固定节距下的互连 RC 延时权衡
 function s6DeepDive() {
   // Exact normalized tradeoff for fixed pitch P = W + S, u = W/P in [0.18, 0.82]
-  // R(u) = 0.25 / u; C(u) = 0.22 / (1 - u) + 0.35 * u; RC(u) = R(u) * C(u) * 2.4
+  // R(u) = 0.24 / u; C(u) = 0.22 / (1 - u) + 0.32 * u; RC is scaled by 1.9 for display
   const xOf = (u: number) => 164 + (u - 0.15) / 0.7 * 170
   const yOf = (v: number) => 140 - Math.min(1.65, v) / 1.7 * 94
   const rPts: [number, number][] = []
@@ -710,7 +710,7 @@ function s6DeepDive() {
 
   return frame(
     '左：相邻铜线间存在横向电容 C_横 与线电阻 R；右：固定节距下随线宽占比 W/P 增大，R 下降而 C 激增，RC 乘积呈 U 形存在最优窗口',
-    '固定节距 P=W+S 时，线太窄则电阻 R∝1/W 飙升，线太宽则间距 S 缩窄使横向电容 C_横∝1/S 激增；两者乘积 RC 呈 U 形，存在最优线宽占比窗口。教学示意非量测。',
+    '固定节距 P=W+S 时，线太窄则电阻 R∝1/W 飙升，线太宽则间距 S 缩窄使横向电容 C_横∝1/S 激增；图中 u=W/P，归一化 R=0.24/u、C=0.22/(1−u)+0.32u。为便于看清，将 RC 放大 1.9 倍，示例最低点在 u=0.5。教学示意非量测。',
     <>
       {T(180, 16, '互连 RC 权衡：固定节距 P = W + S 下的最优线宽', 13)}
       {L(144, 28, 144, 166, mask, 1, '3 3')}

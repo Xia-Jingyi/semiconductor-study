@@ -83,3 +83,17 @@
   .field-guide .topic-row > div { text-align: right; max-width: 23rem; }
   .field-guide article.guide-unit table { display: table; }
 }
+
+.field-guide .index-mode { display: flex; gap: 6px; margin-bottom: 10px; }
+.field-guide .index-mode button {
+  min-height: 40px; padding: 5px 20px;
+  border: 1px solid var(--edge); border-radius: 8px;
+  color: var(--muted); background: var(--paper); font: inherit; cursor: pointer;
+}
+.field-guide .index-mode [aria-pressed="true"] {
+  color: var(--accent); border-color: currentColor; font-weight: 700;
+  background: color-mix(in srgb, var(--accent) 8%, var(--paper));
+}
+.field-guide .equation-note {
+  display: block; margin-top: 4px; font-size: .87rem; line-height: 1.6; color: var(--muted);
+}

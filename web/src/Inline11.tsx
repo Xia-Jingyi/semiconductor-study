@@ -546,7 +546,7 @@ function S3DeepDive() {
   return (
     <Figure
       label="铜互连有效导电面积占比随线宽缩小而急剧下降的阻挡层占位代价曲线"
-      caption="AR=2 沟槽铜面积比 η=(1-2tb/W)(1-tb/2W)（教学示意，非量测数据）"
+      caption="图中高宽比为 2，正文算例为 1。图中铜面积比 η=(1-2tb/W)(1-tb/2W)（教学示意，非量测数据）"
     >
       {[25, 50, 75, 100].map((p) => (
         <line
@@ -1166,7 +1166,7 @@ function S7DeepDive() {
   return (
     <Figure
       label="芯粒互连面积密度与节距平方反比的双对数定量曲线"
-      caption="正方阵列密度 D=10⁶/P²（双对数坐标，教学示意，非量测数据）"
+      caption="正方阵列密度 D=10⁶/P²（P 以 μm 计，D 以个/mm² 计，双对数坐标，教学示意，非量测数据）"
     >
       {[1e2, 1e4, 1e6].map((dv) => (
         <line
