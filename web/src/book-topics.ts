@@ -179,3 +179,29 @@ export const topics: Topic[] = [
   ["11.7", 563, "化合物后端与剥离", ["ch11-s7"]],
   ["11.8", 566, "中介层、芯粒与三维集成", ["ch11-s7"]],
 ]
+
+// Only topic starts are known. Never infer that the preceding topic covers a page.
+export function lookupTopics(query: string, scope = '') {
+  const term = query.normalize('NFKC').trim().toLowerCase()
+  const input = term.match(/^(pdf|p\.?|书页|第)?\s*(\d+)\s*页?$/)
+  const page = input ? Number(input[2]) - (input[1] === 'pdf' ? 12 : 0) : null
+  const section = term.replace(/^§\s*/, '').replace(/\.$/, '')
+  const byNumber = term.startsWith('§') || /^\d+(\.\d+)*\.?$/.test(term)
+  const inScope = ([book,,,ids]: Topic) => !scope || ids.includes(scope) || book.split('.')[0] === scope
+  let nearest = false
+  let matches = topics.filter(([book,start,name]) => {
+    if (!term) return true
+    if (page !== null) return page === start
+    if (byNumber && section) {
+      const key = section === '9.9.8' ? '9.9.10' : section
+      return book === key || book.startsWith(key + '.')
+    }
+    return name.normalize('NFKC').toLowerCase().includes(term)
+  })
+  if (!matches.length && page !== null && page >= 1 && page <= 575) {
+    const previous = Math.max(...topics.map(t => t[1]).filter(start => start < page))
+    matches = topics.filter(t => t[1] === previous)
+    nearest = true
+  }
+  return { matches: matches.filter(inScope), nearest, page }
+}

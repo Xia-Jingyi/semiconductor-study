@@ -1,3 +1,4 @@
+import ViaLab from './ViaLab'
 import StudyStop from './StudyStop'
 import { stops } from './study-stops'
 import CalculationLab from './CalculationLab'
@@ -595,6 +596,7 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
             <p className="book-ref">{section.deepDive.bookRef} · <a href={"#/atlas?section=" + section.id}>对照原书主题</a></p>
             <IllustratedProse text={section.deepDive.content} sectionId={section.id} kind="deepDive" interlude={stops[section.id] && <StudyStop id={section.id} />} />
           </>}
+          <ViaLab sectionId={section.id} />
           <CalculationLab sectionId={section.id} />
           {section.id === 'ch05-s3' && <LithographyLesson />}
           {section.id === 'ch09-s1' && <EtchCmpLesson />}

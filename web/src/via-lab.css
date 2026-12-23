@@ -1,0 +1,177 @@
+/* Embedded Via Resistance / Aspect-Ratio Lab (scoped to .via-lab) */
+.via-lab {
+  box-sizing: border-box;
+  width: min(100%, 560px);
+  min-width: 0;
+  margin: 16px auto;
+  padding: clamp(14px, 3vw, 20px);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.via-lab > :not(svg) { box-sizing: border-box; min-width: 0; }
+
+.via-lab > small {
+  display: block;
+  margin: 0 0 4px;
+  color: var(--accent);
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+
+.via-lab h3 {
+  margin: 0 0 8px;
+  font-size: clamp(1.05rem, 2.6vw, 1.25rem);
+  line-height: 1.35;
+  letter-spacing: -.015em;
+}
+
+.via-lab > p {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: .9rem;
+  line-height: 1.62;
+}
+
+.via-lab svg {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 340 / 156;
+  margin: 12px 0;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.via-lab label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 10px;
+  margin: 10px 0;
+  padding: 9px 11px;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  background: var(--surface);
+  font-size: .88rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.via-lab label output {
+  margin-left: auto;
+  color: var(--accent);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.via-lab label input[type="range"] {
+  flex: 1 0 100%;
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.via-lab p.via-result {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--edge));
+  border-left: 3px solid var(--accent);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  color: var(--ink);
+  font-size: .9rem;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+
+.via-lab details {
+  margin: 12px 0;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  background: var(--surface);
+}
+
+.via-lab details summary {
+  padding: 9px 12px;
+  color: var(--ink);
+  font-size: .88rem;
+  font-weight: 650;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.via-lab details[open] summary { border-bottom: 1px solid var(--edge); }
+
+.via-lab details p {
+  margin: 0;
+  padding: 10px 12px;
+  color: var(--muted);
+  font-size: .86rem;
+  line-height: 1.65;
+}
+
+.via-lab details p + p { padding-top: 0; }
+
+.via-lab nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--edge);
+}
+
+.via-lab nav button[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: currentColor;
+  background: color-mix(in srgb, var(--accent) 10%, var(--paper));
+}
+
+.via-lab nav button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  max-width: 100%;
+  padding: 6px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: .85rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: border-color .14s ease, color .14s ease, background .14s ease;
+}
+
+.via-lab nav button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--paper));
+}
+
+.via-lab :is(summary, nav button, input[type="range"]):focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+  border-radius: 6px;
+}
+
+@media (max-width: 420px) {
+  .via-lab { padding: 12px; border-radius: 10px; }
+  .via-lab label { padding: 8px 10px; }
+  .via-lab nav button { min-height: 40px; }
+}
