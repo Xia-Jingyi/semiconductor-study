@@ -248,6 +248,19 @@
       ],
       "answerIndex": 1,
       "explanation": "宽铜线中央相对介质下凹是碟形凹陷（Dishing），密集线阵区介质与铜整体下沉是侵蚀（Erosion）。在版图稀疏区插入虚拟金属填充（Dummy Fill）可均衡全局图案密度，配合两步浆料与终点检测显著抑制这两类缺陷。"
+    },
+    {
+      "id": "ch09-q9",
+      "sectionId": "ch09-s3",
+      "question": "入射离子动能 100 eV，入射方向偏离法线 60°。仅从速度分解看，法向动能是多少？",
+      "options": [
+        "50 eV",
+        "75 eV",
+        "25 eV",
+        "约 87 eV"
+      ],
+      "answerIndex": 2,
+      "explanation": "法向速度为总速率的 cos 60°，动能与速度平方成正比，得到 25 eV。该数值不能直接代替刻蚀速率。"
     }
   ],
   "keyTerms": [

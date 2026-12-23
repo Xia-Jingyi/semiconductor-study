@@ -263,6 +263,19 @@
       ],
       "answerIndex": 1,
       "explanation": "高 k 介质的禁带实际上比 SiO2 窄，且需要 ALD 沉积而非热氧化；其核心价值在于根据 EOT = (3.9/κ)·t，用物理上更厚（如 3–4 nm）的高 k 膜获得等效 1 nm SiO2 的电容控制，同时把量子隧穿漏电流压低几个数量级。"
+    },
+    {
+      "id": "ch06-q9",
+      "sectionId": "ch06-s6",
+      "question": "同一 MOS 电容的高频 C–V 曲线整体左移 0.3 V，形状未变。若只考虑等效固定电荷，Cₒₓ 为 0.1 μF/cm²，电荷变化是多少？",
+      "options": [
+        "−30 nC/cm²",
+        "+3 nC/cm²",
+        "+30 nC/cm²",
+        "−3 nC/cm²"
+      ],
+      "answerIndex": 2,
+      "explanation": "ΔQ = −CₒₓΔV，得到 +0.03 μC/cm²。曲线若明显拉伸，还要核查界面态等因素。"
     }
   ],
   "keyTerms": [
