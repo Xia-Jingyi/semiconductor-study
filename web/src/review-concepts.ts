@@ -94,6 +94,10 @@ export const questionFigure: Record<string,string> = {
   'ch02-q2': 'ch02-s2',   // STI 薄衬垫氧化层与 2.2 倍体积膨胀
   'ch02-q4': 'ch02-s4',   // LDD/无光刻侧墙定位深源漏
   'ch02-q6': 'ch02-s6',   // 高k金属栅后栅（Gate-Last）替换
+  'ch02-q9': 'ch02-s3',   // 伪栅定位
+  'ch02-q10': 'ch02-s5',  // 应变与硅化物
+  'ch07-q9': 'ch07-s2',   // 梯度与通量
+  'ch11-q9': 'ch11-s6',   // 电迁移失效
   'ch02-q8': 'ch02-s7',   // FinFET 三面栅控击败 UTB-SOI，迈向 GAA
   'ch03-q1': 'ch03-s1',   // 硅提纯：三氯氢硅中间步骤
   'ch03-q3': 'ch03-s2',   // CZ 分凝系数 k0<1：尾部浓度更高

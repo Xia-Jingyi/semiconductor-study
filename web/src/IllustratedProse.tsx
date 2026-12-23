@@ -127,7 +127,7 @@ const FIGURE_AFTER: Record<string, Record<InlineKind, number>> = {
   'ch07-s3': { engineering: 0, deepDive: 0 },
   'ch07-s4': { engineering: 0, deepDive: 0 },
   'ch07-s5': { engineering: 0, deepDive: 1 },
-  'ch07-s6': { engineering: 0, deepDive: 1 },
+  'ch07-s6': { engineering: 1, deepDive: 1 },
   'ch08-s1': { engineering: 0, deepDive: 0 },
   'ch08-s2': { engineering: 1, deepDive: 0 },
   'ch08-s3': { engineering: 0, deepDive: 0 },

@@ -28,5 +28,5 @@ for (let n = 1; n <= 11; n++) {
     assert.equal(review({...missed, history: undefined}, day).history[q.id].streak, 1)
   }
 }
-assert.equal(ids.size, 90)
+assert.equal(ids.size, 94)
 console.log(ids.size, 'questions passed')

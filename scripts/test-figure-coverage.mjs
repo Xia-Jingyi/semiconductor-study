@@ -131,11 +131,14 @@ for (const [chapterId, component] of [['ch01', 'Inline01'], ['ch02', 'Inline02']
   }
 }
 
-// ---- 90 题：来源小节有效、ID 唯一且编号归属本章 ----
+// ---- 94 题：来源小节有效、ID 唯一且编号归属本章 ----
 const questionIds = new Set()
 let questionCount = 0
 for (const c of chapters) {
   const sectionIds = new Set(c.sections.map(s => s.id))
+  for (const id of sectionIds) {
+    assert.ok(c.quiz.some(q => q.sectionId === id), '小节缺少自测题 ' + id)
+  }
   for (const q of c.quiz) {
     assert.ok(!questionIds.has(q.id), '重复题目 ID: ' + q.id)
     questionIds.add(q.id)
@@ -145,6 +148,6 @@ for (const c of chapters) {
       `题目 ${q.id} 来源小节无效: ${q.sectionId}`)
   }
 }
-assert.equal(questionCount, 90, '课程应有 90 题')
+assert.equal(questionCount, 94, '课程应有 94 题')
 
-console.log('11 chapters / 72 sections covered, 72 figure registrations match source, all 11 chapters fully interactive and illustrated (72 illustrated sections), 90 questions with valid sources and unique IDs')
+console.log('11 chapters / 72 sections covered, 72 figure registrations match source, all 11 chapters fully interactive and illustrated (72 illustrated sections), 94 questions with valid sources and unique IDs')

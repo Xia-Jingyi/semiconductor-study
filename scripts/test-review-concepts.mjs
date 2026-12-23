@@ -20,7 +20,7 @@ for (const id of sections) {
   assert(conceptFor(id))
 }
 assert.equal(conceptFor('ch10-s6'), conceptFor('ch11-s5'))
-// 新增 7 节实际对应 9 题（ch09-s1 两题，其余各一题），加上原有 39 题
+// 新增 7 节实际对应 9 题（ch09-s1 两题，其余各一题），加上其他 43 题
 const pilotSections = ['ch09-s1','ch09-s2','ch09-s3','ch09-s5','ch11-s1','ch11-s3','ch11-s7']
 const pilotQuestions = allQuestions.filter(q => pilotSections.includes(q.sectionId)).length
 assert.equal(pilotQuestions, 9)
@@ -40,7 +40,7 @@ assert.equal(fabQuestions, 12)
 const introSections = ['ch01-s1','ch01-s2','ch01-s4','ch01-s5']
 const introQuestions = allQuestions.filter(q => introSections.includes(q.sectionId)).length
 assert.equal(introQuestions, 6)
-assert.equal(allQuestions.filter(q => sections.includes(q.sectionId)).length, 39 + pilotQuestions + deviceQuestions + dopingQuestions + fabQuestions + introQuestions)
+assert.equal(allQuestions.filter(q => sections.includes(q.sectionId)).length, 43 + pilotQuestions + deviceQuestions + dopingQuestions + fabQuestions + introQuestions)
 
 // 老复习记录逻辑保持不变
 assert.deepEqual(getReviewItems(chapters, initialProgress, {}, 0), [])
@@ -101,8 +101,9 @@ for (const [qid, sid] of [
   assert.equal(allQuestions.find(q => q.id === qid).sectionId, sid)
 }
 
-// 新增 8 节器件互动图对应的高度相关试题
+// 器件互动图与本轮新增的四道题
 for (const [qid, sid] of [
+  ['ch02-q9','ch02-s3'], ['ch02-q10','ch02-s5'], ['ch07-q9','ch07-s2'], ['ch11-q9','ch11-s6'],
   ['ch02-q2','ch02-s2'], ['ch02-q4','ch02-s4'], ['ch02-q6','ch02-s6'], ['ch02-q8','ch02-s7'],
   ['ch06-q2','ch06-s2'], ['ch06-q4','ch06-s3'], ['ch06-q6','ch06-s5'], ['ch06-q8','ch06-s7'],
 ]) {

@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import type { Chapter, Section } from './course'
 import { buildStudyPrompt } from './figure-study'
+import { citesPage } from './book-pages'
 import { prompts } from './reading-prompts'
 import './textbook.css'
 
@@ -51,8 +52,22 @@ export default function BookLayout({ chapter, active, jump, review, study, child
     dialog.current?.close()
     study(section)
   }
+  const [page, setPage] = useState('')
+  const matches = chapter.sections.filter(s => citesPage(s.deepDive?.bookRef ?? '', Number(page)))
   const index = <>
     <h2>第 {chapter.number} 章目录</h2>
+    <details className="page-search">
+      <summary>按原书页码查找</summary>
+      <label>本章书页 {chapter.bookPages}
+        <input type="text" inputMode="numeric" maxLength={3} placeholder="输入印刷页码" value={page}
+          onChange={e => setPage(e.target.value.replace(/\D/g, ''))} />
+      </label>
+      {page && <div role="status">
+        {matches.length ? <>对应 PDF 第 {Number(page) + 12} 页
+          {matches.map(s => <button key={s.id} onClick={() => go(s.id)}>{s.title}</button>)}
+        </> : '本章没有引用此页的小节'}
+      </div>}
+    </details>
     {[{ id: '', title: '本章概览' }, ...chapter.sections, { id: practice, title: '工程练习与自测' }].map(s =>
       <button key={s.id} aria-current={active === s.id ? 'step' : undefined} onClick={() => go(s.id)}>{s.title.split('：')[0]}</button>)}
   </>

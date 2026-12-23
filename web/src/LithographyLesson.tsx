@@ -1,12 +1,14 @@
 import { useState } from 'react'
 
+import { halfFocus } from './calculations'
+
 const wavelength = 193
 const baselineNA = 0.75
 const resolutionLimit = 65
 const focusLimit = 80
 
 function metrics(na: number) {
-  return { resolution: 0.35 * wavelength / na, focus: 0.5 * wavelength / na ** 2 }
+  return { resolution: 0.35 * wavelength / na, focus: halfFocus(wavelength, na) }
 }
 
 const baseline = metrics(baselineNA)

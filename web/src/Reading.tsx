@@ -1,3 +1,4 @@
+import CalculationLab from './CalculationLab'
 import WireDelay from './WireDelay'
 import BookLayout from './BookLayout'
 import { prompts } from './reading-prompts'
@@ -583,6 +584,7 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
             <p className="book-ref">{section.deepDive.bookRef}</p>
             <IllustratedProse text={section.deepDive.content} sectionId={section.id} kind="deepDive" />
           </>}
+          <CalculationLab sectionId={section.id} />
           {section.id === 'ch05-s3' && <LithographyLesson />}
           {section.id === 'ch09-s1' && <EtchCmpLesson />}
           {section.id === 'ch11-s1' && <WireDelay />}

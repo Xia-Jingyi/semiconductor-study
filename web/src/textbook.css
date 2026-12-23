@@ -137,6 +137,10 @@
   .reading.reading-full .book-tools p { font-size: .78rem; color: var(--muted); line-height: 1.5; }
 }
 
+.page-search { font-size: .84rem; color: var(--muted); margin: 0 0 8px; padding: 0 8px; }
+.page-search summary { cursor: pointer; padding: 10px 0; color: var(--accent); }
+.page-search input { display: block; font-size: 1rem; margin: 6px 0; padding: 8px; border-radius: 6px; border: 1px solid var(--edge); background: var(--paper); color: var(--ink); width: 100%; }
+.page-search button { display: block; }
 .guide-question { color: var(--accent); font-size: var(--read-size); font-weight: 600; line-height: 1.65; margin-bottom: 1em; }
 .reading .recall { margin: 24px 0; }
 .reading .book-body .takeaways li .prose p { margin-block: .3em; }

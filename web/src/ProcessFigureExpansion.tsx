@@ -219,7 +219,7 @@ export function ExpansionDiagram({id, step, caption}:{id:string; step:number; ca
         {step!==3 && txt(180,44,step===0?'D_i∝exp(−E_A/k_BT)：高温步独大':step===1?'先高温后低温：深阱在前，浅结在后':step===2?'倒序：浅结之后又遇高温长时步骤':'SIMS / 四探针 / SRP 交叉核对',step===2?defect:accent)}
         {step===0 && <>{path('M26 68 V170',white)}
           {rect(26,72,300,22,dielectric)}{rect(26,108,70,22,metal)}{rect(26,144,20,22,accent)}
-          {txt(176,88,'1100°C × 6.8 h（深阱推进）',dark)}{txt(215,124,'950°C × 5.5 s（预沉积）')}
+          {txt(176,88,'1100°C × 6.95 h（深阱推进）',dark)}{txt(215,124,'950°C × 5.5 s（预沉积）')}
           {txt(218,160,'400°C × 30 min（金属退火）')}{txt(180,180,'低温步对体扩散贡献近零')}</>}
         {step===1 && <>{box(26,dielectric,'① 深阱','1100°C')}{box(135,accent,'② 超浅源漏','RTA 秒级')}{box(244,metal,'③ 金属退火','400°C')}{arrows}
           {txt(180,140,'浅结形貌：x_j 极浅',accent)}{rect(26,146,308,20,si)}{rect(120,146,120,6,accent)}
