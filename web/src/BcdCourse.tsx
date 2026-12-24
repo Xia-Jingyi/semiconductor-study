@@ -30,7 +30,7 @@ export default function BcdCourse() {
   }
   return <section className="field-guide">
     <h1>BCD 工艺整合</h1>
-    <p>从功率开关的功能到后段电阻拆因。所有数据和筛选条件均为教学假设。单元判断已通过 {done.length} / {modules.length}，案例练习不计分。</p>
+    <p>从功率开关到 Split Lot 分组、DOE 交互作用与跨批验证。所有数据和筛选条件均为教学假设。单元判断已通过 {done.length} / {modules.length}，案例练习不计分。</p>
     <nav className="guide-steps" aria-label="专题单元">
       {modules.map((m,i) => <button key={m.id} aria-current={step===i ? 'step' : undefined} onClick={() => go(i)}>
         {done.includes(m.id) ? '✓' : '0'+(i+1)}　{m.title}
@@ -66,7 +66,7 @@ export default function BcdCourse() {
         </div>}
       <div className="course-subnav">{unit.lessons.map(id=><a key={id} href={figureHref(id)}>{conceptFor(id)?.name}</a>)}</div>
     </article>
-    <h2>关联诊断练习</h2>
+    {unit.cases.length > 0 && <h2>关联诊断练习</h2>}
     {unit.cases.map(ch=><BcdPractice key={ch} item={bcdCases[ch]}/>)}
   </section>
 }

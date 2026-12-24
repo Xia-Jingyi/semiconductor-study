@@ -214,7 +214,7 @@ assert.equal(persisted.learningLog, undefined)
 assert.equal(readProgress().reviewPlan, 'long')
 assert.equal(JSON.parse(store.get('silicon-learning-events')).version, 1)
 
-// 全量 100 题默认模式回归：与旧 1 / 3 天两次规则完全一致
+// 全量 300 题默认模式回归：与旧 1 / 3 天两次规则完全一致
 let count = 0
 for (let n = 1; n <= 11; n++) {
   const ch = JSON.parse(readFileSync(new URL('../content/' + chapterId(n) + '.json', import.meta.url), 'utf8'))
@@ -233,5 +233,5 @@ for (let n = 1; n <= 11; n++) {
     count++
   }
 }
-assert.equal(count, 100)
+assert.equal(count, 300)
 console.log('spacing plans, boundaries, switch, failure, early, hint, legacy compatibility passed')

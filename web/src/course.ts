@@ -1,6 +1,6 @@
 export type Diagram = { type: 'mermaid'; title: string; code: string }
 export type Term = { term: string; en: string; brief: string }
-export type Question = { sectionId: string; id: string; question: string; options: string[]; answerIndex: number; explanation: string }
+export type Question = { kind?: string; bars?: { labels:string[]; values:number[]; unit:string }; sectionId: string; id: string; question: string; options: string[]; answerIndex: number; explanation: string }
 export type Section = {
   id: string
   title: string
@@ -81,7 +81,7 @@ type Review = { due: number; streak: number; tries: number; firstCorrect: boolea
 type LearningEventKind = 'lesson-quiz' | 'due-review' | 'early-practice' | 'hint-practice'
 type LearningEvent = { kind: LearningEventKind; time: number; questionId: string; option: number; correct: boolean }
 type LearningLog = { version: 1; events: LearningEvent[] }
-export type Progress = { learningLog?: LearningLog; history?: Record<string, Review>; completed: string[]; attempts: Record<string, Attempt>; mistakes: Record<string, true>; resume: number | null; reviewPlan?: 'short' | 'long' }
+export type Progress = { causes?: Record<string,string>; learningLog?: LearningLog; history?: Record<string, Review>; completed: string[]; attempts: Record<string, Attempt>; mistakes: Record<string, true>; resume: number | null; reviewPlan?: 'short' | 'long' }
 export const initialProgress: Progress = { completed: [], attempts: {}, mistakes: {}, resume: null }
 
 const reviewSchedules = {

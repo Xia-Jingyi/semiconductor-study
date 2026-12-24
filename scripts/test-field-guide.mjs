@@ -20,6 +20,7 @@ for(const [book,page] of [['5.7.6',230],['9.9.10',447],['10.3',500]]) {
   assert.equal(topics.find(t=>t[0]===book)[1],page)
 }
 assert.deepEqual(new Set(modules.flatMap(m=>m.cases)), new Set(Object.keys(bcdCases)))
+assert.equal(modules.length,8)
 for(const m of modules) {
   assert(m.lessons.every(id=>lessons.has(id)))
   assert(m.rows.every(r=>r.length===m.columns.length))
@@ -29,11 +30,11 @@ assert.equal(Object.keys(stops).length,6)
 for(const [id, stop] of Object.entries(stops)) {
   assert(lessons.has(id))
   for(const x of [stop.min,stop.start,stop.max]) assert.doesNotMatch(stop.result(x),/NaN|Infinity/)
-  const q=chapters.find(c=>id.startsWith(c.id)).quiz.at(-1)
+  const q=chapters.find(c=>id.startsWith(c.id)).quiz.filter(q=>!q.kind).at(-1)
   assert.equal(q.sectionId,id)
   assert(q.options[q.answerIndex])
 }
 for(const [id,x,value] of [['ch05-s8',400,'5.0%'],['ch06-s6',30,'-0.30'],['ch07-s6',20,'1.000'],['ch08-s6',100,'63.2%'],['ch09-s3',60,'25.0%'],['ch11-s6',5,'2.00']]) {
   assert(stops[id].result(x).includes(value),id)
 }
-console.log('177 topics, 72 destinations, 6 visual exercises, 4 BCD modules and 6 cases passed')
+console.log('177 topics, 72 destinations, 6 visual exercises, 8 BCD modules and 6 cases passed')

@@ -5,7 +5,9 @@ import { figureConcepts, conceptFor, figureHref, readingTarget, getReviewItems, 
 
 const chapters = Array.from({length:11}, (_, i) =>
   JSON.parse(readFileSync(new URL('../content/' + chapterId(i+1) + '.json', import.meta.url), 'utf8')))
-const allQuestions = chapters.flatMap(c => c.quiz)
+// The original 100 have individually curated diagram links.
+const allQuestions = chapters.flatMap(c => c.quiz).filter(q=>!q.kind)
+assert.equal(allQuestions.length,100)
 const sections = figureConcepts.flatMap(c => c.sections)
 
 // 图索引覆盖 72 节（含第 1 章入门互动图、第 5 章与第 2/6 章器件互动图、第 7/8 章掺杂互动图、第 3/4/10 章工艺互动图），动态计数与清单一致

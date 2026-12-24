@@ -14,7 +14,7 @@ import {
   resolveSectionTarget, saveChapterReadingState, sectionIdForCard, withVisitedIds, writeReadingMode,
   type ChapterReadingState, type DeckCard, type ReadingMode,
 } from './reading-position'
-import { QuizCard } from './QuizCard'
+import { QuizCard, SectionQuestions } from './QuizCard'
 import { ChapterVisualizer } from './Visualizers'
 import LithographyLesson from './LithographyLesson'
 import LithographyFigures from './LithographyFigures'
@@ -604,8 +604,8 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
           <div className="takeaways"><h3>本节要点</h3>
             <ul>{section.keyTakeaways.map(line => <li key={line}><Prose text={line} /></li>)}</ul>
           </div>
-          {chapter.quiz.filter(q => q.sectionId === section.id).map(q =>
-            <QuizCard key={q.id} q={q} selected={attempt?.answers[q.id]} onAnswer={i => onAnswer(q, i)} />)}
+          <SectionQuestions questions={chapter.quiz.filter(q => q.sectionId === section.id)}
+            answers={attempt?.answers} onAnswer={onAnswer} />
           {onStudy && <button type="button" className="quiet" onClick={() => onStudy(section)}>用 AI 练习本节</button>}
         </section>)}
         <ChapterPractice chapterId={chapter.id} />
@@ -619,7 +619,12 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
               const answered = questions.filter(q => attempt?.answers[q.id] !== undefined)
               const wrong = answered.filter(q => attempt?.answers[q.id] !== q.answerIndex).length
               const pending = questions.length - answered.length
-              return <button key={section.id} onClick={() => scrollToFullSection(section.id)}>
+              return <button key={section.id} onClick={() => {
+                const set = document.getElementById(section.id)?.querySelector<HTMLElement>('.question-set')
+                if (!set) return scrollToFullSection(section.id)
+                set.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus({preventScroll:true})
+                set.scrollIntoView({block:'start'})
+              }}>
                 <span>{section.title.split('：')[0]}</span>
                 <strong>{[wrong && wrong + ' 题需复习', pending && pending + ' 题未答'].filter(Boolean).join(' · ') || '全部答对'}</strong>
               </button>

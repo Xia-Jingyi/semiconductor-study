@@ -1,3 +1,4 @@
+import { focusGroups, reasons } from './focus'
 import { buildStudyPrompt } from './figure-study'
 import { conceptFor, figureConcepts, figureForQuestion, figureHref, getReviewItems, readingTarget } from './review-concepts'
 import { lazy, Suspense, useEffect, useState } from 'react'
@@ -213,6 +214,7 @@ function App() {
   const [mastered, setMastered] = useState<Record<string, true>>(() => readLocal('mastered-terms', {}))
   const [update, setUpdate] = useState<() => void>()
   const [reviewAnswers, setReviewAnswers] = useState<Record<string, number>>({})
+  const [focusId, setFocusId] = useState('')
   const [reviewFilter, setReviewFilter] = useState<'due' | 'all'>('due')
   const [reviewMinutes, setReviewMinutes] = useState<10 | 15 | 0>(10)
   const [hints, setHints] = useState<Record<string, true>>({})
@@ -244,6 +246,7 @@ function App() {
       const next = route()
       setView(next)
       setReviewAnswers({})
+      setFocusId('')
       if (next !== '/agent') setStudyDraft(null)
       document.querySelector('.app-viewport')?.scrollTo(0, 0)
       window.scrollTo(0, 0)
@@ -310,7 +313,9 @@ function App() {
   const reviewItems = view === '/review' ? getReviewItems(course?.chapters ?? [], progress, reviewAnswers, reviewNow) : []
   const dueCount = reviewItems.filter(item => item.due).length
   const reviewSchedule = view === '/review' ? buildReviewSchedule(reviewItems, progress, reviewNow) : null
-  const reviewList = reviewFilter === 'all' ? reviewItems : reviewItems.filter(item => item.due || item.answeredHere)
+  const groups = view === '/review' ? focusGroups(course?.chapters ?? [], progress) : []
+  const reviewList = focusId ? reviewItems.filter(({q})=>q.sectionId===focusId)
+    : reviewFilter === 'all' ? reviewItems : reviewItems.filter(item => item.due || item.answeredHere)
   const reviewed = reviewFilter === 'due' && reviewMinutes ? reviewList.slice(0, Math.floor(reviewMinutes / 2)) : reviewList
 
   function answer(c: Chapter, q: Question, i: number) { setProgress(p => answerQuestion(p, c, q, i)) }
@@ -572,9 +577,29 @@ function App() {
                   </div>
 
                   <div className="tag-list">{course.chapters.filter(c => c && progress.attempts[c.id]).map(c => c && <a href={chapterHref(c.number)} key={c.id}>{c.title} · {progress.attempts[c.id].score}/{c.quiz.length}</a>)}</div>
+                  {(groups.length > 0 || focusId) && <section className="focus-review">
+                    <h3>集中练习</h3>
+                    <p className="muted">按待复习题数排序。每道错题可在下方标记原因，提前练习不增加连续通过次数。</p>
+                    <select aria-label="按薄弱小节练习" value={focusId} onChange={e=>{
+                      setReviewFilter('all')
+                      setFocusId(e.target.value)
+                    }}>
+                      <option value="">全部小节</option>
+                      {groups.map(g=><option key={g.id} value={g.id}>{g.title} · 待复习 {g.count} / 已练 {g.attempted}</option>)}
+                      {focusId && !groups.some(g=>g.id===focusId) && <option value={focusId}>本节已完成</option>}
+                    </select>
+                    <div className="focus-rows">
+                      {groups.filter(g=>!focusId || g.id===focusId).slice(0,3).map(g=>
+                        <button key={g.id} onClick={()=>{ setFocusId(g.id); setReviewFilter('all') }}>
+                          <strong>{g.title}</strong>
+                          <span>待复习 {g.count} / 已练 {g.attempted}</span>
+                          <small>{g.causes.map(c=>c.reason+' '+c.count).join(' · ') || '暂未标记错因'}</small>
+                        </button>)}
+                    </div>
+                  </section>}
                   <div className="mode-switch" role="group" aria-label="复习范围">
-                    <button type="button" aria-pressed={reviewFilter === 'due'} className={reviewFilter === 'due' ? 'active' : ''} onClick={() => setReviewFilter('due')}>当前到期 ({dueCount})</button>
-                    <button type="button" aria-pressed={reviewFilter === 'all'} className={reviewFilter === 'all' ? 'active' : ''} onClick={() => setReviewFilter('all')}>全部错题</button>
+                    <button type="button" aria-pressed={reviewFilter === 'due'} className={reviewFilter === 'due' ? 'active' : ''} onClick={() => { setFocusId(''); setReviewFilter('due') }}>当前到期 ({dueCount})</button>
+                    <button type="button" aria-pressed={!focusId && reviewFilter === 'all'} className={!focusId && reviewFilter === 'all' ? 'active' : ''} onClick={() => { setFocusId(''); setReviewFilter('all') }}>全部错题</button>
                   </div>
                   {reviewFilter === 'due' && <>
                     <p className="muted">当前到期包含截至现在已到期的题（含过期）；今日稍后及未来到期的题可在「全部错题」看到。</p>
@@ -610,6 +635,15 @@ function App() {
                         回原文：{sectionId ? `${secLabel} 节` : `第 ${c.number} 章`}{source ? ' · ' + source.title.replace(/^\d+\.\d+\s*/, '') : ''} →
                       </a>
                       {figSection && concept && <p><a href={figureHref(figSection)}>回看原图：{concept.name}</a></p>}
+                      {inPool && <label className="cause-picker">我的错因
+                        <select value={progress.causes?.[q.id] ?? ''} onChange={e=>{
+                          const reason = e.target.value
+                          setProgress(p=>({...p, causes:{...p.causes,[q.id]:reason}}))
+                        }}>
+                          <option value="">未标记</option>
+                          {reasons.map(r=><option key={r}>{r}</option>)}
+                        </select>
+                      </label>}
                       <div className="review-item-meta">
                         {!inPool ? (
                           <span className="review-status-tag is-graduated">已毕业 · 已移出错题池</span>

@@ -647,3 +647,34 @@ footer { margin: 22px 0 4px; font-size: .82rem; color: var(--muted); text-align:
 .pipeline-original { margin-top: 24px; }
 .pipeline-original > h2 { margin: 0 0 8px; color: var(--accent); font-size: 1.2rem; }
 .pipeline-back { margin-top: 16px; }
+
+.question-set, .focus-review { margin: 1.5rem 0; min-width: 0; }
+.question-tabs, .cause-picker { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+.question-tabs strong { margin-right:auto; font-size:.9rem; }
+.question-tabs button, .focus-rows button, .focus-review select, .cause-picker select {
+  background:var(--paper); color:var(--ink); border:1px solid var(--edge);
+  border-radius:8px; padding:6px 10px; min-width:40px; min-height:42px;
+  max-width:100%; font:inherit; cursor:pointer;
+}
+.question-tabs button[aria-pressed=true], .focus-rows button:hover { background:var(--accent-soft); border-color:var(--accent); color:var(--accent); }
+.question-kind { margin-right:.6em; color:var(--accent); }
+.question-bars { margin:10px 0 16px; font-size:.9rem; }
+.question-bars figcaption { margin-bottom:6px; color:var(--muted); }
+.question-bars > div { display:grid; grid-template-columns: minmax(4em,28%) 1fr minmax(3em,auto); gap:8px; align-items:center; margin:6px 0; }
+.question-bars strong { text-align:right; font-variant-numeric:tabular-nums; }
+.bar-track { background:var(--edge); }
+.bar-track i { display:block; height:12px; background:var(--accent); }
+.focus-review select { width:100%; }
+.focus-rows { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr)); gap:8px; margin-top:12px; }
+.focus-rows button { text-align:left; display:grid; padding:12px; gap:6px; font-size:.92rem; }
+.focus-rows small { color:var(--muted); }
+.cause-picker { font-size:.92rem; margin:10px 0; }
+
+.question-set { scroll-margin-top:90px; }
+.question-tabs strong { flex-basis:100%; }
+.question-tabs button { font-size:.86rem; padding:6px 9px; }
+@media (min-width:1100px) {
+  .question-set:has(.question-bars) .options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+
+.question-set .cause-link { display:inline-block; padding:10px 0; margin-right:14px; font-size:.9rem; color:var(--accent); }
