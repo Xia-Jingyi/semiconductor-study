@@ -196,3 +196,8 @@
 .study-stop svg { display: block; width: min(100%, 480px); margin: 12px auto; background: #17263c; border-radius: 8px; }
 .study-stop label, .study-stop output { display: block; margin: 8px 0; line-height: 1.65; }
 .study-stop input { display: block; width: 100%; accent-color: var(--accent); min-height: 38px; }
+
+.number-practice form { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:12px 0; }
+.number-practice small { color:var(--muted); }
+.number-practice input { width:9em; min-width:0; max-width:100%; padding:10px; border:1px solid var(--edge); border-radius:8px; background:var(--paper); color:var(--ink); font-size:1rem; }
+.number-practice [role="status"] { color:var(--accent); line-height:1.7; }

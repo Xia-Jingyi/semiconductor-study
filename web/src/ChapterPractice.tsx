@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { checkNumber, drills } from './number-practice'
 import BcdPractice from './BcdPractice'
 import { bcdCases } from './bcd-cases'
 import { readLocal, writeLocal } from './course'
@@ -24,6 +25,7 @@ export default function ChapterPractice({ chapterId }: { chapterId: string }) {
   if (!activity) return null
   const bcd = bcdCases[chapterId]
   return <div id={chapterId+'-practice'}>
+    <NumberPractice key={chapterId} chapterId={chapterId} />
     {bcd && <BcdPractice key={bcd.id} item={bcd}/>}
     <section className="viz-card chapter-practice" aria-label="工程应用练习">
     <h2>{activity.title}</h2>
@@ -38,4 +40,26 @@ export default function ChapterPractice({ chapterId }: { chapterId: string }) {
     </details>
     </section>
   </div>
+}
+
+function NumberPractice({ chapterId }: { chapterId: string }) {
+  const [value, setValue] = useState('')
+  const [checked, setChecked] = useState(false)
+  const [topic, prompt, unit, target, hint, explanation] = drills[chapterId]
+  const result = checked ? checkNumber(value, target) : null
+  return <section className="viz-card chapter-practice number-practice" aria-label="章末复算">
+    <small>课程原创练习 · 相对误差允许 1% · 不计入自测得分</small>
+    <h2>{topic}</h2>
+    <p>{prompt}</p>
+    <form onSubmit={e => { e.preventDefault(); setChecked(true) }}>
+      <input aria-label={'答案，单位为' + unit} inputMode="decimal" placeholder="只填数值" value={value}
+        onChange={e => { setValue(e.target.value); setChecked(false) }} />
+      <span>{unit}</span>
+      <button className="quiet" type="submit">核对数值</button>
+    </form>
+    <div role="status">{result === 'correct' ? '计算正确。' + explanation
+      : result === 'invalid' ? '请用十进制填写数值，单位已标在右侧。'
+      : result === 'retry' ? '再算一次。' + hint : ''}</div>
+    {result !== 'correct' && <details className="deep"><summary>查看推导</summary><p>{explanation}</p></details>}
+  </section>
 }
