@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { modules } from './bcd-course'
 import { bcdCases } from './bcd-cases'
 import BcdPractice from './BcdPractice'
+import { InteractionLab, SplitLotLab } from './BcdLab'
 import { readLocal, writeLocal } from './course'
 import { conceptFor, figureHref } from './review-concepts'
 import './field-guide.css'
@@ -66,6 +67,8 @@ export default function BcdCourse() {
         </div>}
       <div className="course-subnav">{unit.lessons.map(id=><a key={id} href={figureHref(id)}>{conceptFor(id)?.name}</a>)}</div>
     </article>
+    {unit.id === 'blocks' && <SplitLotLab />}
+    {unit.id === 'interaction' && <InteractionLab />}
     {unit.cases.length > 0 && <h2>关联诊断练习</h2>}
     {unit.cases.map(ch=><BcdPractice key={ch} item={bcdCases[ch]}/>)}
   </section>

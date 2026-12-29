@@ -678,3 +678,8 @@ footer { margin: 22px 0 4px; font-size: .82rem; color: var(--muted); text-align:
 }
 .review-item { scroll-margin-top: 90px; }
 .round-footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:18px 0; border-top:1px solid var(--edge); }
+
+.feedback .choice-reason { border-inline-start: 3px solid var(--error); padding-inline-start: .75em; }
+.other-choices { border-top: 1px solid var(--edge); padding-top: .4em; font-size: .94em; }
+.other-choices summary { cursor: pointer; color: var(--accent); padding: .5em 0; }
+.other-choices p { margin: .6em 0; }

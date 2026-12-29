@@ -17,6 +17,8 @@ export function QuizCard({ q, selected, onAnswer }: { q: Question; selected?: nu
     orders.set(q, indices)
     return indices
   }, [q])
+  const letter = (i: number) => String.fromCharCode(65 + order.indexOf(i))
+  const remaining = order.filter(i => i !== selected && q.optionNotes?.[i])
   return <fieldset disabled={selected !== undefined} className="quiz-card">
     <legend>{q.kind && <small className="question-kind">{q.kind}</small>}{q.question}</legend>
     {q.bars && <figure className="question-bars">
@@ -28,9 +30,19 @@ export function QuizCard({ q, selected, onAnswer }: { q: Question; selected?: nu
       </div>)}
     </figure>}
     <div className="options">{order.map((i, position) => <button key={i} type="button" aria-pressed={selected === i}
-      className={selected === i ? i === q.answerIndex ? 'correct' : 'incorrect' : ''}
+      className={selected !== undefined && i === q.answerIndex ? 'correct' : selected === i ? 'incorrect' : ''}
       onClick={() => onAnswer(i)}><span>{String.fromCharCode(65 + position)}</span>{q.options[i]}</button>)}</div>
-    {selected !== undefined && <div className="feedback" role="status"><strong>{selected === q.answerIndex ? '回答正确' : '答错了'} · 正确选项 {String.fromCharCode(65 + order.indexOf(q.answerIndex))}</strong><p>{q.explanation}</p></div>}
+    {selected !== undefined && <div className="feedback" role="status">
+      <strong>{selected === q.answerIndex ? '回答正确' : '答错了'} · 正确选项 {letter(q.answerIndex)}</strong>
+      {q.optionNotes?.[selected] && <p className="choice-reason">
+        <b>你选了 {letter(selected)}　</b>{q.optionNotes[selected]}
+      </p>}
+      <p>{q.explanation}</p>
+      {remaining.length > 0 && <details className="other-choices">
+        <summary>其他选项为什么不对？</summary>
+        {remaining.map(i => <p key={i}><b>{letter(i)}　</b>{q.optionNotes?.[i]}</p>)}
+      </details>}
+    </div>}
   </fieldset>
 }
 

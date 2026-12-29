@@ -1,3 +1,4 @@
+import StudyBackup from './StudyBackup'
 import { focusGroups } from './focus'
 import { buildStudyPrompt } from './figure-study'
 import { conceptFor, figureConcepts, figureForQuestion, figureHref, dueRound, getReviewItems, readingTarget } from './review-concepts'
@@ -120,6 +121,7 @@ function CourseDashboard({ chapters, progress }: { chapters: (Chapter | null)[];
       <a href="#/glossary">🃏 术语闪卡</a>
       <a href="#/review">🎯 错题复习</a>
     </div>
+    <StudyBackup chapters={chapters} />
     <div className="directory">
       {stages.map((stage, index) => <section className="stage" key={stage.name}>
         <header><span className="stage-count">0{index + 1}</span><div><h3>{stage.name}</h3><p>{stage.description}</p></div></header>

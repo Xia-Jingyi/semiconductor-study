@@ -1,6 +1,6 @@
 export type Diagram = { type: 'mermaid'; title: string; code: string }
 export type Term = { term: string; en: string; brief: string }
-export type Question = { kind?: string; bars?: { labels:string[]; values:number[]; unit:string }; sectionId: string; id: string; question: string; options: string[]; answerIndex: number; explanation: string }
+export type Question = { optionNotes?: string[]; kind?: string; bars?: { labels:string[]; values:number[]; unit:string }; sectionId: string; id: string; question: string; options: string[]; answerIndex: number; explanation: string }
 export type Section = {
   id: string
   title: string
