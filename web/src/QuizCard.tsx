@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react"
-import type { Question } from './course'
+import { reasons } from './focus'
+import type { Progress, Question } from './course'
 
 // Keep each question's shuffled options stable while moving between tabs.
 const orders = new WeakMap<Question, number[]>()
@@ -34,7 +35,22 @@ export function QuizCard({ q, selected, onAnswer }: { q: Question; selected?: nu
 }
 
 
-export function SectionQuestions({questions, answers, onAnswer}: {
+export type CauseProps = {
+  progress: Progress
+  onCause: (id: string, reason: string) => void
+}
+
+export function CausePicker({id, progress, onCause}: CauseProps & {id: string}) {
+  if (!progress.mistakes[id]) return null
+  return <label className="cause-picker">我的错因
+    <select value={progress.causes?.[id] ?? ''} onChange={e=>onCause(id, e.target.value)}>
+      <option value="">未标记</option>
+      {reasons.map(r=><option key={r}>{r}</option>)}
+    </select>
+  </label>
+}
+
+export function SectionQuestions({questions, answers, onAnswer, progress, onCause}: CauseProps & {
   questions: Question[]; answers?: Record<string,number>; onAnswer: (q:Question, option:number)=>void
 }) {
   const [index,setIndex] = useState(()=>Math.max(0, questions.findIndex(q=>answers?.[q.id]===undefined)))
@@ -54,7 +70,7 @@ export function SectionQuestions({questions, answers, onAnswer}: {
     </div>
     <QuizCard key={q.id} q={q} selected={answers?.[q.id]} onAnswer={i=>onAnswer(q,i)}/>
     {answers?.[q.id]!==undefined && answers[q.id]!==q.answerIndex &&
-      <a className="cause-link" href="#/review">去错题页标记原因 →</a>}
+      <CausePicker id={q.id} progress={progress} onCause={onCause}/>}
     {answers?.[q.id]!==undefined && done<questions.length && <button className="quiet"
       onClick={e=>{
         const root = e.currentTarget.parentElement

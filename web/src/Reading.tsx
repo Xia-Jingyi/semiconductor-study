@@ -7,14 +7,14 @@ import BookLayout from './BookLayout'
 import { prompts } from './reading-prompts'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import 'katex/dist/katex.min.css'
-import type { Chapter, Diagram, Progress, Question, Section } from './course'
+import type { Chapter, Diagram, Question, Section } from './course'
 import { chapterHref } from './course'
 import {
   buildDeckCards, cardIdForSection, initialChapterReadingState, readReadingMode, readingProgress,
   resolveSectionTarget, saveChapterReadingState, sectionIdForCard, withVisitedIds, writeReadingMode,
   type ChapterReadingState, type DeckCard, type ReadingMode,
 } from './reading-position'
-import { QuizCard, SectionQuestions } from './QuizCard'
+import { CausePicker, QuizCard, SectionQuestions, type CauseProps } from './QuizCard'
 import { ChapterVisualizer } from './Visualizers'
 import LithographyLesson from './LithographyLesson'
 import LithographyFigures from './LithographyFigures'
@@ -104,8 +104,8 @@ function scrollElementToTop(element: HTMLElement, viewport: HTMLElement | null) 
   setViewportScrollTop(viewport, Math.max(0, viewport.scrollTop + elementRect.top - viewportRect.top))
 }
 
-export default function Reading({ chapter, dark, progress, onAnswer, onComplete, onReset, onStudy, sectionId }: {
-  chapter: Chapter; dark: boolean; progress: Progress; sectionId?: string
+export default function Reading({ chapter, dark, progress, onCause, onAnswer, onComplete, onReset, onStudy, sectionId }: CauseProps & {
+  chapter: Chapter; dark: boolean; sectionId?: string
   onAnswer: (q: Question, option: number) => void; onComplete: () => void; onReset: () => void
   onStudy?: (section: Section, figure?: FigureStudy) => void
 }) {
@@ -518,6 +518,8 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
             <>
               <span className="card-pill quiz-pill">🎯 随堂小测 · 检验刚学的直觉</span>
               <QuizCard q={current.question} selected={attempt?.answers[current.question.id]} onAnswer={i => onAnswer(current.question, i)} />
+              {attempt?.answers[current.question.id] !== undefined && attempt.answers[current.question.id] !== current.question.answerIndex &&
+                <CausePicker id={current.question.id} progress={progress} onCause={onCause}/>}
               <p className="muted" style={{ marginTop: 10 }}>本章累计得分：{attempt?.score ?? 0} / {chapter.quiz.length}（已答 {answeredCount} 题）</p>
             </>
           )}
@@ -604,7 +606,7 @@ export default function Reading({ chapter, dark, progress, onAnswer, onComplete,
           <div className="takeaways"><h3>本节要点</h3>
             <ul>{section.keyTakeaways.map(line => <li key={line}><Prose text={line} /></li>)}</ul>
           </div>
-          <SectionQuestions questions={chapter.quiz.filter(q => q.sectionId === section.id)}
+          <SectionQuestions progress={progress} onCause={onCause} questions={chapter.quiz.filter(q => q.sectionId === section.id)}
             answers={attempt?.answers} onAnswer={onAnswer} />
           {onStudy && <button type="button" className="quiet" onClick={() => onStudy(section)}>用 AI 练习本节</button>}
         </section>)}

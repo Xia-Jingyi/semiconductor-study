@@ -1,10 +1,10 @@
-import { focusGroups, reasons } from './focus'
+import { focusGroups } from './focus'
 import { buildStudyPrompt } from './figure-study'
-import { conceptFor, figureConcepts, figureForQuestion, figureHref, getReviewItems, readingTarget } from './review-concepts'
+import { conceptFor, figureConcepts, figureForQuestion, figureHref, dueRound, getReviewItems, readingTarget } from './review-concepts'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
-import { QuizCard } from './QuizCard'
+import { CausePicker, QuizCard } from './QuizCard'
 import { AgentHub, type ServerHealth } from './AgentHub'
 import { DriveHub } from './DriveHub'
 import { UploadPage } from './Upload'
@@ -214,6 +214,8 @@ function App() {
   const [mastered, setMastered] = useState<Record<string, true>>(() => readLocal('mastered-terms', {}))
   const [update, setUpdate] = useState<() => void>()
   const [reviewAnswers, setReviewAnswers] = useState<Record<string, number>>({})
+  const [roundAnswers, setRoundAnswers] = useState(new Set<string>())
+  const [retries, setRetries] = useState(new Set<string>())
   const [focusId, setFocusId] = useState('')
   const [reviewFilter, setReviewFilter] = useState<'due' | 'all'>('due')
   const [reviewMinutes, setReviewMinutes] = useState<10 | 15 | 0>(10)
@@ -246,6 +248,10 @@ function App() {
       const next = route()
       setView(next)
       setReviewAnswers({})
+      setRoundAnswers(new Set())
+      setRetries(new Set())
+      setHints({})
+      setReviewFilter('due')
       setFocusId('')
       if (next !== '/agent') setStudyDraft(null)
       document.querySelector('.app-viewport')?.scrollTo(0, 0)
@@ -314,9 +320,25 @@ function App() {
   const dueCount = reviewItems.filter(item => item.due).length
   const reviewSchedule = view === '/review' ? buildReviewSchedule(reviewItems, progress, reviewNow) : null
   const groups = view === '/review' ? focusGroups(course?.chapters ?? [], progress) : []
-  const reviewList = focusId ? reviewItems.filter(({q})=>q.sectionId===focusId)
-    : reviewFilter === 'all' ? reviewItems : reviewItems.filter(item => item.due || item.answeredHere)
-  const reviewed = reviewFilter === 'due' && reviewMinutes ? reviewList.slice(0, Math.floor(reviewMinutes / 2)) : reviewList
+  const round = dueRound(reviewItems, reviewMinutes, roundAnswers, retries)
+  const reviewed = reviewFilter === 'due' ? round.cards
+    : focusId ? reviewItems.filter(({q}) => q.sectionId === focusId) : reviewItems
+
+  function nextRound() {
+    setRetries(new Set(reviewItems.filter(i => i.due && i.answeredHere).map(i => i.q.id)))
+    setRoundAnswers(new Set())
+    setReviewAnswers({})
+    setReviewNow(Date.now())
+    requestAnimationFrame(() => {
+      const first = document.querySelector<HTMLDivElement>('.review-item')
+      first?.focus({preventScroll:true})
+      first?.scrollIntoView({block:'start'})
+    })
+  }
+
+  function markCause(id: string, reason: string) {
+    setProgress(p => ({ ...p, causes: { ...p.causes, [id]: reason } }))
+  }
 
   function answer(c: Chapter, q: Question, i: number) { setProgress(p => answerQuestion(p, c, q, i)) }
   function toggleComplete(c: Chapter) {
@@ -411,7 +433,7 @@ function App() {
               ) : n > 0 ? chapter ? (
                 <Suspense fallback={<p className="panel" role="status">正在加载章节…</p>}>
                   <Reading key={chapter.id} chapter={chapter} dark={dark} progress={progress} sectionId={sectionId}
-                    onAnswer={(q, i) => answer(chapter, q, i)} onComplete={() => toggleComplete(chapter)} onReset={() => resetAttempt(chapter)}
+                    onCause={markCause} onAnswer={(q, i) => answer(chapter, q, i)} onComplete={() => toggleComplete(chapter)} onReset={() => resetAttempt(chapter)}
                     onStudy={isServer ? (section, figure) => {
                       setHandoffConv(null)
                       const prompt = buildStudyPrompt(chapter, section, figure)
@@ -608,7 +630,7 @@ function App() {
                       <option value={15}>约 15 分钟 · 最多 7 题</option>
                       <option value={0}>不限</option>
                     </select></label>
-                    {reviewed.length < reviewList.length && <p className="muted">本轮先做 {reviewed.length} 道，其他到期题仍保留。</p>}
+                    {reviewed.length < round.total && <p className="muted">本轮先做 {reviewed.length} 道，其他到期题仍保留。</p>}
                   </>}
                   {!reviewed.length && <p className="muted">{reviewFilter === 'due' ? '目前没有当前到期的错题；可以在全部错题里提前练习。' : '目前没有待复习的错题。'}</p>}
                   <details className="deep">
@@ -630,20 +652,13 @@ function App() {
                     const totalRounds = intervals.length
                     const remainingRounds = Math.max(1, totalRounds - streak)
                     const nextInterval = intervals[streak + 1]
-                    return <div className="review-item" key={q.id}>
+                    const selected = reviewFilter === 'due' && !roundAnswers.has(q.id) ? undefined : reviewAnswers[q.id]
+                    return <div className="review-item" tabIndex={-1} key={q.id}>
                       <a className="back" href={sectionId ? figureHref(sectionId) : chapterHref(c.number)}>
                         回原文：{sectionId ? `${secLabel} 节` : `第 ${c.number} 章`}{source ? ' · ' + source.title.replace(/^\d+\.\d+\s*/, '') : ''} →
                       </a>
                       {figSection && concept && <p><a href={figureHref(figSection)}>回看原图：{concept.name}</a></p>}
-                      {inPool && <label className="cause-picker">我的错因
-                        <select value={progress.causes?.[q.id] ?? ''} onChange={e=>{
-                          const reason = e.target.value
-                          setProgress(p=>({...p, causes:{...p.causes,[q.id]:reason}}))
-                        }}>
-                          <option value="">未标记</option>
-                          {reasons.map(r=><option key={r}>{r}</option>)}
-                        </select>
-                      </label>}
+                      <CausePicker id={q.id} progress={progress} onCause={markCause}/>
                       <div className="review-item-meta">
                         {!inPool ? (
                           <span className="review-status-tag is-graduated">已毕业 · 已移出错题池</span>
@@ -658,17 +673,23 @@ function App() {
                           </>
                         )}
                       </div>
-                      {reviewAnswers[q.id] === undefined && !hints[q.id] && <button type="button" className="quiet" onClick={() => setHints(h => ({ ...h, [q.id]: true }))}>先看提示（不计入到期复习）</button>}
+                      {selected === undefined && !hints[q.id] && <button type="button" className="quiet" onClick={() => setHints(h => ({ ...h, [q.id]: true }))}>先看提示（不计入到期复习）</button>}
                       {hints[q.id] && <p className="muted">提示：{figSection ? '从上方回看原图，找出支持判断的变化。' : '先区分题里改变的工艺条件、可观察结构和验证数据。'} 本次作答只记为提示后练习。</p>}
-                      <QuizCard q={q} selected={reviewAnswers[q.id]} onAnswer={i => {
+                      <QuizCard q={q} selected={selected} onAnswer={i => {
                         const afterHint = Boolean(hints[q.id])
                         const now = Date.now()
+                        if (inPool && dueAt <= now) setRoundAnswers(ids => new Set(ids).add(q.id))
                         setReviewAnswers(a => ({ ...a, [q.id]: i }))
                         setProgress(p => answerQuestion(p, c, q, i, true, now, afterHint))
                         if (afterHint) setHints(({ [q.id]: used, ...rest }) => rest)
                       }} />
                     </div>
                   })}
+                  {reviewFilter === 'due' && reviewed.length > 0 && <div className="round-footer">
+                    <span role="status">本轮已答 {round.done} / {reviewed.length} · {dueCount ? '仍到期 ' + dueCount + ' 题' : '当前到期题已完成'}</span>
+                    {round.done === reviewed.length && dueCount > 0 &&
+                      <button className="quiet" onClick={nextRound}>继续下一轮 →</button>}
+                  </div>}
                 </section>
               ) : <CourseDashboard chapters={course.chapters} progress={progress} />}
           </div>

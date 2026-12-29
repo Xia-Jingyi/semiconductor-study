@@ -167,3 +167,14 @@ export function getReviewItems(chapters:(Chapter|null)[], progress:Progress, rec
     return [{ c, q, due: wrong && (progress.history?.[q.id]?.due ?? 0) <= now, answeredHere: recent[q.id] !== undefined }]
   }) : [])
 }
+
+// Keep feedback for this round, without spending a slot on early practice.
+// On the next round, serve untouched items before retries after a hint.
+export function dueRound(items: ReturnType<typeof getReviewItems>, minutes: number,
+  answered: ReadonlySet<string>, retries: ReadonlySet<string>) {
+  const pool = items.filter(({q, due}) => due || answered.has(q.id))
+  const ordered = [...pool.filter(i => !retries.has(i.q.id)), ...pool.filter(i => retries.has(i.q.id))]
+  const cards = minutes ? ordered.slice(0, Math.floor(minutes / 2)) : ordered
+  const done = cards.filter(i => answered.has(i.q.id)).length
+  return { cards, done, total: pool.length }
+}

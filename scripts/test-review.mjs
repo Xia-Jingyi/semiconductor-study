@@ -2,6 +2,23 @@
 import { readFileSync } from 'node:fs'
 import { answerQuestion, initialProgress, chapterId } from '../web/src/course.ts'
 
+import { dueRound } from '../web/src/review-concepts.ts'
+
+const empty = new Set()
+const batch = Array.from({length:9}, (_,i) => ({
+  q:{id:String(i)}, due:i>0, answeredHere:i===0,
+}))
+const first = dueRound(batch,10,empty,empty)
+assert.deepEqual(first.cards.map(i=>i.q.id),['1','2','3','4','5'])
+const answered = new Set(first.cards.map(i=>i.q.id))
+for(const item of first.cards) { item.due=false; item.answeredHere=true }
+assert.equal(dueRound(batch,10,answered,empty).done,5)
+assert.deepEqual(dueRound(batch,10,empty,empty).cards.map(i=>i.q.id),['6','7','8'])
+batch[1].due=true // hint did not advance the schedule
+assert.deepEqual(dueRound(batch,10,empty,new Set(['1'])).cards.map(i=>i.q.id),['6','7','8','1'])
+assert.equal(dueRound(batch,15,answered,empty).cards.length,7)
+assert.equal(dueRound(batch,0,answered,empty).cards.length,8)
+
 const day = 86400000
 const ids = new Set()
 for (let n = 1; n <= 11; n++) {
