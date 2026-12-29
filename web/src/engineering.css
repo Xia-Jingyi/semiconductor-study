@@ -1,0 +1,33 @@
+﻿.engineering {
+  border-radius: 12px;
+  border: 1px solid var(--edge);
+  padding: 0 clamp(10px,2vw,18px);
+  background: var(--paper);
+  font-size: .92rem;
+  font-variant-numeric: tabular-nums;
+}
+.engineering summary { cursor: pointer; color: var(--accent); padding-block: 12px; font-weight: 700; }
+.engineering p { margin: 0 0 12px; }
+.engineering nav { display: flex; flex-wrap: wrap; gap: 6px; }
+.engineering nav button {
+  border: 1px solid var(--edge); border-radius: 7px; color: var(--ink); background: var(--paper);
+  padding: 5px 9px; font-size: .86rem; min-height: 42px;
+}
+.engineering nav button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: currentColor; }
+.eng-sheet { display: grid; gap: 16px; margin-block: 16px; grid-template-columns: repeat(auto-fit,minmax(min(100%,340px),1fr)); }
+.eng-sheet h2 { font-size: 1.2rem; margin: 0 0 12px; }
+.eng-sheet table { width: 100%; border-collapse: collapse; font-size: .89rem; }
+.eng-sheet :is(td,th) { padding: 8px 4px; border-bottom: 1px solid var(--edge); text-align: right; }
+.eng-sheet th:first-child { text-align: left; }
+.eng-sheet thead { background: var(--surface); }
+.eng-sheet ol { list-style: none; display: flex; gap: 5px; margin: 0 0 12px; padding: 0; }
+.eng-sheet li { flex: 1; text-align: center; border-bottom: 3px solid var(--edge); padding-bottom: 5px; color: var(--muted); }
+.eng-sheet li[aria-current] { color: var(--accent); border-color: currentColor; font-weight: 700; }
+.eng-sheet fieldset { min-width: 0; border: none; padding: 0; margin: 0 0 8px; }
+.eng-sheet fieldset label { display: flex; gap: 6px; align-items: center; padding: 6px; min-height: 42px; cursor: pointer; }
+.eng-sheet input { accent-color: var(--accent); }
+.eng-entry { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
+.eng-entry input { background: var(--paper); color: var(--ink); border-radius: 7px; padding: 9px; font-size: 1rem; width: 60%; border: 1px solid var(--edge); }
+.eng-feedback { border-left: 3px solid var(--accent); background: var(--surface); padding: 10px; }
+.eng-work { color: var(--muted); font-size: .88rem; }
+.eng-sheet button { margin-bottom: 4px; }

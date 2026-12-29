@@ -123,6 +123,26 @@ app.use('/api', (req, res, next) => {
 })
 app.use(express.json({ limit: '2mb' }))
 
+// The hub has a single authenticated owner. Keep course data outside the web root.
+const studyFile = path.join(SESSIONS_DIR, 'study-progress.json')
+function currentStudy(){
+  return fs.existsSync(studyFile) ? JSON.parse(fs.readFileSync(studyFile,'utf8')) : {revision:0, backup:null}
+}
+app.get('/api/study', (_req,res)=>res.set('Cache-Control','no-store').json(currentStudy()))
+app.put('/api/study', (req,res)=>{
+  const {revision,backup}=req.body ?? {}
+  if (!req.is('application/json') || backup?.format!=='semiconductor-study' || backup.version!==1 ||
+      typeof backup.data?.['silicon-progress']!=='string' ||
+      !Object.entries(backup.data).every(([key,v])=>/^silicon-(progress|reading-position|engineering|bcd-units|mastered-terms|virtual-fab-step|learning-events|note-ch[0-9a-z-]+|practice-ch[0-9]+)$/.test(key) && typeof v==='string')) {
+    return res.status(400).json({error:'无效的课程备份'})
+  }
+  if (currentStudy().revision!==revision) return res.status(409).json({error:'已有更新'})
+  fs.mkdirSync(SESSIONS_DIR,{recursive:true})
+  fs.writeFileSync(studyFile+'.tmp',JSON.stringify({revision:revision+1,backup}),{mode:0o600})
+  fs.renameSync(studyFile+'.tmp',studyFile)
+  res.json({revision:revision+1})
+})
+
 const taskCounts = mountConversations(app, {
   sessionsDir: SESSIONS_DIR, workspaceDir: WORKSPACE_DIR, outputDir: WS_OUTPUT_DIR,
   maxConcurrentTasks: MAX_CONCURRENT_TASKS, cliEnabled: CLI_ENABLED, cliAgents: CLI_AGENTS,

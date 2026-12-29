@@ -1,3 +1,4 @@
+import { createEmptyCard, fsrs, Rating, State } from 'ts-fsrs'
 export type Diagram = { type: 'mermaid'; title: string; code: string }
 export type Term = { term: string; en: string; brief: string }
 export type Question = { optionNotes?: string[]; kind?: string; bars?: { labels:string[]; values:number[]; unit:string }; sectionId: string; id: string; question: string; options: string[]; answerIndex: number; explanation: string }
@@ -77,11 +78,13 @@ export async function loadCourse() {
 }
 
 export type Attempt = { answers: Record<string, number>; score: number }
-type Review = { due: number; streak: number; tries: number; firstCorrect: boolean }
+const scheduler = fsrs({enable_short_term:false, enable_fuzz:false})
+type Memory = { stability:number; difficulty:number; last:number; reps:number; lapses:number; days:number }
+type Review = { memory?:Memory; due: number; streak: number; tries: number; firstCorrect: boolean }
 type LearningEventKind = 'lesson-quiz' | 'due-review' | 'early-practice' | 'hint-practice'
 type LearningEvent = { kind: LearningEventKind; time: number; questionId: string; option: number; correct: boolean }
 type LearningLog = { version: 1; events: LearningEvent[] }
-export type Progress = { causes?: Record<string,string>; learningLog?: LearningLog; history?: Record<string, Review>; completed: string[]; attempts: Record<string, Attempt>; mistakes: Record<string, true>; resume: number | null; reviewPlan?: 'short' | 'long' }
+export type Progress = { causes?: Record<string,string>; learningLog?: LearningLog; history?: Record<string, Review>; completed: string[]; attempts: Record<string, Attempt>; mistakes: Record<string, true>; resume: number | null; reviewPlan?: 'short' | 'long' | 'fsrs' }
 export const initialProgress: Progress = { completed: [], attempts: {}, mistakes: {}, resume: null }
 
 const reviewSchedules = {
@@ -127,12 +130,25 @@ export function answerQuestion(progress: Progress, chapter: Chapter, question: Q
   const mistakes = { ...progress.mistakes }
   const previous = progress.history?.[question.id]
   const intervals = reviewIntervals(progress)
-  const state = {
+  const state: Review = {
     due: previous?.due ?? 0, streak: previous?.streak ?? 0,
     tries: (previous?.tries ?? 0) + 1,
     firstCorrect: previous?.firstCorrect ?? (!mistakes[question.id] && correct),
   }
-  if (!correct) {
+  if (progress.reviewPlan === 'fsrs' && (!correct || (review && due))) {
+    const old = previous?.memory
+    const card = createEmptyCard(new Date(now))
+    if (old) Object.assign(card, {
+      stability:old.stability, difficulty:old.difficulty, reps:old.reps, lapses:old.lapses,
+      scheduled_days:old.days, last_review:new Date(old.last), due:new Date(state.due), state:State.Review,
+    })
+    const next = scheduler.next(card, new Date(now), correct ? Rating.Good : Rating.Again).card
+    state.memory = { stability:next.stability, difficulty:next.difficulty, reps:next.reps,
+      lapses:next.lapses, days:next.scheduled_days, last:now }
+    state.due = next.due.getTime()
+    state.streak = correct ? state.streak + 1 : 0
+    mistakes[question.id] = true
+  } else if (!correct) {
     mistakes[question.id] = true
     state.streak = 0
     state.due = now + intervals[0] * 86400000
@@ -141,6 +157,7 @@ export function answerQuestion(progress: Progress, chapter: Chapter, question: Q
     if (state.streak >= intervals.length) delete mistakes[question.id]
     else state.due = now + intervals[state.streak] * 86400000
   }
+  if (previous?.memory && correct && !(review && due)) state.memory = previous.memory
   const attempts = review ? progress.attempts : { ...progress.attempts, [chapter.id]: { answers, score } }
   return { ...progress, attempts, mistakes, learningLog, history: { ...progress.history, [question.id]: state } }
 }

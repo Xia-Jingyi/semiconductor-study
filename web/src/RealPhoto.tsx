@@ -10,7 +10,7 @@ type RealPhotoInfo = {
   licenseUrl: string
 }
 
-// 仅四节配 Wikimedia Commons 实拍图；其余小节返回 null。
+// 仅五节配 Wikimedia Commons 实拍图；其余小节返回 null。
 const REAL_PHOTOS: Record<string, RealPhotoInfo> = {
   'ch01-s1': {
     file: 'STM32-SEM-HD.jpg',
@@ -35,6 +35,14 @@ const REAL_PHOTOS: Record<string, RealPhotoInfo> = {
     author: 'a13ean',
     license: 'CC BY-SA 3.0',
     licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0/',
+  },
+  'ch06-s7': {
+    file:'TEM_of_silicon_nanowire_(5887830328).jpg',
+    subject:'硅纳米线与多层介质 · TEM',
+    observation:'沿硅纳米线向外观察包围它的介质叠层，留意各层在不同方向的连续性。NIST 对原始透射电镜图作了着色，不能根据颜色推断元素、介电常数或具体沉积方法。',
+    author:'NIST / National Institute of Standards and Technology',
+    license:'美国联邦政府作品（美国公有领域）',
+    licenseUrl:'https://commons.wikimedia.org/wiki/File:TEM_of_silicon_nanowire_(5887830328).jpg',
   },
   'ch09-s3': {
     file: 'Dry_etching_test_strucutres.jpg',
@@ -67,7 +75,7 @@ export default function RealPhoto({ sectionId }: { sectionId: string }) {
         <span>作者：{photo.author}</span>
         <span>原图：<a href={commonsUrl} target="_blank" rel="noreferrer">{photo.file}</a></span>
         <span>许可证：<a href={photo.licenseUrl} target="_blank" rel="noreferrer">{photo.license}</a></span>
-        <span>Wikimedia Commons 缩略版，未另修改</span>
+        <span>Wikimedia Commons 来源，未另修改</span>
       </div>
     </div>
   )

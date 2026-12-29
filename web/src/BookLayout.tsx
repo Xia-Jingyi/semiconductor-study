@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Chapter, Section } from './course'
 import { buildStudyPrompt } from './figure-study'
 import { citesPage } from './book-pages'
@@ -33,6 +33,19 @@ export default function BookLayout({ chapter, active, jump, review, study, child
   study?: (section: Section) => void
   children: ReactNode
 }) {
+  const [excerpt,setExcerpt]=useState<{text:string;sectionId:string}>()
+  useEffect(()=>{
+    function selection(){
+      const selected=window.getSelection()
+      const node=selected?.anchorNode
+      const element=node instanceof Element?node:node?.parentElement
+      const sectionId=element?.closest('.book-body [id^="ch"]')?.id
+      const text=selected?.toString().trim().slice(0,300)
+      setExcerpt(text&&sectionId?{text,sectionId}:undefined)
+    }
+    document.addEventListener('selectionchange',selection)
+    return ()=>document.removeEventListener('selectionchange',selection)
+  },[])
   const dialog = useRef<HTMLDialogElement>(null)
   const [panel, setPanel] = useState<'index' | 'notes' | 'ask' | null>(null)
   const section = chapter.sections.find(s => s.id === active)
@@ -83,6 +96,10 @@ export default function BookLayout({ chapter, active, jump, review, study, child
     <div className="book-grid">
       <nav className="book-index" aria-label="本章目录">{index}</nav>
       <div className="book-body">{children}</div>
+      {excerpt && <button className="ask-selection quiet" onMouseDown={e=>e.preventDefault()} onClick={()=>{
+        try {sessionStorage.setItem('silicon-tutor-selection',JSON.stringify(excerpt))} catch {return}
+        location.hash='#/tutor'
+      }}>向导师提问选中文本</button>}
       <aside className="book-tools" key={panel ?? 'closed'}>{tools}</aside>
     </div>
     <nav className="book-bar" aria-label="阅读工具">

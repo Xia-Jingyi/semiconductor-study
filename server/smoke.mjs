@@ -219,6 +219,13 @@ async function smoke() {
     const setCookie = login.headers.get('set-cookie')
     assert.match(setCookie, /^sh_session=.*HttpOnly; SameSite=Lax; Max-Age=604800$/)
     cookie = setCookie.split(';')[0]
+    await json('/api/study','GET',undefined,401,null)
+    const backup={format:'semiconductor-study',version:1,data:{'silicon-progress':'{}'}}
+    assert.equal((await json('/api/study')).revision,0)
+    await json('/api/study','PUT',{revision:0,backup:{...backup,data:{...backup.data,password:'x'}}},400)
+    await json('/api/study','PUT',{revision:0,backup})
+    await json('/api/study','PUT',{revision:0,backup},409)
+    assert.deepEqual((await json('/api/study')).backup,backup)
     assert.equal((await json('/api/auth/status')).authenticated, true)
     await json('/api/conversations/bad%2Fid', 'GET', undefined, 400)
     await json('/api/conversations/missing', 'GET', undefined, 404)

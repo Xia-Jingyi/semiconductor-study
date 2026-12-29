@@ -1,3 +1,4 @@
+import EngineeringCases from './EngineeringCases'
 import { useState } from 'react'
 import { modules } from './bcd-course'
 import { bcdCases } from './bcd-cases'
@@ -32,6 +33,7 @@ export default function BcdCourse() {
   return <section className="field-guide">
     <h1>BCD 工艺整合</h1>
     <p>从功率开关到 Split Lot 分组、DOE 交互作用与跨批验证。所有数据和筛选条件均为教学假设。单元判断已通过 {done.length} / {modules.length}，案例练习不计分。</p>
+    <EngineeringCases />
     <nav className="guide-steps" aria-label="专题单元">
       {modules.map((m,i) => <button key={m.id} aria-current={step===i ? 'step' : undefined} onClick={() => go(i)}>
         {done.includes(m.id) ? '✓' : '0'+(i+1)}　{m.title}

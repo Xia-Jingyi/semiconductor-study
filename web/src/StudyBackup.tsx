@@ -49,7 +49,7 @@ export default function StudyBackup({chapters}: {chapters?: (Chapter|null)[]}) {
   return <details className="deep study-backup">
     <summary>备份与迁移学习进度</summary>
     <div className="deep-content">
-      <p>在原设备导出文件，再到新设备导入。文件含阅读位置、笔记、答题与复习记录、术语、虚拟晶圆厂步骤及 BCD 进度。文件为明文，请妥善保管。</p>
+      <p>在原设备导出文件，再到新设备导入。文件含阅读位置、笔记、答题与复习记录、术语、虚拟晶圆厂步骤及 BCD 单元与工程实训进度。文件为明文，请妥善保管。</p>
       <div style={{display:'flex', flexWrap:'wrap', gap:10}}>
         <button className="quiet" disabled={busy} onClick={() => transfer()}>导出 JSON</button>
         <button className="quiet" disabled={busy} onClick={() => picker.current?.click()}>选择备份文件</button>

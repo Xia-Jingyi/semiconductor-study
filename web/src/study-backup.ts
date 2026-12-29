@@ -1,3 +1,4 @@
+import { validEngineeringProgress } from './engineering'
 import type { Chapter } from './course'
 import { buildDeckCards } from './reading-position'
 import { modules } from './bcd-course'
@@ -31,7 +32,7 @@ export function studyBackup(course: (Chapter | null)[]) {
 
   const progress: Check = p => fields(p, 'completed attempts mistakes resume reviewPlan causes history') &&
     ids(p.completed, chapterIds) && (p.resume === null || chapters.some(c => c.number === p.resume)) &&
-    (p.reviewPlan === undefined || p.reviewPlan === 'short' || p.reviewPlan === 'long') &&
+    (p.reviewPlan === undefined || p.reviewPlan === 'short' || p.reviewPlan === 'long' || p.reviewPlan === 'fsrs') &&
     entries(p.mistakes, (id,v) => questions.has(id) && v === true) &&
     entries(p.attempts, (id,a) => chapterIds.has(id) && fields(a, 'answers score') &&
       entries(a.answers, (q,v) => q.startsWith(id+'-') && option(q,v)) &&
@@ -39,7 +40,11 @@ export function studyBackup(course: (Chapter | null)[]) {
     (p.causes === undefined || entries(p.causes, (id,v) => questions.has(id) &&
       typeof v === 'string' && (!v || reasons.includes(v)))) &&
     (p.history === undefined || entries(p.history, (id,h) => questions.has(id) &&
-      fields(h, 'due streak tries firstCorrect') && time(h.due) && nat(h.streak) &&
+      fields(h, 'due streak tries firstCorrect memory') &&
+      (h.memory === undefined || (fields(h.memory, 'stability difficulty last reps lapses days') &&
+        time(h.memory.last) && Number(h.memory.last) <= Number(h.due) && nat(h.memory.reps) && nat(h.memory.lapses) && nat(h.memory.days,36500) &&
+        typeof h.memory.stability === 'number' && h.memory.stability > 0 && h.memory.stability <= 36500 &&
+        typeof h.memory.difficulty === 'number' && h.memory.difficulty >= 1 && h.memory.difficulty <= 10)) && time(h.due) && nat(h.streak) &&
       nat(h.tries) && typeof h.firstCorrect === 'boolean'))
 
   const positions: Check = p => fields(p, 'version chapters') && p.version === 1 &&
@@ -55,6 +60,7 @@ export function studyBackup(course: (Chapter | null)[]) {
 
   const checks = new Map<string, Check>([
     ['silicon-progress', progress],
+    ['silicon-engineering', validEngineeringProgress],
     ['silicon-reading-position', positions],
     ['silicon-bcd-units', x => ids(x, new Set(modules.map(m => m.id)))],
     ['silicon-mastered-terms', x => entries(x, (k,v) => !!k && !(k in Object.prototype) && v === true)],
@@ -95,7 +101,7 @@ export function studyBackup(course: (Chapter | null)[]) {
     const p = JSON.parse(data['silicon-progress'] ?? '{}')
     const bcd = JSON.parse(data['silicon-bcd-units'] ?? '[]')
     return '已完成 '+(p.completed?.length ?? 0)+' 章 · 错题 '+Object.keys(p.mistakes ?? {}).length+
-      ' 道 · 笔记 '+notes+' 条 · BCD '+bcd.length+' 单元'
+      ' 道 · 笔记 '+notes+' 条 · BCD '+bcd.length+' 单元 · 实训 '+Object.keys(JSON.parse(data['silicon-engineering']??'{}')).length+' 案例'
   }
 
   function exportText(store: Store) {

@@ -1,3 +1,5 @@
+import StudySync from './StudySync'
+import Pathway from './Pathway'
 import StudyBackup from './StudyBackup'
 import { focusGroups } from './focus'
 import { buildStudyPrompt } from './figure-study'
@@ -6,20 +8,23 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import { CausePicker, QuizCard } from './QuizCard'
-import { AgentHub, type ServerHealth } from './AgentHub'
-import { DriveHub } from './DriveHub'
-import { UploadPage } from './Upload'
+import type { ServerHealth } from './AgentHub'
+const AgentHub = lazy(()=>import('./AgentHub').then(m=>({default:m.AgentHub})))
+const DriveHub = lazy(()=>import('./DriveHub').then(m=>({default:m.DriveHub})))
+const UploadPage = lazy(()=>import('./Upload').then(m=>({default:m.UploadPage})))
 import { answerQuestion, chapterHref, chapterId, loadCourse, readLocal, readProgress, reviewIntervals, stages, titles, writeLocal, writeProgress } from './course'
 import type { Chapter, Progress, Question } from './course'
 import './style.css'
 import './review-plan.css'
 
+const ProcessStudio = lazy(()=>import('./ProcessStudio'))
+const CourseTutor = lazy(()=>import('./CourseTutor'))
 const Atlas = lazy(() => import('./Atlas'))
 const BcdCourse = lazy(() => import('./BcdCourse'))
 const Reading = lazy(() => import('./Reading'))
 const VirtualFab = lazy(() => import('./VirtualFab'))
 
-type ReviewPlan = 'short' | 'long'
+type ReviewPlan = 'short' | 'long' | 'fsrs'
 
 type ReviewDayBucket = {
   key: string
@@ -115,12 +120,15 @@ function CourseDashboard({ chapters, progress }: { chapters: (Chapter | null)[];
       <strong>{Math.round(count / total * 100)}%</strong>
     </section>
     <div className="course-subnav">
+      <a href="#/studio">工艺仿真</a>
+      <a href="#/tutor">课程导师</a>
       <a href="#/atlas">原书索引</a>
       <a href="#/bcd">BCD 工艺整合</a>
       <a className="vfab-entry" href="#/pipeline">🏭 虚拟晶圆厂</a>
       <a href="#/glossary">🃏 术语闪卡</a>
       <a href="#/review">🎯 错题复习</a>
     </div>
+    <Pathway chapters={chapters} progress={progress}/>
     <StudyBackup chapters={chapters} />
     <div className="directory">
       {stages.map((stage, index) => <section className="stage" key={stage.name}>
@@ -302,7 +310,7 @@ function App() {
   }
 
   // Determine active top-level section: 'agent' | 'drive' | 'course'
-  const isCourseRoute = chapterPath === '/atlas' || chapterPath === '/bcd' || view === '/course' || view === '/pipeline' || view === '/glossary' || view === '/review' || n > 0
+  const isCourseRoute = ['/atlas','/bcd','/studio','/tutor'].includes(chapterPath) || view === '/course' || view === '/pipeline' || view === '/glossary' || view === '/review' || n > 0
   const isDriveRoute = view === '/drive' || view === '/upload'
   const activeTab: 'agent' | 'drive' | 'course' = isCourseRoute
     ? 'course'
@@ -316,7 +324,7 @@ function App() {
     const q = normalize(query)
     return !q || fuzzyMatch(normalize(t.term), q) || fuzzyMatch(normalize(t.en), q)
   }) ?? []
-  const reviewPlan: ReviewPlan = progress.reviewPlan === 'long' ? 'long' : 'short'
+  const reviewPlan: ReviewPlan = progress.reviewPlan ?? 'short'
   const intervals = reviewIntervals(progress)
   const reviewItems = view === '/review' ? getReviewItems(course?.chapters ?? [], progress, reviewAnswers, reviewNow) : []
   const dueCount = reviewItems.filter(item => item.due).length
@@ -427,10 +435,16 @@ function App() {
               </div>
             </div>
 
+            {isServer && course && <StudySync chapters={course.chapters} home={view==='/course'||view==='/'}/>}
             {!course ? <p className="panel" role="status">正在加载课程…</p>
-              : chapterPath === '/atlas' || chapterPath === '/bcd' ? (
+              : ['/atlas','/bcd','/studio','/tutor'].includes(chapterPath) ? (
                 <Suspense fallback={<p role="status">正在载入专题…</p>}>
-                  {chapterPath === '/atlas' ? <Atlas key={view} sectionId={sectionId} chapters={course.chapters} /> : <BcdCourse />}
+                  {chapterPath === '/studio' ? <ProcessStudio/> : chapterPath === '/tutor' ?
+                    <CourseTutor chapters={course.chapters} progress={progress} onStudy={isServer ? prompt=>{
+                      setHandoffConv(null)
+                      setStudyDraft({prompt,back:'#/tutor'})
+                      location.hash='#/agent'
+                    } : undefined}/> : chapterPath === '/atlas' ? <Atlas key={view} sectionId={sectionId} chapters={course.chapters} /> : <BcdCourse />}
                 </Suspense>
               ) : n > 0 ? chapter ? (
                 <Suspense fallback={<p className="panel" role="status">正在加载章节…</p>}>
@@ -502,7 +516,7 @@ function App() {
                     <div className="review-plan-card">
                       <div className="review-card-head">
                         <h2>复习计划</h2>
-                        <span className="review-plan-badge">{intervals.join(' → ')} 天 · {intervals.length} 轮毕业</span>
+                        <span className="review-plan-badge">{reviewPlan==='fsrs'?'FSRS · 动态间隔':intervals.join(' → ')+' 天 · '+intervals.length+' 轮毕业'}</span>
                       </div>
                       <div className="review-plan-switch" role="group" aria-label="复习计划">
                         <button
@@ -523,9 +537,13 @@ function App() {
                           <strong>长期计划</strong>
                           <span>间隔 1、3、7、14、30 天 · 连续 5 次到期答对毕业</span>
                         </button>
+                        <button type="button" className={'review-plan-option '+(reviewPlan==='fsrs'?'active':'')}
+                          aria-pressed={reviewPlan==='fsrs'} onClick={()=>setProgress(p=>({...p,reviewPlan:'fsrs'}))}>
+                          <strong>FSRS 自适应</strong><span>根据每题的遗忘与回忆记录排期</span>
+                        </button>
                       </div>
                       <p className="review-plan-note">
-                        答错后按 {intervals.join(' → ')} 天间隔复习，连续 {intervals.length} 次到期答对即可移出错题池。切换计划不改当前排期和连续通过次数；提前练习答对不计次数，答错重新计时；复习不影响章节分数。
+                        {reviewPlan==='fsrs' ? '到期答对记为 Good，答错记为 Again。提前答对和提示练习不改排期。持续安排复习，无固定毕业轮数。切换计划保留当前到期时间。' : <>答错后按 {intervals.join(' → ')} 天间隔复习，连续 {intervals.length} 次到期答对即可移出错题池。切换计划不改当前排期和连续通过次数；提前练习答对不计次数，答错重新计时；复习不影响章节分数。</>}
                       </p>
                     </div>
 
@@ -670,8 +688,8 @@ function App() {
                               {isDue ? '当前已到期' : '下次复习 ' + new Date(dueAt).toLocaleString('zh-CN')}
                             </span>
                             <span>连续通过 {streak} 次</span>
-                            <span>剩余 {remainingRounds} 轮</span>
-                            <span>{nextInterval !== undefined ? `下次到期答对隔 ${nextInterval} 天` : '下次到期答对即毕业'}</span>
+                            {reviewPlan==='fsrs'?<span>FSRS 动态排期</span>:<><span>剩余 {remainingRounds} 轮</span>
+                            <span>{nextInterval !== undefined ? `下次到期答对隔 ${nextInterval} 天` : '下次到期答对即毕业'}</span></>}
                           </>
                         )}
                       </div>
@@ -701,4 +719,4 @@ function App() {
   )
 }
 
-createRoot(document.getElementById('root')!).render(<App />)
+createRoot(document.getElementById('root')!).render(<Suspense fallback={<p role="status">加载中…</p>}><App /></Suspense>)
