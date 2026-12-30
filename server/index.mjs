@@ -88,6 +88,24 @@ const COOKIE_NAME = 'sh_session'
 const SESSION_TTL_MS = 7 * 24 * 3600 * 1000
 const loginAttempts = new Map()
 
+function isHttpsRequest(req) {
+  const forwardedProto = req.get('x-forwarded-proto')?.split(',', 1)[0].trim().toLowerCase()
+  if (req.secure === true || forwardedProto === 'https') return true
+
+  const cfVisitor = req.get('cf-visitor')
+  if (!cfVisitor) return false
+  try {
+    return JSON.parse(cfVisitor)?.scheme === 'https'
+  } catch {
+    return false
+  }
+}
+
+function setSessionCookie(req, res, token, maxAge) {
+  const secure = isHttpsRequest(req) ? '; Secure' : ''
+  res.setHeader('Set-Cookie', `${COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`)
+}
+
 function signSession(exp) {
   const payload = String(exp)
   const sig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('hex')
@@ -195,12 +213,12 @@ app.post('/api/auth/login', (req, res) => {
   }
   loginAttempts.delete(ip)
   const token = signSession(now + SESSION_TTL_MS)
-  res.setHeader('Set-Cookie', `${COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}`)
+  setSessionCookie(req, res, token, Math.floor(SESSION_TTL_MS / 1000))
   res.json({ ok: true })
 })
 
-app.post('/api/auth/logout', (_req, res) => {
-  res.setHeader('Set-Cookie', `${COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`)
+app.post('/api/auth/logout', (req, res) => {
+  setSessionCookie(req, res, '', 0)
   res.json({ ok: true })
 })
 

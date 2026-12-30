@@ -80,13 +80,20 @@ async function smoke() {
   let base
   let cookie
 
-  function request(route, method = 'GET', body, auth = cookie) {
+  function request(route, method = 'GET', body, auth = cookie, headers) {
     return fetch(base + route, {
       method,
-      headers: { ...(auth && { cookie: auth }), ...(body !== undefined && { 'Content-Type': 'application/json' }) },
+      headers: { ...(auth && { cookie: auth }), ...(body !== undefined && { 'Content-Type': 'application/json' }), ...headers },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(15_000),
     })
+  }
+  function assertSessionCookie(response, maxAge, secure, label) {
+    assert.equal(response.status, 200, label)
+    const [pair = '', ...attributes] = (response.headers.get('set-cookie') || '').split(';').map(part => part.trim())
+    assert.ok(maxAge === 0 ? pair === 'sh_session=' : /^sh_session=.+$/.test(pair), label + ' cookie value')
+    assert.deepEqual(attributes, ['Path=/', 'HttpOnly', 'SameSite=Lax', `Max-Age=${maxAge}`, ...(secure ? ['Secure'] : [])], label)
+    return pair
   }
   async function json(route, method = 'GET', body, status = 200, auth = cookie) {
     const response = await request(route, method, body, auth).catch(err => {
@@ -215,10 +222,21 @@ async function smoke() {
     await json('/api/conversations', 'GET', undefined, 401, 'sh_session=%bad')
     assert.deepEqual(await json('/api/auth/login', 'POST', { password: 'bad' }, 401), { error: '密码错误' })
     const login = await request('/api/auth/login', 'POST', { password: 'smoke-password' })
-    assert.equal(login.status, 200)
-    const setCookie = login.headers.get('set-cookie')
-    assert.match(setCookie, /^sh_session=.*HttpOnly; SameSite=Lax; Max-Age=604800$/)
-    cookie = setCookie.split(';')[0]
+    cookie = assertSessionCookie(login, 604800, false, 'HTTP login')
+    for (const [label, headers, secure] of [
+      ['forwarded HTTPS', { 'X-Forwarded-Proto': 'https' }, true],
+      ['forwarded HTTPS first', { 'X-Forwarded-Proto': 'HTTPS , http' }, true],
+      ['forwarded HTTP first', { 'X-Forwarded-Proto': 'http, https' }, false],
+      ['Cloudflare HTTPS', { 'CF-Visitor': '{"scheme":"https"}' }, true],
+      ['Cloudflare HTTP', { 'CF-Visitor': '{"scheme":"http"}' }, false],
+      ['malformed Cloudflare header', { 'CF-Visitor': '{bad' }, false],
+    ]) {
+      const login = await request('/api/auth/login', 'POST', { password: 'smoke-password' }, null, headers)
+      const session = assertSessionCookie(login, 604800, secure, label + ' login')
+      const logout = await request('/api/auth/logout', 'POST', undefined, session, headers)
+      assertSessionCookie(logout, 0, secure, label + ' logout')
+    }
+    console.log('PASS Secure cookie for forwarded HTTPS and Cloudflare login and logout')
     await json('/api/study','GET',undefined,401,null)
     const backup={format:'semiconductor-study',version:1,created:Date.now(),data:{'silicon-progress':'{}'}}
     assert.equal((await json('/api/study')).revision,0)
@@ -420,7 +438,7 @@ async function smoke() {
     assert.match(recovered.messages.at(-1).logs, /服务重启，任务已中断/)
     assert.ok(!(await fs.readdir(sessions)).some(name => name.endsWith('.tmp')))
     const logout = await request('/api/auth/logout', 'POST')
-    assert.match(logout.headers.get('set-cookie'), /Max-Age=0/)
+    assertSessionCookie(logout, 0, false, 'HTTP logout')
     console.log('PASS running deletion, timeout, process restart, disk reload and logout')
     const heartbeat = await stream(a, 25_000)
     await heartbeat.next('snapshot')
