@@ -7,6 +7,32 @@ const contentDir = new URL('../content/', import.meta.url)
 const contentFile = /^(ch(?:0[1-9]|1[01])|glossary|meta)\.json$/
 const readContent = (name: string) => readFileSync(new URL(name, contentDir), 'utf8').replace(/^\uFEFF/, '')
 
+const offlineScripts = new Set<string>()
+function courseScriptGraph(): Plugin {
+  return {
+    name: 'course-script-graph',
+    generateBundle(_options, bundle) {
+      offlineScripts.clear()
+      const visit = (file: string, followDynamic: boolean) => {
+        const chunk = bundle[file]
+        if (!chunk || chunk.type !== 'chunk' || offlineScripts.has(file)) return
+        offlineScripts.add(file)
+        chunk.imports.forEach(dependency => visit(dependency, followDynamic))
+        if (/\/mermaid\.core-/.test(file)) {
+          // All textbook diagrams are flowcharts using Mermaid's default Dagre layout.
+          chunk.dynamicImports.filter(dependency => /\/(flowDiagram|dagre)-/.test(dependency))
+            .forEach(dependency => visit(dependency, false))
+        } else if (followDynamic) {
+          chunk.dynamicImports.forEach(dependency => visit(dependency, true))
+        }
+      }
+      Object.values(bundle).forEach(chunk => {
+        if (chunk.type === 'chunk' && chunk.isEntry) visit(chunk.fileName, true)
+      })
+    },
+  }
+}
+
 function courseContent(): Plugin {
   return {
     name: 'course-content',
@@ -42,6 +68,7 @@ export default defineConfig({
   base: process.env.SITE_BASE || './',
   plugins: [
     courseContent(),
+    courseScriptGraph(),
     VitePWA({
       injectRegister: false,
       registerType: 'prompt',
@@ -63,9 +90,24 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{html,css,js,woff2,woff,ttf,svg,png,jpg,json,webmanifest}'],
+        // VitePWA already adds its generated manifest and icons.
+        globPatterns: ['index.html', 'assets/*.{css,js,woff2}', 'data/*.json', 'photos/*.jpg'],
+        globIgnores: ['**/TEM_of_silicon_nanowire_*.jpg'],
+        manifestTransforms: [entries => ({
+          manifest: entries.filter(entry => !entry.url.endsWith('.js') || offlineScripts.has(entry.url)),
+        })],
+        runtimeCaching: [{
+          urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/assets\/[^/]+-[\w-]+\.js$/.test(url.pathname),
+          handler: 'CacheFirst',
+          options: { cacheName: 'course-on-demand-scripts', expiration: { maxEntries: 40, maxAgeSeconds: 30 * 86400 } },
+        }, {
+          urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/photos\/TEM_of_silicon_nanowire_.*\.jpg$/.test(url.pathname),
+          handler: 'CacheFirst',
+          options: { cacheName: 'course-full-resolution-photos', expiration: { maxEntries: 5, maxAgeSeconds: 30 * 86400 } },
+        }],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         navigateFallback: 'index.html',
+        navigateFallbackDenylist: [/\/photos\//, /^\/api\//],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
       },

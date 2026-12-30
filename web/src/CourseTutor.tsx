@@ -79,7 +79,7 @@ export default function CourseTutor({chapters,progress,onStudy}:Props) {
       {['瞬态增强扩散 TED','电迁移','式 11.23'].map(t=><button type="button" key={t} className="quiet" onClick={()=>search(t)}>{t}</button>)}
       <button type="button" className="quiet" onClick={()=>search('')}>我的推荐</button>
     </div>
-    {!source ? <p role="status">没有找到匹配内容。试试教材中的中英文术语或完整式号，也可以<a href="#/atlas">查阅索引</a>。</p> :
+    {!source ? <p role="status">当前教材与本地索引中未找到匹配内容。可换用工艺术语、完整式号或章节号（如第 8.6 节），也可以<a href="#/atlas">查阅索引</a>。</p> :
       <div className="tutor-layout">
         <aside>
           <h2>{query.trim() ? '相关课程' : plan.count ? '优先巩固' : '推荐起点'}</h2>

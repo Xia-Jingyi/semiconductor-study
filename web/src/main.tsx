@@ -270,11 +270,24 @@ function App() {
       window.scrollTo(0, 0)
     }
     addEventListener('hashchange', onRoute)
+    let registration: ServiceWorkerRegistration | undefined
+    let checkedAt = Date.now()
+    const checkUpdate = () => {
+      if (!registration || document.visibilityState !== 'visible' || !navigator.onLine ||
+        Date.now() - checkedAt < 5 * 60_000) return
+      checkedAt = Date.now()
+      void registration.update().catch(() => {})
+    }
+    document.addEventListener('visibilitychange', checkUpdate)
     const refresh = registerSW({
       immediate: true,
+      onRegisteredSW: (_url, sw) => { registration = sw },
       onNeedRefresh: () => setUpdate(() => () => { void refresh(true) }),
     })
-    return () => removeEventListener('hashchange', onRoute)
+    return () => {
+      removeEventListener('hashchange', onRoute)
+      document.removeEventListener('visibilitychange', checkUpdate)
+    }
   }, [])
 
   useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; writeLocal('dark', dark) }, [dark])

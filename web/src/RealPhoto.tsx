@@ -4,6 +4,7 @@ import './real-photo.css'
 
 type RealPhotoInfo = {
   file: string
+  preview?: string
   subject: string
   observation: string
   author: string
@@ -39,6 +40,7 @@ const REAL_PHOTOS: Record<string, RealPhotoInfo> = {
   },
   'ch06-s7': {
     file:'TEM_of_silicon_nanowire_(5887830328).jpg',
+    preview:'nist-nanowire-preview.jpg',
     subject:'硅纳米线与多层介质 · TEM',
     observation:'沿硅纳米线向外观察包围它的介质叠层，留意各层在不同方向的连续性。NIST 对原始透射电镜图作了着色，不能根据颜色推断元素、介电常数或具体沉积方法。',
     author:'NIST / National Institute of Standards and Technology',
@@ -65,7 +67,7 @@ export default function RealPhoto({sectionId, context}: {sectionId: string; cont
         <figure className="real-photo-figure">
           <img
             className="real-photo-img"
-            src={'./photos/' + photo.file}
+            src={'./photos/' + (photo.preview ?? photo.file)}
             alt={photo.subject + '：Wikimedia Commons 实拍照片'}
             loading="lazy"
           />
@@ -76,7 +78,9 @@ export default function RealPhoto({sectionId, context}: {sectionId: string; cont
         <span>作者：{photo.author}</span>
         <span>原图：<a href={commonsUrl} target="_blank" rel="noreferrer">{photo.file}</a></span>
         <span>许可证：<a href={photo.licenseUrl} target="_blank" rel="noreferrer">{photo.license}</a></span>
-        <span>Wikimedia Commons 来源，未另修改</span>
+        {photo.preview
+          ? <span>预览已缩放。<a href={'./photos/' + photo.file} target="_blank" rel="noreferrer">查看全尺寸照片</a></span>
+          : <span>Wikimedia Commons 来源，未另修改</span>}
       </div>
     </div>
   )

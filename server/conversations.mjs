@@ -202,7 +202,7 @@ export function mountConversations(app, {
     conversation.status = running.has(id) ? 'running' : remaining ? 'queued' : status === 'error' ? 'error' : 'idle'
     conversation.updatedAt = now()
     checkpoint(task)
-    emit(id, 'done', { messageId: message.id, status, outputFiles, exitCode })
+    emit(id, 'done', { messageId: message.id, status, failure: message.failure, outputFiles, exitCode })
     const next = running.get(id) || queued.find(job => job.conversation.id === id)
     broadcastStatus(conversation, next?.message.id || message.id)
     if (!next) active.delete(id)
@@ -213,6 +213,7 @@ export function mountConversations(app, {
     task.controller = controller
     const timer = setTimeout(() => {
       if (controller.signal.aborted) return
+      task.message.failure = 'timeout'
       append(task, 'log', '\n[超时 ' + timeoutSec + 's，已中止任务]\n')
       controller.abort()
     }, timeoutSec * 1000)

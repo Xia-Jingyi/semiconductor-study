@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
@@ -12,6 +12,7 @@ export type Message = {
   outputFiles?: OutputFileRef[]
   meta?: string
   status?: 'queued' | 'running' | 'done' | 'error' | 'stopped'
+  failure?: 'timeout'
   createdAt: string
 }
 export type ConversationSummary = {
@@ -119,6 +120,8 @@ export function AgentHub({
   const [attached, setAttached] = useState<string[]>(initialAttach || [])
   const [toast, setToast] = useState('')
   const [sending, setSending] = useState(false)
+  const [sendNotice, setSendNotice] = useState('')
+  const [studyPaused, setStudyPaused] = useState(false)
 
   // Quick Google Drive file picker modal
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -127,6 +130,15 @@ export function AgentHub({
 
   const endRef = useRef<HTMLDivElement | null>(null)
   const esRef = useRef<EventSource | null>(null)
+  const composerRef = useRef<HTMLTextAreaElement>(null)
+  const submission = useRef<AbortController | null>(null)
+  useEffect(() => () => submission.current?.abort(), [])
+  useLayoutEffect(() => {
+    const composer = composerRef.current
+    if (!composer) return
+    composer.style.height = 'auto'
+    composer.style.height = Math.min(140, composer.scrollHeight) + 'px'
+  }, [input])
 
   function flash(msg: string) {
     setToast(msg)
@@ -134,6 +146,7 @@ export function AgentHub({
   }
 
   function openConversation(id: string) {
+    if (submission.current) return
     if (id !== activeId) {
       if (initialStudy) {
         setInput('')
@@ -147,12 +160,13 @@ export function AgentHub({
   }
 
   function startConversation() {
+    if (submission.current) return
     if (initialStudy) {
       setInput('')
       onExitStudy?.()
     }
     setStudyBack(undefined)
-    void createNewConversation()
+    void createNewConversation().catch(() => flash('创建对话失败，请重试。'))
   }
 
   async function loadConversations() {
@@ -198,6 +212,8 @@ export function AgentHub({
       setAttached([])
       setInput(initialStudy.prompt)
       setStudyBack(initialStudy.back)
+      setStudyPaused(false)
+      setSendNotice('')
     }
   }, [initialStudy])
 
@@ -208,17 +224,7 @@ export function AgentHub({
     if (!activeId) { setActive(null); return }
 
     let alive = true
-    // Load initial detail immediately
-    fetch(`/api/conversations/${encodeURIComponent(activeId)}`)
-      .then(r => (r.ok ? r.json() : null))
-      .then((d: ConversationDetail | null) => {
-        if (!alive || !d) return
-        setActive(d)
-        setMode(d.mode || 'cli')
-        setCliAgent(d.cliAgent || 'codex')
-        setCliModel(d.cliModel || '')
-      })
-      .catch(() => {})
+    let initialized = false
 
     const es = new EventSource(`/api/conversations/${encodeURIComponent(activeId)}/stream`)
     esRef.current = es
@@ -226,7 +232,14 @@ export function AgentHub({
     es.addEventListener('snapshot', e => {
       try {
         const { conversation } = JSON.parse((e as MessageEvent).data) as { conversation: ConversationDetail }
-        if (alive && conversation) setActive(conversation)
+        if (!alive || !conversation) return
+        setActive(conversation)
+        if (!initialized) {
+          initialized = true
+          setMode(conversation.mode || 'cli')
+          setCliAgent(conversation.cliAgent || 'codex')
+          setCliModel(conversation.cliModel || '')
+        }
       } catch { /* ignore */ }
     })
 
@@ -272,12 +285,12 @@ export function AgentHub({
 
     es.addEventListener('done', e => {
       try {
-        const d = JSON.parse((e as MessageEvent).data) as { messageId: string; status: Message['status']; outputFiles?: OutputFileRef[] }
+        const d = JSON.parse((e as MessageEvent).data) as { messageId: string; status: Message['status']; failure?: Message['failure']; outputFiles?: OutputFileRef[] }
         if (!alive) return
         setActive(prev => prev ? {
           ...prev,
           status: d.status === 'error' ? 'error' : 'idle',
-          messages: prev.messages.map(m => (m.id === d.messageId ? { ...m, status: d.status, outputFiles: d.outputFiles ?? m.outputFiles } : m)),
+          messages: prev.messages.map(m => (m.id === d.messageId ? { ...m, status: d.status, failure: d.failure, outputFiles: d.outputFiles ?? m.outputFiles } : m)),
         } : prev)
         void loadConversations()
       } catch { /* ignore */ }
@@ -293,13 +306,14 @@ export function AgentHub({
     endRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [active?.messages.length, active?.messages[active?.messages.length - 1]?.content])
 
-  async function createNewConversation() {
+  async function createNewConversation(signal?: AbortSignal) {
     const res = await fetch('/api/conversations', {
       method: 'POST',
+      signal,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ title: '新对话', mode, cliAgent, cliModel }),
     })
-    if (!res.ok) { flash('❌ 创建对话失败'); return null }
+    if (!res.ok) throw Error(res.status === 401 ? '登录已过期，请重新登录。' : '创建对话失败，请重试。')
     const created = await res.json() as ConversationDetail
     setConvs(prev => [created, ...prev])
     setActiveId(created.id)
@@ -310,6 +324,7 @@ export function AgentHub({
 
   async function deleteConversation(id: string, e: React.MouseEvent) {
     e.stopPropagation()
+    if (submission.current) return
     if (!confirm('确定删除这个对话吗？')) return
     await fetch(`/api/conversations/${encodeURIComponent(id)}`, { method: 'DELETE' })
     setConvs(prev => {
@@ -399,44 +414,70 @@ export function AgentHub({
   async function handleSend(e: React.FormEvent) {
     e.preventDefault()
     const prompt = input.trim()
-    if (!prompt || sending) return
+    if (!prompt || submission.current || isBusy || (initialStudy && studyPaused)) return
+    const controller = new AbortController()
+    submission.current = controller
+    const timeout = setTimeout(() => controller.abort('timeout'), 15_000)
     setSending(true)
+    setSendNotice('')
+    let submitted = false
     try {
       let targetId = activeId
       if (!targetId) {
-        const created = await createNewConversation()
-        if (!created) return
+        const created = await createNewConversation(controller.signal)
         targetId = created.id
       }
-      const filesToSend = [...attached]
-      setInput('')
-      setAttached([])
+      submitted = true
       const res = await fetch(`/api/conversations/${encodeURIComponent(targetId)}/messages`, {
         method: 'POST',
+        signal: controller.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           prompt,
           mode,
           cliAgent,
           cliModel: cliAgent === 'agy' ? cliModel : '',
-          attachedFiles: filesToSend,
+          attachedFiles: attached,
         }),
       })
-      const data = await res.json().catch(() => ({})) as { conversation?: ConversationDetail; error?: string }
-      if (!res.ok) { flash(`❌ ${data.error || '发送失败'}`); return }
-      if (data.conversation) setActive(data.conversation)
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({})) as { error?: string }
+        throw Error(res.status === 401 ? '登录已过期，请重新登录。' : data.error || '发送失败，请重试。')
+      }
+      setInput('')
+      setAttached([])
       if (initialStudy) onExitStudy?.()
       void loadConversations()
+    } catch (error) {
+      const uncertain = submitted ? '请先查看对话是否已收到，再决定是否重试。' : '可以重试。'
+      if (controller.signal.reason === 'timeout') setSendNotice('工作台请求超时。草稿已保留。' + uncertain)
+      else if (controller.signal.aborted) setSendNotice('已中止发送请求。草稿已保留。' + uncertain)
+      else if (error instanceof TypeError) setSendNotice('无法连接工作台。草稿已保留。' + uncertain)
+      else setSendNotice(error instanceof Error ? error.message : '发送失败，请重试。')
     } finally {
+      clearTimeout(timeout)
+      submission.current = null
       setSending(false)
     }
   }
 
   async function handleStop() {
     if (!activeId) return
-    await fetch(`/api/conversations/${encodeURIComponent(activeId)}/stop`, { method: 'POST' })
-    flash('已发送停止信号')
-    void loadConversations()
+    try {
+      const response = await fetch(`/api/conversations/${encodeURIComponent(activeId)}/stop`, { method: 'POST', signal: AbortSignal.timeout(15_000) })
+      flash(response.ok ? '已发送停止信号' : '停止请求失败，请重试。')
+      void loadConversations()
+    } catch { flash('停止请求未完成，请查看任务状态后重试。') }
+  }
+
+  async function copyDraft() {
+    try {
+      await navigator.clipboard.writeText(input)
+      setSendNotice('已复制草稿。')
+    } catch {
+      composerRef.current?.select()
+      setSendNotice('请手动复制已选中的草稿。')
+    }
   }
 
   const isBusy = active?.status === 'running' || active?.status === 'queued'
@@ -524,7 +565,14 @@ export function AgentHub({
         </div>
         {studyBack && <div className="study-return">
           <a href={studyBack}>{studyBack === '#/pipeline' ? '返回虚拟晶圆厂' : '返回课程'}</a>
-          {initialStudy && <span>本节练习草稿可编辑，发送后 AI 才会开始提问。</span>}
+          {initialStudy && <>
+            <span>{studyPaused ? '已取消发送确认，草稿保留在本页。' : '请核对草稿和所选引擎，再确认发送。'}</span>
+            <button type="button" className="btn-soft" disabled={sending} onClick={() => setStudyPaused(!studyPaused)}>
+              {studyPaused ? '恢复发送确认' : '取消草稿'}
+            </button>
+            <button type="button" className="btn-soft" onClick={() => void copyDraft()}>复制草稿</button>
+            <a href="#/atlas" target="_blank" rel="noopener">对照教材索引</a>
+          </>}
         </div>}
 
         {toast && <div className="hub-toast" role="status">{toast}</div>}
@@ -543,7 +591,7 @@ export function AgentHub({
             </div>
           ) : (
             <div className="msg-list">
-              {active.messages.map(m => (
+              {active.messages.map((m, index) => (
                 <div key={m.id} className={`msg-row ${m.role}`}>
                   <div className={`msg-bubble ${m.role}`}>
                     {m.role === 'assistant' && (
@@ -552,6 +600,7 @@ export function AgentHub({
                         {m.status === 'running' && <span className="pill-status running">● 运行中</span>}
                         {m.status === 'queued' && <span className="pill-status queued">⏳ 排队中</span>}
                         {m.status === 'stopped' && <span className="pill-status">已停止</span>}
+                        {m.status === 'error' && <span className="pill-status">{m.failure === 'timeout' ? '任务超时，已中止' : '任务失败'}</span>}
                       </div>
                     )}
 
@@ -573,6 +622,17 @@ export function AgentHub({
                         </Markdown>
                       )}
                     </div>
+                    {m.role === 'assistant' && /(?:章节|第\s*\d+(?:\.\d+)?\s*[章节]|式\s*[(（]?[aA]?\d+\.\d+|书页|p\.\s*\d+|\d+\s*页)/i.test(m.content) &&
+                      <p>引用需对照教材原文核对。 <a href="#/atlas" target="_blank" rel="noopener">查阅章节、式号和书页索引</a></p>}
+                    {m.role === 'assistant' && (m.status === 'error' || m.status === 'stopped') && index === active.messages.length - 1 &&
+                      <button type="button" className="btn-soft" disabled={!!input.trim()} onClick={() => {
+                        const previous = active.messages[index - 1]
+                        if (previous?.role === 'user') {
+                          setInput(previous.content)
+                          setAttached(previous.attachments ?? [])
+                          composerRef.current?.focus()
+                        }
+                      }}>取回上次草稿</button>}
 
                     {m.outputFiles && m.outputFiles.length > 0 && (
                       <div className="out-file-cards">
@@ -607,6 +667,7 @@ export function AgentHub({
 
         {/* Bottom Composer */}
         <div className="composer-wrap">
+          {sendNotice && <p role="status">{sendNotice}</p>}
           {attached.length > 0 && (
             <div className="attach-chips">
               {attached.map(p => (
@@ -626,21 +687,22 @@ export function AgentHub({
               <button type="button" className="icon-btn" title="从 Google 云盘选择文件" onClick={() => void openDrivePicker()}>☁️</button>
             </div>
             <textarea
+              ref={composerRef}
               rows={1}
               value={input}
-              onChange={e => {
-                setInput(e.target.value)
-                e.target.style.height = 'auto'
-                e.target.style.height = `${Math.min(140, e.target.scrollHeight)}px`
-              }}
+              readOnly={sending}
+              onChange={e => setInput(e.target.value)}
               placeholder={`向 ${mode === 'api' ? '大模型 API' : cliAgent} 发送指令…`}
-              onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) void handleSend(e) }}
+              onKeyDown={e => { if (!initialStudy && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) void handleSend(e) }}
             />
             {isBusy ? (
               <button type="button" className="btn-danger" onClick={() => void handleStop()}>⏹ 停止</button>
             ) : (
-              <button type="submit" className="btn-primary" disabled={!input.trim() || sending}>发送</button>
+              <button type="submit" className="btn-primary" disabled={!input.trim() || sending || (initialStudy != null && studyPaused)}>
+                {initialStudy ? '确认发送草稿' : '发送'}
+              </button>
             )}
+            {sending && <button type="button" className="btn-soft" onClick={() => submission.current?.abort()}>中止发送请求</button>}
           </form>
         </div>
       </div>

@@ -24,7 +24,21 @@ export type Source = {
 }
 
 function normalize(text: string) {
-  return text.normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim()
+  return text.normalize('NFKC').toLowerCase()
+    .replace(/[‐‑‒–—−]/g, '-')
+    .replace(/\\(?:text|mathrm)\{([a-z0-9-]+)\}/g, '$1').replace(/([a-z0-9])(?:_\{?(\d+)\}?|\^\{?(\+)\}?)/g, '$1$2$3')
+    .replace(/([a-z])\s*-\s*(?=[a-z])/g, '$1-')
+    .replace(/\bpn\b/g, 'p-n')
+    .replace(/\s+/g,' ').trim()
+}
+
+// Alternate labels for concepts taught in these sections.
+const aliases: Record<string, string> = {
+  'ch01-s3': 'p-n',
+  'ch07-s1': 'p-n',
+  'ch08-s6': 'ted',
+  'ch11-s2': 'i-v',
+  'ch11-s3': 'via',
 }
 
 export function buildSources(chapters: (Chapter|null)[]): Source[] {
@@ -32,23 +46,30 @@ export function buildSources(chapters: (Chapter|null)[]): Source[] {
     const { id, title, deepDive, keyTakeaways } = section
     const related = topics.filter(t => t[3].includes(id)).map(t => t[2])
     const formulas = equations.filter(e => e[3] === id)
-    const keywords = normalize([title, ...related, prompts[id], deepDive.title, ...formulas.map(e => e[2])].join(' '))
+    const keywords = normalize([title, aliases[id], prompts[id], deepDive.title, ...formulas.map(e => e[2])].join(' '))
     const body = normalize([section.intuition, section.engineering, deepDive.content].join(' '))
     return { section, id, title, reference:deepDive.bookRef, points:keyTakeaways, formulas, topics:normalize(related.join(" ")), keywords, body }
   }) ?? [])
 }
 
-// Bigrams keep Han word matches across phrases. Preserve Latin process acronyms.
+// Keep compound process symbols and match Latin terms as whole tokens.
+const latin = /[a-z](?:[a-z0-9]+(?:-[a-z0-9]+)*\+?|(?:-[a-z0-9]+)+\+?|\+)/g
+const elements = new Set('硼磷砷铜硅氧铝镓锗氮钨钛钽钴镍碳氟氢')
 const common = new Set(['什么','么是','为何','为什么','为什','如何','怎么','怎样','哪个','哪些','多少','请问','解释','影响','的关','关系','一个','出现','可以','吗','公式','推导','原理','原因','可能','导致','是否','以及','不同','之间','the','is','how','what','why'])
 function terms(query: string) {
-  const tokens = normalize(query).match(/[a-z][a-z0-9]+|[\p{Script=Han}]+/gu) ?? []
-  return [...new Set(tokens.flatMap(t => /^[a-z]/.test(t) ? [t] :
+  const tokens = normalize(query).match(new RegExp(latin.source + '|[\\p{Script=Han}]+', 'gu')) ?? []
+  return [...new Set(tokens.flatMap(t => /^[a-z]/.test(t) || elements.has(t) ? [t] :
     Array.from({length:t.length-1}, (_,i) => t.slice(i,i+2))))
   ].filter(token => !common.has(token))
 }
 
 function score(text: string, tokens: string[]) {
-  return tokens.reduce((sum,t) => sum + Number(text.includes(t)) * (/^[a-z]/.test(t) ? 3 : 1),0)
+  return matches(text, tokens).reduce((sum,t) => sum + (/^[a-z]/.test(t) ? 3 : 1),0)
+}
+
+function matches(text: string, tokens: string[]) {
+  const words = new Set(text.match(latin) ?? [])
+  return tokens.filter(t => /^[a-z]/.test(t) ? words.has(t) : text.includes(t))
 }
 
 export function recommend(index: Source[], chapters: (Chapter|null)[], progress: Progress, now = Date.now()) {
@@ -65,6 +86,20 @@ export function recommend(index: Source[], chapters: (Chapter|null)[], progress:
 
 export function retrieve(index: Source[], query: string, startId?: string): Source[] {
   const term = normalize(query)
+  if (!term) return index.filter(source => source.id === startId)
+  const sectionNumber = term.match(/^(?:第\s*|章节\s*)(\d{1,2})\.(\d+)\s*节?$/)
+  if (sectionNumber) return index.filter(source => source.id === 'ch'+sectionNumber[1].padStart(2,'0')+'-s'+sectionNumber[2])
+  const page = (term.match(/^(?:(?:原书|书页|第)\s*(?:p\.\s*)?|p\.\s*)(\d{1,4})\s*页?$/)
+    ?? term.match(/^(\d{1,4})\s*页$/)
+    ?? term.match(/^(\d{2,4})$/))?.[1]
+  if (page) {
+    const matchingTopics = topics.filter(topic => topic[1] === Number(page))
+    return index.flatMap(source => {
+      const formulas = source.formulas.filter(eq => eq[1] === Number(page))
+      if (!formulas.length && !matchingTopics.some(topic => topic[3].includes(source.id))) return []
+      return [{...source, formulas, reference:'原书 p.'+page+' · '+source.reference}]
+    }).slice(0,4)
+  }
   // Numeric quantities such as 0.5 μm are not equation references.
   const number = (term.match(/(?:公式|式|\beq\.?)\s*[(]?([aA]?\d+\.\d+)\b/i)
     ?? term.match(/^[(]?([aA]?\d+\.\d+)[)]?$/))?.[1]?.toUpperCase()
@@ -77,12 +112,19 @@ export function retrieve(index: Source[], query: string, startId?: string): Sour
     return [{...source, formulas:[eq], reference:ref+' · '+source.reference}]
   }
   const tokens = terms(term)
+  const required = tokens.some(token => /^[a-z]/.test(token)) || tokens.length < 4 ? 1 : 2
   const scored = index.map(s => {
     const points = s.points.map(p => ({p,score:score(normalize(p), tokens)})).sort((a,b) => b.score-a.score)
     const formulas = s.formulas.map(e => ({e,score:score(normalize(e[2]),tokens)})).sort((a,b)=>b.score-a.score)
-    const weight = score(s.topics,tokens)*6 + score(s.keywords,tokens)*4 + (points[0]?.score ?? 0)*3 + score(s.body,tokens)
+    const searchable = [s.topics, s.keywords, s.body, ...s.points.map(normalize)].join(' ')
+    const matched = matches(searchable, tokens)
+    // Short Chinese names such as 电迁移 need the complete phrase, not just 迁移.
+    const shortName = /^[\p{Script=Han}]{2,4}$/u.test(term)
+    const weight = matched.length >= required && (!shortName || searchable.includes(term))
+      ? score(s.topics,tokens)*6 + score(s.keywords,tokens)*4 + (points[0]?.score ?? 0)*3 + score(s.body,tokens)
+      : 0
     return {
-      weight:weight + (s.id===startId ? 10000 : 0),
+      weight:weight && (weight + (s.id===startId ? 10000 : 0)),
       result:{...s, points:points.map(i=>i.p), formulas:formulas.map(i=>i.e)}
     }
   })
@@ -124,6 +166,6 @@ export function overlaps(source:Source, answer:string) {
   const tokens = terms(answer)
   return source.points.slice(0,3).map(point => {
     const comparable = normalize(point)
-    return tokens.filter(token=>comparable.includes(token)).slice(0,4)
+    return matches(comparable,tokens).slice(0,4)
   })
 }

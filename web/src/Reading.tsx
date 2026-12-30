@@ -32,7 +32,7 @@ import { figureHref } from './review-concepts'
 let diagramId = 0
 let renderQueue = Promise.resolve()
 
-function Flowchart({ diagram, dark }: { diagram: Diagram; dark: boolean }) {
+function Flowchart({ diagram, dark, hideCaption }: { diagram: Diagram; dark: boolean; hideCaption?: boolean }) {
   const [result, setResult] = useState<{ source: Diagram; dark: boolean; svg: string }>()
   useEffect(() => {
     let active = true
@@ -53,12 +53,20 @@ function Flowchart({ diagram, dark }: { diagram: Diagram; dark: boolean }) {
   }, [diagram, dark])
 
   const ready = result?.source === diagram && result.dark === dark
-  return <figure className="flowchart">
-    <figcaption>{diagram.title}</figcaption>
+  return <figure className="flowchart" aria-label={hideCaption ? diagram.title : undefined}>
+    {!hideCaption && <figcaption>{diagram.title}</figcaption>}
     {!ready ? <p role="status">正在绘制图解…</p> : result.svg
       ? <div className="svg-diagram" dangerouslySetInnerHTML={{ __html: result.svg }} />
       : <details><summary>图解暂时无法显示 · 查看流程文本</summary><pre>{diagram.code}</pre></details>}
   </figure>
+}
+
+function OverviewChart({ diagram, dark }: { diagram: Diagram; dark: boolean }) {
+  const [open, setOpen] = useState(false)
+  return <details onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary>{diagram.title}</summary>
+    {open && <Flowchart diagram={diagram} dark={dark} hideCaption />}
+  </details>
 }
 
 type DeckItem = DeckCard & { label: string }
@@ -157,7 +165,6 @@ export default function Reading({ chapter, chapters, dark, progress, onCause, on
   }, [deck, state.cardId])
   const current = deck[Math.min(cardIndex, deck.length - 1)]
   const experimentIndex = deck.findIndex(item => item.kind === 'lithography' || item.kind === 'etch')
-  const hasInteractiveViz = true
   const visitedCardIds = useMemo(() => new Set(state.visitedCards), [state.visitedCards])
   const readingStats = useMemo(() => readingProgress(chapter, state), [chapter, state])
   const percent = readingStats.percent
@@ -513,7 +520,7 @@ export default function Reading({ chapter, chapters, dark, progress, onCause, on
               {experimentIndex >= 0 && <button type="button" className="primary" onClick={() => setCard(experimentIndex)}>
                 {chapter.id === 'ch05' ? '开始光刻焦深实验' : '开始刻蚀与 CMP 实验'}
               </button>}
-              {hasInteractiveViz ? <ChapterVisualizer chapterId={chapter.id} /> : chapter.overviewDiagram && <Flowchart diagram={chapter.overviewDiagram} dark={dark} />}
+              <ChapterVisualizer chapterId={chapter.id} />
               <div className="takeaways">
                 <h3>30 秒抓住本章重点</h3>
                 <ul>{chapter.tldr.map(line => <li key={line}>{line}</li>)}</ul>
@@ -599,9 +606,9 @@ export default function Reading({ chapter, chapters, dark, progress, onCause, on
           <p className="pipeline-label">工艺位置 · {chapter.pipelinePosition}</p>
           {bcdJump}
         </header>
-        {hasInteractiveViz && <ChapterVisualizer chapterId={chapter.id} />}
+        <ChapterVisualizer chapterId={chapter.id} />
         <div className="takeaways"><h2>本章速览</h2><ul>{chapter.tldr.map(line => <li key={line}>{line}</li>)}</ul></div>
-        {chapter.overviewDiagram && <Flowchart diagram={chapter.overviewDiagram} dark={dark} />}
+        {chapter.overviewDiagram && <OverviewChart diagram={chapter.overviewDiagram} dark={dark} />}
         {chapter.sections.map(section => <section className={hasProcessFigure(section.id) ? "lesson section-with-figure" : "lesson"} key={section.id} id={section.id}>
           <h2>{section.title}</h2>
           <p className="guide-question">{prompts[section.id]}</p>
