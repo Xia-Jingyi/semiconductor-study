@@ -1,3 +1,4 @@
+import { NoteDot } from './NotesView'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Chapter, Section } from './course'
 import { buildStudyPrompt } from './figure-study'
@@ -15,7 +16,8 @@ function Notes({ id }: { id: string }) {
   </>
 }
 
-export default function BookLayout({ chapter, active, jump, review, study, children }: {
+export default function BookLayout({ chapter, marked, active, jump, review, study, children }: {
+  marked: Set<string>
   chapter: Chapter
   active: string
   jump: (id: string) => void
@@ -72,7 +74,7 @@ export default function BookLayout({ chapter, active, jump, review, study, child
       </div>}
     </details>
     {[{ id: '', title: '本章概览' }, ...chapter.sections, { id: practice, title: '工程练习与自测' }].map(s =>
-      <button key={s.id} aria-current={active === s.id ? 'step' : undefined} onClick={() => go(s.id)}>{s.title.split('：')[0]}</button>)}
+      <button key={s.id} aria-current={active === s.id ? 'step' : undefined} onClick={() => go(s.id)}>{s.title.split('：')[0]}<NoteDot marked={marked.has(s.id || chapter.id)} /></button>)}
   </>
   const tools = <>
     <h3>{section?.title.split('：')[0] ?? (active === practice ? '工程练习' : '本章概览')}</h3>
@@ -99,7 +101,7 @@ export default function BookLayout({ chapter, active, jump, review, study, child
       {active === practice ? <button onClick={review}>快速复习</button> :
         <button onClick={() => go(next?.id ?? practice)}>{next ? '下一节' : '练习'} →</button>}
     </nav>
-    <dialog ref={dialog} className="book-sheet" aria-label={panel === 'index' ? '章节目录' : panel === 'ask' ? 'AI 提问词' : '阅读笔记'} onClose={() => setPanel(null)}>
+    <dialog ref={dialog} className="book-sheet" aria-label={panel === 'index' ? '章节目录' : panel === 'ask' ? 'AI 提问词' : '阅读笔记'} onClose={e => { if (!e.currentTarget.open) setPanel(null) }}>
       <button onClick={() => dialog.current?.close()}>关闭</button>
       {panel === 'index' ? index : panel === 'notes' ? tools : section && panel === 'ask' ? <>
         <h3>AI 提问词</h3>

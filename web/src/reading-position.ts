@@ -248,6 +248,7 @@ export function saveChapterReadingState(chapter: Chapter, state: ChapterReadingS
 
 export function initialChapterReadingState(chapter: Chapter, explicitSectionId?: string): ChapterReadingState {
   const state = loadChapterReadingState(chapter)
+  if (explicitSectionId === chapter.id) return { ...state, cardId: CARD_IDS.intro, sectionId: '' }
   const target = resolveSectionTarget(chapter, explicitSectionId)
   if (!target) return state
   const cardId = cardIdForSection(chapter, target)

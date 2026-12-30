@@ -193,6 +193,12 @@
   max-width: none;
 }
 
+.figure-zoom-dialog .svg-diagram {
+  background: var(--paper);
+  border-radius: 10px;
+  padding: 12px;
+}
+
 /* 解除正文插图在弹窗内的尺寸上限，仅作用于 dialog 内 */
 .figure-zoom-dialog .figure-zoom-content .inline-lesson-figure {
   width: 100%;

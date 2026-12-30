@@ -124,7 +124,14 @@ progress::-moz-progress-bar { background: var(--accent); }
 .takeaways ul { margin: 6px 0 0; padding-left: 1.25em; font-size: var(--read-size); }
 .flowchart { margin: 13px 0; }
 .flowchart figcaption { font-size: .9rem; color: var(--muted); margin-bottom: 7px; font-weight: 700; }
-.svg-diagram { display: grid; place-items: center; overflow: auto; }
+.svg-diagram { text-align: center; }
+.svg-diagram text { font: 14px Arial, "Microsoft YaHei", sans-serif; fill: var(--ink); text-anchor: middle; dominant-baseline: central; white-space: pre; }
+.svg-diagram polyline { stroke: var(--accent); stroke-width: 1.8; fill: none; }
+.svg-diagram .flow-tip { fill: var(--accent); }
+.svg-diagram .flow-group > rect { fill: var(--paper); stroke: var(--edge); }
+.svg-diagram .flow-node rect, .svg-diagram .flow-decision polygon { fill: var(--accent-soft); stroke: var(--accent); }
+.svg-diagram .flow-label rect { fill: var(--paper); stroke: var(--edge); }
+.svg-diagram .flow-label text { fill: var(--accent); }
 .svg-diagram svg { max-width: 100%; height: auto; }
 .flowchart pre, .prose pre, .katex-display, .table-scroll { overflow-x: auto; }
 .prose { font-size: var(--read-size); line-height: 1.8; overflow-wrap: anywhere; }
@@ -690,3 +697,9 @@ footer { margin: 22px 0 4px; font-size: .82rem; color: var(--muted); text-align:
 .other-choices { border-top: 1px solid var(--edge); padding-top: .4em; font-size: .94em; }
 .other-choices summary { cursor: pointer; color: var(--accent); padding: .5em 0; }
 .other-choices p { margin: .6em 0; }
+
+.note-dot { margin-left: .45em; font-size: .75em; color: var(--accent); }
+.notes-page :is(input, select) { flex: 1 1 15rem; min-width: 0; max-width: 100%; padding: 10px; color: var(--ink); background: var(--paper); border: 1px solid var(--edge); border-radius: 9px; }
+.notes-page .panel { display: block; margin: 12px 0; text-decoration: none; overflow-wrap: anywhere; }
+.notes-page .panel:hover { border-color: var(--accent); }
+.notes-page .panel p { white-space: pre-wrap; color: var(--ink); margin-bottom: 0; }

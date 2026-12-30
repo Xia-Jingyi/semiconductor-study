@@ -32,6 +32,7 @@ export function useStudyNote(key: string, json = false) {
     try {
       if (value) localStorage.setItem(key, json ? JSON.stringify(value) : value)
       else localStorage.removeItem(key)
+      if (!!text.trim() !== !!value.trim()) window.dispatchEvent(new Event('study-note-change'))
       setError('')
     } catch (failure) {
       setError('本次笔记未保存，请先复制当前内容。' + storageError(failure))

@@ -1,3 +1,5 @@
+import { NoteDot, useNotes } from './NotesView'
+import { buildStudyPrompt } from './figure-study'
 import { experiments } from './process-studio'
 import ViaLab from './ViaLab'
 import StudyStop from './StudyStop'
@@ -29,44 +31,37 @@ import RealPhoto from './RealPhoto'
 import { sectionProgress, shortSectionTitle } from './learning-path'
 import { prerequisites } from './prerequisites'
 import { figureHref } from './review-concepts'
+import FigureZoom from './FigureZoom'
+import { renderFlowchart } from './flowchart'
 
-let diagramId = 0
-let renderQueue = Promise.resolve()
-
-function Flowchart({ diagram, dark, hideCaption }: { diagram: Diagram; dark: boolean; hideCaption?: boolean }) {
-  const [result, setResult] = useState<{ source: Diagram; dark: boolean; svg: string }>()
+function Flowchart({ diagram, hideCaption }: { diagram: Diagram; hideCaption?: boolean }) {
+  const host = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(480)
   useEffect(() => {
-    let active = true
-    renderQueue = renderQueue.then(async () => {
-      if (!active) return
-      try {
-        const { default: mermaid } = await import('mermaid')
-        if (!active) return
-        mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: dark ? 'dark' : 'neutral',
-          suppressErrorRendering: true, flowchart: { htmlLabels: false } })
-        const { svg } = await mermaid.render('flowchart-' + ++diagramId, diagram.code)
-        if (active) setResult({ source: diagram, dark, svg })
-      } catch {
-        if (active) setResult({ source: diagram, dark, svg: '' })
-      }
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width) setWidth(Math.floor(entry.contentRect.width))
     })
-    return () => { active = false }
-  }, [diagram, dark])
-
-  const ready = result?.source === diagram && result.dark === dark
+    observer.observe(host.current!)
+    return () => observer.disconnect()
+  }, [])
+  const html = useMemo(() => {
+    try { return { __html: renderFlowchart(diagram.code, width) } }
+    catch { return undefined }
+  }, [diagram, width])
   return <figure className="flowchart" aria-label={hideCaption ? diagram.title : undefined}>
     {!hideCaption && <figcaption>{diagram.title}</figcaption>}
-    {!ready ? <p role="status">正在绘制图解…</p> : result.svg
-      ? <div className="svg-diagram" dangerouslySetInnerHTML={{ __html: result.svg }} />
-      : <details><summary>图解暂时无法显示 · 查看流程文本</summary><pre>{diagram.code}</pre></details>}
+    <div ref={host}>
+      {html && <FigureZoom><div className="svg-diagram" dangerouslySetInnerHTML={html} /></FigureZoom>}
+    </div>
+    {!html && <details><summary>图解暂时无法显示 · 查看流程文本</summary><pre>{diagram.code}</pre></details>}
   </figure>
 }
 
-function OverviewChart({ diagram, dark }: { diagram: Diagram; dark: boolean }) {
+function OverviewChart({ diagram }: { diagram: Diagram }) {
   const [open, setOpen] = useState(false)
   return <details onToggle={event => setOpen(event.currentTarget.open)}>
     <summary>{diagram.title}</summary>
-    {open && <Flowchart diagram={diagram} dark={dark} hideCaption />}
+    {open && <Flowchart diagram={diagram} hideCaption />}
   </details>
 }
 
@@ -121,11 +116,20 @@ function StudioLink({sectionId}: {sectionId: string}) {
   return lab && <a className="studio-link" href={`#/studio?lab=${lab.id}`}>进入工艺对照实验室（{lab.name}）调参 →</a>
 }
 
-export default function Reading({ chapter, chapters, dark, progress, onCause, onAnswer, onComplete, onReset, onStudy, sectionId, fromSectionId }: CauseProps & {
-  chapter: Chapter; chapters: (Chapter | null)[]; dark: boolean; sectionId?: string; fromSectionId?: string
+export default function Reading({ chapter, chapters, progress, onCause, onAnswer, onComplete, onReset, onStudy, sectionId, fromSectionId }: CauseProps & {
+  chapter: Chapter; chapters: (Chapter | null)[]; sectionId?: string; fromSectionId?: string
   onAnswer: (q: Question, option: number) => void; onComplete: () => void; onReset: () => void
   onStudy?: (section: Section, figure?: FigureStudy) => void
 }) {
+  const notes = useNotes(chapters)
+  const marked = new Set(notes.map(n => n.id))
+  const promptDialog = useRef<HTMLDialogElement>(null)
+  const [prompt, setPrompt] = useState('')
+  function study(section: Section, figure?: FigureStudy) {
+    if (onStudy) return onStudy(section, figure)
+    setPrompt(buildStudyPrompt(chapter, section, figure))
+    promptDialog.current?.showModal()
+  }
   const [mode, setMode] = useState<ReadingMode>(() => sectionId ? 'full' : readReadingMode())
   const deck = useMemo(() => buildDeck(chapter), [chapter])
   const courseSections = useMemo(() => new Map(chapters.flatMap(c =>
@@ -471,9 +475,16 @@ export default function Reading({ chapter, chapters, dark, progress, onCause, on
   }
 
   return <article className={`reading${mode === 'full' ? ' reading-full' : ''}${origin ? ' reading-with-origin' : ''}`} ref={articleRef}>
+    <dialog className="book-sheet" ref={promptDialog} aria-label="AI 提问词">
+      <button onClick={() => promptDialog.current?.close()}>关闭</button>
+      <h3>AI 提问词</h3>
+      <p>复制下方内容，粘贴到你使用的 AI 助手中。</p>
+      <textarea aria-label="练习提问词" rows={10} readOnly value={prompt} onFocus={e => e.target.select()} />
+    </dialog>
     <progress className="reading-progress" value={percent} max={100} aria-label="本章阅读进度" title={`已浏览 ${readSections} / ${totalSections} 节`} />
     <div className="reading-top-bar">
       <a className="back" href="#/course">← 课程目录</a>
+      <a className="back" href="#/notes">笔记 · {notes.length}</a>
       <div className="mode-switch" role="tablist" aria-label="学习模式">
         <button type="button" role="tab" aria-selected={mode === 'full'} className={mode === 'full' ? 'active' : ''} onClick={() => switchMode('full')}>课程学习</button>
         <button type="button" role="tab" aria-selected={mode === 'cards'} className={mode === 'cards' ? 'active' : ''} onClick={() => switchMode('cards')}>快速复习</button>
@@ -490,10 +501,11 @@ export default function Reading({ chapter, chapters, dark, progress, onCause, on
       <nav className="chapter-outline" aria-label="本章目录">
         <p className="muted">第 {chapter.number} 章</p>
         <h2>{chapter.title}</h2>
-        <button type="button" aria-current={current.kind === 'intro' ? 'step' : undefined} onClick={() => setCard(0)}>本章全景</button>
+        <button type="button" aria-current={current.kind === 'intro' ? 'step' : undefined} onClick={() => setCard(0)}>本章全景<NoteDot marked={marked.has(chapter.id)} /></button>
         {deck.map((item, index) => item.kind === 'section' || item.kind === 'lithography' || item.kind === 'etch' || item.kind === 'practice' ?
           <button type="button" key={index} onClick={() => setCard(index)} aria-current={cardIndex === index ? 'step' : undefined}>
             {item.kind === 'section' ? item.section.title.split('：')[0] : item.label}
+            <NoteDot marked={marked.has(sectionIdForCard(chapter, item.id) ?? '')} />
           </button> : null)}
       </nav>
       <div className="deck-wrap" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onTouchCancel={() => { touchRef.current = null }}>
@@ -603,7 +615,7 @@ export default function Reading({ chapter, chapters, dark, progress, onCause, on
       </div>
       </div>
     ) : (
-      <BookLayout key={chapter.id} chapter={chapter} active={state.sectionId} jump={scrollToFullSection}
+      <BookLayout marked={marked} key={chapter.id} chapter={chapter} active={state.sectionId} jump={scrollToFullSection}
         review={() => switchMode('cards')} study={onStudy}>
         <header className="chapter-intro">
           <p className="eyebrow">第 {chapter.number} 章 · {chapter.readingMinutes} 分钟 · {chapter.bookPages}</p>
@@ -615,7 +627,7 @@ export default function Reading({ chapter, chapters, dark, progress, onCause, on
         </header>
         <ChapterVisualizer chapterId={chapter.id} />
         <div className="takeaways"><h2>本章速览</h2><ul>{chapter.tldr.map(line => <li key={line}>{line}</li>)}</ul></div>
-        {chapter.overviewDiagram && <OverviewChart diagram={chapter.overviewDiagram} dark={dark} />}
+        {chapter.overviewDiagram && <OverviewChart diagram={chapter.overviewDiagram} />}
         {chapter.sections.map(section => <section className={hasProcessFigure(section.id) ? "lesson section-with-figure" : "lesson"} key={section.id} id={section.id}>
           <h2>{section.title}</h2>
           <p className="guide-question">{prompts[section.id]}</p>
@@ -630,11 +642,11 @@ export default function Reading({ chapter, chapters, dark, progress, onCause, on
               }}>{i === 0 ? '上篇' : '下篇'} · {title}</button>)}
           </nav>}
           {chapter.id === 'ch05' && <LithographyFigures sectionId={section.id} />}
-          <ProcessFigures sectionId={section.id} onStudy={onStudy && (figure => onStudy(section, figure))} />
+          <ProcessFigures sectionId={section.id} onStudy={figure => study(section, figure)} />
           <Prose text={section.intuition} />
           <IllustratedProse text={section.engineering} sectionId={section.id} kind="engineering" />
           <RealPhoto sectionId={section.id} />
-          {section.diagram && <Flowchart diagram={section.diagram} dark={dark} />}
+          {section.diagram && <Flowchart diagram={section.diagram} />}
           {section.deepDive && <>
             <h3 className="topic" id={section.id+'-part1'} tabIndex={-1}>{stops[section.id] ? '上篇 · ' + stops[section.id].first : section.deepDive.title.replace(/^.*?硬核深挖[：:]\s*/, '')}</h3>
             <p className="book-ref">{section.deepDive.bookRef} · <a href={"#/atlas?section=" + section.id}>对照原书主题</a></p>
@@ -650,7 +662,7 @@ export default function Reading({ chapter, chapters, dark, progress, onCause, on
           </div>
           <SectionQuestions progress={progress} onCause={onCause} questions={chapter.quiz.filter(q => q.sectionId === section.id)}
             answers={attempt?.answers} onAnswer={onAnswer} />
-          {onStudy && <button type="button" className="quiet" onClick={() => onStudy(section)}>用 AI 练习本节</button>}
+          <button type="button" className="quiet" onClick={() => study(section)}>用 AI 练习本节</button>
           <StudioLink sectionId={section.id}/>
         </section>)}
         <ChapterPractice chapterId={chapter.id} />

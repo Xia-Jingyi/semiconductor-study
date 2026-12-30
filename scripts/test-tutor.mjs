@@ -118,9 +118,10 @@ if (process.argv.includes('--dist')) {
   const bytes = urls.reduce((sum,url) => sum + statSync(new URL(url,dir)).size, 0)
   assert.equal(urls.filter(url => /^data\/ch\d\d\.json$/.test(url)).length,11)
   assert(!urls.some(url => /\.(?:ttf|woff)$|\/cynefin-|\/cytoscape\.|\/swimlanes-/.test(url)))
-  assert(urls.some(url => /\/flowDiagram-/.test(url)))
+  assert(!urls.some(url => /mermaid|flowDiagram|dagre/i.test(url)))
+  assert(urls.some(url => /\/Reading-/.test(url)))
   assert(urls.some(url => url.endsWith('/nist-nanowire-preview.jpg')))
-  assert(bytes <= 8_350_178 * .55 && bytes < 4_500_000, 'precache bytes ' + bytes)
+  assert(bytes <= 3_300_000, 'precache bytes ' + bytes)
   console.log('Dist credential scan, navigation denylist and precache passed:', urls.length, 'entries,', bytes, 'bytes')
 }
 console.log('Tutor search, recommendations, 395 references, prompt modes and offline SSR passed')
