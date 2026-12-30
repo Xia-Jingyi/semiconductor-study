@@ -1,3 +1,4 @@
+import { experiments } from './process-studio'
 import ViaLab from './ViaLab'
 import StudyStop from './StudyStop'
 import { stops } from './study-stops'
@@ -113,6 +114,11 @@ function scrollElementToTop(element: HTMLElement, viewport: HTMLElement | null) 
   const elementRect = element.getBoundingClientRect()
   const viewportRect = viewport.getBoundingClientRect()
   setViewportScrollTop(viewport, Math.max(0, viewport.scrollTop + elementRect.top - viewportRect.top))
+}
+
+function StudioLink({sectionId}: {sectionId: string}) {
+  const lab = experiments.find(e => e.section === sectionId)
+  return lab && <a className="studio-link" href={`#/studio?lab=${lab.id}`}>进入工艺对照实验室（{lab.name}）调参 →</a>
 }
 
 export default function Reading({ chapter, chapters, dark, progress, onCause, onAnswer, onComplete, onReset, onStudy, sectionId, fromSectionId }: CauseProps & {
@@ -541,6 +547,7 @@ export default function Reading({ chapter, chapters, dark, progress, onCause, on
                 </div>
               </details>
               <button className="quiet" onClick={() => switchMode('full')}>回到本节图文 →</button>
+              <StudioLink sectionId={current.section.id}/>
             </>
           )}
 
@@ -644,6 +651,7 @@ export default function Reading({ chapter, chapters, dark, progress, onCause, on
           <SectionQuestions progress={progress} onCause={onCause} questions={chapter.quiz.filter(q => q.sectionId === section.id)}
             answers={attempt?.answers} onAnswer={onAnswer} />
           {onStudy && <button type="button" className="quiet" onClick={() => onStudy(section)}>用 AI 练习本节</button>}
+          <StudioLink sectionId={section.id}/>
         </section>)}
         <ChapterPractice chapterId={chapter.id} />
         <section className="lesson">

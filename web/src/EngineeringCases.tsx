@@ -89,15 +89,16 @@ function Worksheet({incident, completed, record, next, nextLabel}: {
   </article>
 }
 
-export default function EngineeringCases({chainId, openCases}: {chainId: string | null; openCases: boolean}) {
+export default function EngineeringCases({chainId, caseId, openCases}: {caseId: string | null; chainId: string | null; openCases: boolean}) {
   const chain = chains.find(c => c.id === chainId)
   const [progress, setProgress] = useState(() => {
     const saved = readLocal<unknown>('engineering', {})
     return validEngineeringProgress(saved) ? saved : {} as Record<string,number>
   })
   const caseIds = chain ? chain.stages.map(stage => stage.caseId) : incidents.map(c => c.id)
-  const [selected, setSelected] = useState(() => caseIds.find(id => progress[id] !== 3) ?? caseIds[0])
-  const [showWorksheet, setShowWorksheet] = useState(!!chain || openCases)
+  const requestedCase = caseId && caseIds.includes(caseId) ? caseId : null
+  const [selected, setSelected] = useState(() => requestedCase ?? caseIds.find(id => progress[id] !== 3) ?? caseIds[0])
+  const [showWorksheet, setShowWorksheet] = useState(!!chain || openCases || !!requestedCase)
   const item = incidents.find(c => c.id === selected)!
   const done = incidents.filter(c => progress[c.id] === 3).length
   const stage = chain?.stages.find(s => s.caseId === selected)

@@ -76,8 +76,8 @@ export function SectionQuestions({questions, answers, onAnswer, progress, onCaus
         const selected = answers?.[item.id]
         const state = selected===undefined ? '' : selected===item.answerIndex ? '✓' : '×'
         return <button type="button" key={item.id} aria-pressed={i===index}
-          aria-label={'第'+(i+1)+'题 · '+(item.kind || '基础')+' · '+(!state?'未答':state==='✓'?'正确':'错误')}
-          onClick={()=>setIndex(i)}>{i+1} {item.kind || '基础'}{state}</button>
+          aria-label={'第'+(i+1)+'题 · '+(item.kind)+' · '+(!state?'未答':state==='✓'?'正确':'错误')}
+          onClick={()=>setIndex(i)}>{i+1} {item.kind}{state}</button>
       })}
     </div>
     <QuizCard key={q.id} q={q} selected={answers?.[q.id]} onAnswer={i=>onAnswer(q,i)}/>

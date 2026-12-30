@@ -12,7 +12,13 @@ assert.equal(incidents.length, answers.length)
 assert.deepEqual(incidents.map(i=>i.id), ['device','beol','via','wat','doe','reliability','transfer'])
 const chain = chains.find(c => c.id === 'beol-yield-chain')
 assert.deepEqual(chain.stages.map(s => s.caseId), ['beol','via','reliability','transfer'])
-for (const stage of chain.stages) {
+assert.equal(chains.length, 2)
+const feol = chains.find(c => c.id === 'feol-integration-chain')
+assert.deepEqual(feol.stages.map(s => s.caseId), ['wat','device','doe','transfer'])
+assert.deepEqual(feol.stages.map(s => s.lab?.id), ['implant','oxide','diffusion',undefined])
+const stages = chains.flatMap(c => c.stages)
+assert.deepEqual(new Set(stages.map(s => s.caseId)), new Set(incidents.map(i => i.id)))
+for (const stage of stages) {
   assert(incidents.some(c => c.id === stage.caseId))
   assert(stage.stage.trim() && stage.handoff.trim())
   if (stage.lab) assert(experiments.some(lab => lab.id === stage.lab.id && lab.name === stage.lab.name))
@@ -66,4 +72,4 @@ for (const [id, accepted, rejected] of [
   for (const input of rejected) assert(!matchesResult(input, calculation), id + ' ' + input)
 }
 for(const invalid of [null,0,[],{unknown:1},{via:0},{via:4},{via:'2'},{via:1.5}]) assert(!validEngineeringProgress(invalid))
-console.log(`7 engineering cases, 4 chain stages, 21 steps, correct positions ${positions.join('/')}, strictly longest ${longest.diagnosis + longest.validation}/14 (validation ${longest.validation}/7), tolerance and legacy progress passed`)
+console.log(`7 engineering cases, 8 chain stages, 21 steps, correct positions ${positions.join('/')}, strictly longest ${longest.diagnosis + longest.validation}/14 (validation ${longest.validation}/7), tolerance and legacy progress passed`)

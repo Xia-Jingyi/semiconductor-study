@@ -1,3 +1,4 @@
+import { optionOrder } from './engineering'
 import { useEffect, useRef, useState } from 'react'
 import { chooseEvidence, type BcdCase } from './bcd-cases'
 
@@ -24,9 +25,9 @@ export default function BcdPractice({ item }: { item: BcdCase }) {
     <fieldset disabled={revealed}>
       <legend>{item.question}</legend>
       <div className="bcd-options">
-        {item.options.map((option,index)=><label key={option.label}>
-          <input ref={index===0?firstChoice:undefined} type="radio" name={item.id} checked={choice===index} onChange={()=>setChoice(index)}/>
-          <span>{option.label}</span>
+        {optionOrder('choice:' + item.id, item.options).map((index,position)=><label key={index}>
+          <input ref={position===0?firstChoice:undefined} type="radio" name={item.id} checked={choice===index} onChange={()=>setChoice(index)}/>
+          <span>{item.options[index].label}</span>
         </label>)}
       </div>
     </fieldset>

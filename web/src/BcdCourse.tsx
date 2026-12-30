@@ -1,4 +1,5 @@
 import EngineeringCases from './EngineeringCases'
+import { optionOrder } from './engineering'
 import { useState } from 'react'
 import { modules } from './bcd-course'
 import { bcdCases } from './bcd-cases'
@@ -8,7 +9,7 @@ import { readLocal, writeLocal } from './course'
 import { conceptFor, figureHref } from './review-concepts'
 import './field-guide.css'
 
-export default function BcdCourse({chainId, openCases}: {chainId: string | null; openCases: boolean}) {
+export default function BcdCourse({chainId, caseId, openCases}: {caseId: string | null; chainId: string | null; openCases: boolean}) {
   const [done, setDone] = useState(() => {
     const saved = readLocal<unknown>('bcd-units', [])
     return modules.filter(m => Array.isArray(saved) && saved.includes(m.id)).map(m => m.id)
@@ -33,7 +34,7 @@ export default function BcdCourse({chainId, openCases}: {chainId: string | null;
   return <section className="field-guide">
     <h1>BCD 工艺整合</h1>
     <p>从功率开关到 Split Lot 分组、DOE 交互作用与跨批验证。所有数据和筛选条件均为教学假设。单元判断已通过 {done.length} / {modules.length}，案例练习不计分。</p>
-    <EngineeringCases key={`${chainId ?? ''}:${openCases}`} chainId={chainId} openCases={openCases}/>
+    <EngineeringCases key={`${chainId ?? ''}:${openCases}:${caseId}`} caseId={caseId} chainId={chainId} openCases={openCases}/>
     <nav className="guide-steps" aria-label="专题单元">
       {modules.map((m,i) => <button key={m.id} aria-current={step===i ? 'step' : undefined} onClick={() => go(i)}>
         {done.includes(m.id) ? '✓' : '0'+(i+1)}　{m.title}
@@ -61,7 +62,7 @@ export default function BcdCourse({chainId, openCases}: {chainId: string | null;
         </table>
       </div>
       <div role="radiogroup" aria-label={unit.task}>
-        {unit.options.map((o,i)=><label key={o}><input type="radio" name="decision" checked={answer===i} disabled={checked} onChange={()=>setAnswer(i)}/>{o}</label>)}
+        {optionOrder(unit.id + ':course', unit.options).map(i=><label key={i}><input type="radio" name="decision" checked={answer===i} disabled={checked} onChange={()=>setAnswer(i)}/>{unit.options[i]}</label>)}
       </div>
       {!checked ? <button className="primary" disabled={answer===undefined} onClick={check}>核对判断</button> :
         <div role="status">

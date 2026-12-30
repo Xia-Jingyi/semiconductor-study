@@ -6,7 +6,8 @@ import { figureConcepts, conceptFor, figureHref, readingTarget, getReviewItems, 
 const chapters = Array.from({length:11}, (_, i) =>
   JSON.parse(readFileSync(new URL('../content/' + chapterId(i+1) + '.json', import.meta.url), 'utf8')))
 // The original 100 have individually curated diagram links.
-const allQuestions = chapters.flatMap(c => c.quiz).filter(q=>!q.kind)
+const originalCounts = [8,10,8,8,11,9,10,9,9,8,10]
+const allQuestions = chapters.flatMap((c,i) => c.quiz.filter(q => Number(q.id.split('-q')[1]) <= originalCounts[i]))
 assert.equal(allQuestions.length,100)
 const sections = figureConcepts.flatMap(c => c.sections)
 

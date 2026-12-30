@@ -1,7 +1,7 @@
 import StudySync from './StudySync'
 import Pathway from './Pathway'
 import StudyBackup from './StudyBackup'
-import { focusGroups } from './focus'
+import { causeStats, focusGroups, mistakeCause } from './focus'
 import { buildStudyPrompt } from './figure-study'
 import { conceptFor, figureConcepts, figureForQuestion, figureHref, dueRound, getReviewItems, readingTarget } from './review-concepts'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
@@ -374,9 +374,12 @@ function App() {
   const dueCount = reviewItems.filter(item => item.due).length
   const reviewSchedule = view === '/review' ? buildReviewSchedule(reviewItems, progress, reviewNow) : null
   const groups = view === '/review' ? focusGroups(course?.chapters ?? [], progress, reviewNow) : []
+  const causes = view === '/review' ? causeStats(course?.chapters ?? [], progress, reviewNow) : []
+  const byCause = causes.some(c => c.reason === focusId)
   const round = dueRound(reviewItems, reviewMinutes, roundAnswers, retries)
   const reviewed = reviewFilter === 'due' ? round.cards
-    : focusId ? reviewItems.filter(({q}) => q.sectionId === focusId && isActiveMistake(progress, q.id, reviewNow)) : reviewItems
+    : focusId ? reviewItems.filter(({q}) => isActiveMistake(progress, q.id, reviewNow) &&
+        (byCause ? mistakeCause(progress, q.id) === focusId : q.sectionId === focusId)) : reviewItems
 
   function nextRound() {
     setRetries(new Set(reviewItems.filter(i => i.due && i.answeredHere).map(i => i.q.id)))
@@ -495,7 +498,7 @@ function App() {
                       setStudyDraft({prompt,back:'#/tutor'})
                       location.hash='#/agent'
                     } : undefined}/> : chapterPath === '/atlas' ? <Atlas key={view} sectionId={sectionId} chapters={course.chapters} /> :
-                    <BcdCourse chainId={routeParams.get('chain')} openCases={routeParams.get('cases') === 'open'}/>}
+                    <BcdCourse caseId={routeParams.get('case')} chainId={routeParams.get('chain')} openCases={routeParams.get('cases') === 'open'}/>}
                 </Suspense>
               ) : n > 0 ? chapter ? (
                 <Suspense fallback={<p className="panel" role="status">正在加载章节…</p>}>
@@ -680,16 +683,26 @@ function App() {
                   {(groups.length > 0 || focusId) && <section className="focus-review">
                     <h3>集中练习</h3>
                     <p className="muted">按待复习题数排序。每道错题可在下方标记原因，提前练习不增加连续通过次数。</p>
-                    <select aria-label="按薄弱小节练习" value={focusId} onChange={e=>{
+                    <div className="cause-filters" role="group" aria-label="活跃错题的错因分布">
+                      {causes.map(({reason,count,share}) => <button key={reason} type="button"
+                        aria-pressed={focusId === reason} disabled={!count && focusId !== reason}
+                        onClick={() => { setFocusId(current => current === reason ? '' : reason); setReviewFilter('all') }}>
+                        {reason} ({count}) · {Math.round(share*100)}%
+                      </button>)}
+                    </div>
+                    {focusId && <p>当前专练 · {byCause ? focusId : groups.find(g => g.id === focusId)?.title ?? '本节已完成'}（{reviewed.length} 题）
+                      <button className="quiet" onClick={() => setFocusId('')}>清除筛选</button>
+                    </p>}
+                    <select aria-label="按薄弱小节练习" value={byCause ? '' : focusId} onChange={e=>{
                       setReviewFilter('all')
                       setFocusId(e.target.value)
                     }}>
                       <option value="">全部小节</option>
                       {groups.map(g=><option key={g.id} value={g.id}>{g.title} · 待复习 {g.count} / 已练 {g.attempted}</option>)}
-                      {focusId && !groups.some(g=>g.id===focusId) && <option value={focusId}>本节已完成</option>}
+                      {focusId && !byCause && !groups.some(g=>g.id===focusId) && <option value={focusId}>本节已完成</option>}
                     </select>
                     <div className="focus-rows">
-                      {groups.filter(g=>!focusId || g.id===focusId).slice(0,3).map(g=>
+                      {groups.filter(g=>byCause || !focusId || g.id===focusId).slice(0,3).map(g=>
                         <button key={g.id} onClick={()=>{ setFocusId(g.id); setReviewFilter('all') }}>
                           <strong>{g.title}</strong>
                           <span>待复习 {g.count} / 已练 {g.attempted}</span>

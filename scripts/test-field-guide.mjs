@@ -27,10 +27,12 @@ for(const m of modules) {
   assert(m.options[m.correct])
 }
 assert.equal(Object.keys(stops).length,6)
+const stopQuestions = {'ch05-s8':'ch05-q11','ch06-s6':'ch06-q9','ch07-s6':'ch07-q10',
+  'ch08-s6':'ch08-q9','ch09-s3':'ch09-q9','ch11-s6':'ch11-q10'}
 for(const [id, stop] of Object.entries(stops)) {
   assert(lessons.has(id))
   for(const x of [stop.min,stop.start,stop.max]) assert.doesNotMatch(stop.result(x),/NaN|Infinity/)
-  const q=chapters.find(c=>id.startsWith(c.id)).quiz.filter(q=>!q.kind).at(-1)
+  const q=chapters.find(c=>id.startsWith(c.id)).quiz.find(q=>q.id===stopQuestions[id])
   assert.equal(q.sectionId,id)
   assert(q.options[q.answerIndex])
 }

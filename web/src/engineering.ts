@@ -39,6 +39,15 @@ export const chains = [{
     {caseId: 'reliability', stage: '解读可靠性证据', handoff: '通孔链平均异常仍需分布与界面证据。同时评估局部电流密度与线温，区分电流和热对寿命的影响。', lab: {id: 'wire', name: '互连'}},
     {caseId: 'transfer', stage: '决定是否继续验证', handoff: '确认寿命推算的证据边界后，按预设条件检查跨批偏移和尾部，再决定是否继续验证。'},
   ],
+}, {
+  id: 'feol-integration-chain',
+  title: '65nm BCD 前道归因与 DOE 验证链',
+  stages: [
+    {caseId: 'wat', stage: '量测与片内趋势剥离', handoff: '先用同片同点配对复测分离机台偏差和径向趋势。注入分布只是候选原因，不能由边缘越线直接定因。', lab: {id: 'implant', name: '离子注入'}},
+    {caseId: 'device', stage: '器件本体与串联路径拆因', handoff: '明确量测偏差后，换用端口与 Kelvin 压降拆分导通损失。栅氧可能影响栅控，先核算本体增量能解释多少。', lab: {id: 'oxide', name: '热氧化'}},
+    {caseId: 'doe', stage: '交互作用与 Split 重复验证', handoff: '沿串联路径检查清洗与填充的交互，用独立批次复验。将同一设计迁移到前道时，可用扩散模型先比较温度与时间的组合。', lab: {id: 'diffusion', name: '扩散'}},
+    {caseId: 'transfer', stage: '跨线均值与尾部放行决策', handoff: '把复验后的候选条件带入跨线验收，按预设门槛同时核对逐批均值差和尾部风险，再决定能否放行。'},
+  ],
 }]
 
 export function validEngineeringProgress(value: unknown): value is Record<string,number> {
@@ -55,9 +64,13 @@ export function matchesResult(raw: string, {expected, precision, tolerance}: Cal
 }
 
 export function decisionOrder(incident: Incident, step: 'diagnosis' | 'validation') {
+  return optionOrder(incident.id + ':' + step, incident[step].choices)
+}
+
+export function optionOrder(id: string, options: readonly unknown[]) {
   let seed = 2166136261
-  for (const char of incident.id + ':' + step) seed = Math.imul(seed ^ char.charCodeAt(0), 16777619)
-  const order = incident[step].choices.map((_, index) => index)
+  for (const char of id) seed = Math.imul(seed ^ char.charCodeAt(0), 16777619)
+  const order = options.map((_, index) => index)
   for (let i = order.length - 1; i > 0; i--) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
     const j = Math.floor(seed / 2 ** 32 * (i + 1))

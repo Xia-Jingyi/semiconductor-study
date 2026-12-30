@@ -2,7 +2,21 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { experiments } from '../web/src/process-studio.ts'
 
+import { chains } from '../web/src/engineering.ts'
+
 assert.equal(experiments.length,8)
+assert.deepEqual(Object.fromEntries(experiments.map(l => [l.id,[l.section,l.caseId]])), {
+  litho:['ch05-s3','wat'], oxide:['ch06-s3','device'], diffusion:['ch07-s3','doe'],
+  implant:['ch08-s3','wat'], etch:['ch09-s1','via'], cmp:['ch09-s6','beol'],
+  film:['ch10-s5','via'], wire:['ch11-s1','reliability']
+})
+for (const lab of experiments) {
+  const chain = chains.find(c => c.id === lab.chainId)
+  assert(chain.stages.some(s => s.caseId === lab.caseId), lab.id)
+}
+for (const chain of chains) for (const stage of chain.stages) {
+  if (stage.lab) assert(experiments.some(l => l.id === stage.lab.id && l.caseId === stage.caseId && l.chainId === chain.id))
+}
 assert.equal(new Set(experiments.map(l => l.id)).size,8)
 const photos = {litho:'ch05-s2', etch:'ch09-s3', film:'ch06-s7', wire:'ch01-s1'}
 const models = {}

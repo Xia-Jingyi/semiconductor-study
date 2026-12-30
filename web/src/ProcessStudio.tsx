@@ -205,6 +205,7 @@ function ExperimentPanel({lab}: {lab:Experiment}) {
         </div>
         <p>{lab.hint}</p>
         <a href={figureHref(lab.section)}>回看教材 {Number(lab.section.slice(2,4))}.{lab.section.split('-s')[1]} 节 →</a>
+        <a className="studio-link" href={`#/bcd?chain=${lab.chainId}&case=${lab.caseId}`}>去做关联工程案例 →</a>
       </div>
     </div>
     <details className="ps-notes" open><summary>推算方法与适用条件</summary><p>{lab.math}</p></details>
