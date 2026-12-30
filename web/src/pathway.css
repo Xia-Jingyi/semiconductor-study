@@ -4,9 +4,12 @@
 .pathway small,.path-days span{color:var(--muted)}
 .pathway a,.path-map button {display:block;text-decoration:none; color:var(--ink);font-size:.95rem;padding:9px 0; text-align:start;line-height:1.55;overflow-wrap:anywhere}
 .pathway b,.pathway a:hover,.pathway button:hover,.pathway summary {color:var(--accent)}
-.path-queue b{margin-right:12px}
+.path-queue a+a{border-top:1px solid var(--edge)}
+.path-queue .path-badge{display:inline-block;margin:0 8px 3px 0;padding:1px 7px;border-radius:4px;background:var(--accent-soft);font-size:.78rem}
+.path-queue small{display:block}
+.path-queue .path-metrics{color:var(--ink)}
 .path-days>div{display:flex;justify-content:space-between;align-items:end;gap:3px}
-.path-days span{display:grid;text-align:center;font-size:.75rem;gap:4px}
+.path-days span{display:grid;text-align:center;font-size:.75rem;gap:4px;min-width:0;flex:1}
 .path-days b{border-bottom:solid var(--accent);font-size:.95rem;min-width:1.6rem}
 .pathway details {border-top:1px solid var(--edge);margin-top:16px;padding-top:12px}
 .pathway summary {cursor:pointer;font-weight:600}

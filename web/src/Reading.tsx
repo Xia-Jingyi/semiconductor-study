@@ -25,6 +25,9 @@ import ChapterPractice from './ChapterPractice'
 import { bcdCases } from './bcd-cases'
 import { IllustratedProse, Prose } from './IllustratedProse'
 import RealPhoto from './RealPhoto'
+import { sectionProgress, shortSectionTitle } from './learning-path'
+import { prerequisites } from './prerequisites'
+import { figureHref } from './review-concepts'
 
 let diagramId = 0
 let renderQueue = Promise.resolve()
@@ -104,13 +107,16 @@ function scrollElementToTop(element: HTMLElement, viewport: HTMLElement | null) 
   setViewportScrollTop(viewport, Math.max(0, viewport.scrollTop + elementRect.top - viewportRect.top))
 }
 
-export default function Reading({ chapter, dark, progress, onCause, onAnswer, onComplete, onReset, onStudy, sectionId }: CauseProps & {
-  chapter: Chapter; dark: boolean; sectionId?: string
+export default function Reading({ chapter, chapters, dark, progress, onCause, onAnswer, onComplete, onReset, onStudy, sectionId, fromSectionId }: CauseProps & {
+  chapter: Chapter; chapters: (Chapter | null)[]; dark: boolean; sectionId?: string; fromSectionId?: string
   onAnswer: (q: Question, option: number) => void; onComplete: () => void; onReset: () => void
   onStudy?: (section: Section, figure?: FigureStudy) => void
 }) {
   const [mode, setMode] = useState<ReadingMode>(() => sectionId ? 'full' : readReadingMode())
   const deck = useMemo(() => buildDeck(chapter), [chapter])
+  const courseSections = useMemo(() => new Map(chapters.flatMap(c =>
+    c?.sections.map(s => [s.id, { chapter: c, section: s }] as const) ?? [])), [chapters])
+  const origin = fromSectionId ? courseSections.get(fromSectionId)?.section : undefined
   const articleRef = useRef<HTMLElement>(null)
   const touchRef = useRef<{ x: number; y: number } | null>(null)
   const chapterRef = useRef(chapter)
@@ -435,7 +441,23 @@ export default function Reading({ chapter, dark, progress, onCause, onAnswer, on
     }
   }
 
-  return <article className={mode === 'full' ? 'reading reading-full' : 'reading'} ref={articleRef}>
+  function prerequisiteLinks(id: string) {
+    const links = (prerequisites[id] ?? []).flatMap(parentId => {
+      const parent = courseSections.get(parentId)
+      if (!parent) return []
+      const { tried, total, mastery, missed } = sectionProgress(parent.chapter, parent.section, progress, Date.now())
+      const status = missed ? `${missed} 题待巩固`
+        : mastery === null ? '未测' : `已练 ${tried}/${total} · 表现 ${mastery}%`
+      return <a key={parentId} href={figureHref(parentId, id)}>
+        {shortSectionTitle(parent.section.title)} <small>{status}</small>
+      </a>
+    })
+    return links.length > 0 && <nav className="reading-prereqs" aria-label="前置基础">
+      <strong>前置基础</strong>{links}
+    </nav>
+  }
+
+  return <article className={`reading${mode === 'full' ? ' reading-full' : ''}${origin ? ' reading-with-origin' : ''}`} ref={articleRef}>
     <progress className="reading-progress" value={percent} max={100} aria-label="本章阅读进度" title={`已浏览 ${readSections} / ${totalSections} 节`} />
     <div className="reading-top-bar">
       <a className="back" href="#/course">← 课程目录</a>
@@ -444,6 +466,10 @@ export default function Reading({ chapter, dark, progress, onCause, onAnswer, on
         <button type="button" role="tab" aria-selected={mode === 'cards'} className={mode === 'cards' ? 'active' : ''} onClick={() => switchMode('cards')}>快速复习</button>
       </div>
     </div>
+    {origin && <div className="reading-origin">
+      <span>正在回看前置</span>
+      <a href={figureHref(origin.id)}>← 返回 {shortSectionTitle(origin.title)}</a>
+    </div>}
     <p className="muted" role="status" style={{ margin: '0 0 8px' }}>{positionText}</p>
 
     {mode === 'cards' ? (
@@ -500,6 +526,7 @@ export default function Reading({ chapter, dark, progress, onCause, onAnswer, on
             <>
               <p className="eyebrow">{current.section.title}</p>
               <h2 className="card-title">{prompts[current.section.id] ?? current.section.title}</h2>
+              {prerequisiteLinks(current.section.id)}
               <details className="deep recall">
                 <summary>想好后，核对要点</summary>
                 <div className="deep-content">
@@ -578,6 +605,7 @@ export default function Reading({ chapter, dark, progress, onCause, onAnswer, on
         {chapter.sections.map(section => <section className={hasProcessFigure(section.id) ? "lesson section-with-figure" : "lesson"} key={section.id} id={section.id}>
           <h2>{section.title}</h2>
           <p className="guide-question">{prompts[section.id]}</p>
+          {prerequisiteLinks(section.id)}
           {stops[section.id] && <nav className="part-nav" aria-label="分段学习">
             {[stops[section.id].first, stops[section.id].second].map((title, i) =>
               <button key={title} className="quiet" onClick={() => {

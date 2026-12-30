@@ -76,10 +76,20 @@ export const figureConcepts = [
 ]
 
 export const conceptFor = (sectionId:string) => figureConcepts.find(c => c.sections.includes(sectionId))
-export const figureHref = (sectionId:string) => '#/' + sectionId.split('-s')[0] + '?section=' + encodeURIComponent(sectionId)
+function validOrigin(from: string | null | undefined, sectionId: string | undefined): from is string {
+  return !!from && from !== sectionId && /^ch\d{2}-s\d+$/.test(from)
+}
+
+export function figureHref(sectionId: string, fromSectionId?: string) {
+  const href = '#/' + sectionId.split('-s')[0] + '?section=' + encodeURIComponent(sectionId)
+  return validOrigin(fromSectionId, sectionId) ? href + '&from=' + encodeURIComponent(fromSectionId) : href
+}
 export function readingTarget(view:string) {
   const [chapterPath, query] = view.split('?')
-  return { chapterPath, sectionId: new URLSearchParams(query).get('section') ?? undefined }
+  const params = new URLSearchParams(query)
+  const sectionId = params.get('section') ?? undefined
+  const fromSectionId = params.get('from')
+  return { chapterPath, sectionId, ...(validOrigin(fromSectionId, sectionId) ? { fromSectionId } : {}) }
 }
 
 // 按题 ID 人工匹配直接相关的原图；未列出的题只回原文，不回图。

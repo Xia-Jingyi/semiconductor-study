@@ -281,10 +281,12 @@ function App() {
   useEffect(() => { writeLocal('mastered-terms', mastered) }, [mastered])
 
   const isServer = Boolean(health?.serverMode)
-  const { chapterPath, sectionId } = readingTarget(view)
+  const { chapterPath, sectionId, fromSectionId } = readingTarget(view)
   const n = titles.findIndex((_, i) => chapterPath === '/' + chapterId(i + 1)) + 1
   const chapter = course?.chapters[n - 1]
-  useEffect(() => { if (chapter) setProgress(p => ({ ...p, resume: chapter.number })) }, [chapter])
+  useEffect(() => {
+    if (chapter && !fromSectionId) setProgress(p => p.resume === chapter.number ? p : { ...p, resume: chapter.number })
+  }, [chapter, fromSectionId])
 
   const reviewActive = view === '/review' && health !== null && (!isServer || auth?.authenticated)
   useEffect(() => {
@@ -448,7 +450,8 @@ function App() {
                 </Suspense>
               ) : n > 0 ? chapter ? (
                 <Suspense fallback={<p className="panel" role="status">正在加载章节…</p>}>
-                  <Reading key={chapter.id} chapter={chapter} dark={dark} progress={progress} sectionId={sectionId}
+                  <Reading key={fromSectionId ? view : chapter.id} chapter={chapter} chapters={course?.chapters ?? []}
+                    dark={dark} progress={progress} sectionId={sectionId} fromSectionId={fromSectionId}
                     onCause={markCause} onAnswer={(q, i) => answer(chapter, q, i)} onComplete={() => toggleComplete(chapter)} onReset={() => resetAttempt(chapter)}
                     onStudy={isServer ? (section, figure) => {
                       setHandoffConv(null)
