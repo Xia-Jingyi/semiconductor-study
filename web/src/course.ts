@@ -91,6 +91,20 @@ const reviewSchedules = {
   short: Object.freeze([1, 3]),
   long: Object.freeze([1, 3, 7, 14, 30]),
 } as const
+const day = 86400000
+const maxDate = 8.64e15
+
+export function isActiveMistake(progress: Progress, id: string, now = Date.now()) {
+  if (!progress.mistakes[id]) return false
+  const record = progress.history?.[id]
+  return progress.reviewPlan !== 'fsrs' || !record?.streak || record.due <= now
+}
+
+export function resetChapterAttempt(progress: Progress, id: string): Progress {
+  if (!progress.attempts[id]) return progress
+  const { [id]: discarded, ...attempts } = progress.attempts
+  return { ...progress, attempts }
+}
 
 export function reviewIntervals(progress: Progress): readonly number[] {
   return progress.reviewPlan === 'long' ? reviewSchedules.long : reviewSchedules.short
@@ -110,16 +124,69 @@ export function readProgress(): Progress {
 
 export function writeProgress(progress: Progress) {
   const { learningLog, ...legacyProgress } = progress
-  writeLocal('progress', legacyProgress)
-  if (learningLog?.version === 1 && Array.isArray(learningLog.events)) writeLocal('learning-events', learningLog)
+  const key = 'silicon-progress'
+  const before = localStorage.getItem(key)
+  const next = JSON.stringify(legacyProgress)
+  if (before !== next) localStorage.setItem(key, next)
+  try {
+    if (learningLog && learningLog.version === 1 && Array.isArray(learningLog.events)) {
+      const events = JSON.stringify(learningLog)
+      if (localStorage.getItem('silicon-learning-events') !== events) localStorage.setItem('silicon-learning-events', events)
+    }
+  } catch (error) {
+    return { saved: before !== next, warning: '本次练习统计未保存。' + storageError(error) }
+  }
+  return { saved: true, warning: '' }
+}
+
+// Serialize read/modify/write across course tabs when Web Locks are available.
+export async function withStudyStorage<T>(work: () => T): Promise<T> {
+  return navigator.locks ? navigator.locks.request('silicon-study-storage', work) : work()
+}
+
+export function storageError(error: unknown) {
+  return error instanceof DOMException && error.name === 'QuotaExceededError'
+    ? '浏览器存储空间已满。请先导出已有进度的 JSON 备份，再清理旧缓存。'
+    : '无法写入本机学习记录，请检查浏览器存储权限。'
+}
+
+function advanceMemory(previous: Review | undefined, now: number, correct: boolean): Memory {
+  // Translate the clock to a bounded timeline so a rollback or a large date
+  // jump cannot give FSRS negative elapsed time or overflow its Date arithmetic.
+  const at = new Date(36500 * day)
+  const card = createEmptyCard(at)
+  const old = previous?.memory
+  if (old && Number.isFinite(old.last) && old.stability > 0 && old.difficulty >= 1 && old.difficulty <= 10) {
+    Object.assign(card, {
+      stability: old.stability, difficulty: old.difficulty, reps: old.reps, lapses: old.lapses,
+      scheduled_days: old.days, last_review: new Date(+at - Math.min(36500 * day, Math.max(0, now - old.last))),
+      state: State.Review,
+    })
+  } else if (previous?.streak && previous.due > 0) {
+    // Reuse the common fixed-plan interval as a conservative stability estimate.
+    const days = reviewSchedules.long[Math.min(previous.streak, reviewSchedules.long.length - 1)]
+    Object.assign(card, {
+      stability: days, difficulty: 5, reps: previous.streak, scheduled_days: days,
+      last_review: new Date(+at - Math.min(36500 * day, days * day + Math.max(0, now - previous.due))),
+      state: State.Review,
+    })
+  }
+  const rating = correct ? Rating.Good : Rating.Again
+  const next = scheduler.next(card, at, rating).card
+  return { stability: next.stability, difficulty: next.difficulty, reps: next.reps,
+    lapses: next.lapses, days: next.scheduled_days, last: Math.max(now, old?.last ?? 0) }
 }
 
 export function answerQuestion(progress: Progress, chapter: Chapter, question: Question, option: number, review = false, now = Date.now(), afterHint = false): Progress {
+  now = Number.isFinite(now) ? Math.trunc(Math.max(0, Math.min(maxDate, now))) : Date.now()
   const due = Boolean(progress.mistakes[question.id]) && now >= (progress.history?.[question.id]?.due ?? 0)
   const kind = afterHint ? 'hint-practice' : !review ? 'lesson-quiz' : due ? 'due-review' : 'early-practice'
   const correct = option === question.answerIndex
   // Keep the latest local events without inferring historical attempts or changing old scores.
   const log = progress.learningLog
+  const last = log?.events?.at(-1)
+  if (last?.time === now && last.questionId === question.id && last.option === option &&
+      (last.kind === kind || (last.kind === 'due-review' && kind === 'early-practice'))) return progress
   const learningLog: LearningLog = log && log.version !== 1 ? log : {
     version: 1,
     events: [...(Array.isArray(log?.events) ? log.events.slice(-499) : []), {kind,time:now,questionId:question.id,option,correct}],
@@ -135,29 +202,26 @@ export function answerQuestion(progress: Progress, chapter: Chapter, question: Q
     tries: (previous?.tries ?? 0) + 1,
     firstCorrect: previous?.firstCorrect ?? (!mistakes[question.id] && correct),
   }
-  if (progress.reviewPlan === 'fsrs' && (!correct || (review && due))) {
-    const old = previous?.memory
-    const card = createEmptyCard(new Date(now))
-    if (old) Object.assign(card, {
-      stability:old.stability, difficulty:old.difficulty, reps:old.reps, lapses:old.lapses,
-      scheduled_days:old.days, last_review:new Date(old.last), due:new Date(state.due), state:State.Review,
-    })
-    const next = scheduler.next(card, new Date(now), correct ? Rating.Good : Rating.Again).card
-    state.memory = { stability:next.stability, difficulty:next.difficulty, reps:next.reps,
-      lapses:next.lapses, days:next.scheduled_days, last:now }
-    state.due = next.due.getTime()
+  state.memory = previous?.memory
+  const scheduled = !correct || (review && due)
+  if (scheduled && (progress.reviewPlan === 'fsrs' || state.memory)) {
+    state.memory = advanceMemory(previous, now, correct)
+  }
+  if (progress.reviewPlan === 'fsrs' && scheduled) {
+    state.due = Math.min(maxDate, state.memory!.last + state.memory!.days * day)
     state.streak = correct ? state.streak + 1 : 0
     mistakes[question.id] = true
   } else if (!correct) {
     mistakes[question.id] = true
     state.streak = 0
-    state.due = now + intervals[0] * 86400000
+    state.due = Math.min(maxDate, Math.max(now, state.memory?.last ?? 0) + intervals[0] * day)
   } else if (review && mistakes[question.id] && now >= state.due) {
     state.streak++
     if (state.streak >= intervals.length) delete mistakes[question.id]
-    else state.due = now + intervals[state.streak] * 86400000
+    else state.due = Math.min(maxDate, now + intervals[state.streak] * day)
+    if (state.memory) state.due = Math.max(state.due, state.memory.last)
   }
-  if (previous?.memory && correct && !(review && due)) state.memory = previous.memory
+  if (!state.memory) delete state.memory
   const attempts = review ? progress.attempts : { ...progress.attempts, [chapter.id]: { answers, score } }
   return { ...progress, attempts, mistakes, learningLog, history: { ...progress.history, [question.id]: state } }
 }

@@ -220,9 +220,15 @@ async function smoke() {
     assert.match(setCookie, /^sh_session=.*HttpOnly; SameSite=Lax; Max-Age=604800$/)
     cookie = setCookie.split(';')[0]
     await json('/api/study','GET',undefined,401,null)
-    const backup={format:'semiconductor-study',version:1,data:{'silicon-progress':'{}'}}
+    const backup={format:'semiconductor-study',version:1,created:Date.now(),data:{'silicon-progress':'{}'}}
     assert.equal((await json('/api/study')).revision,0)
     await json('/api/study','PUT',{revision:0,backup:{...backup,data:{...backup.data,password:'x'}}},400)
+    for (const created of [undefined, null, '0', -1, 0.5]) {
+      await json('/api/study','PUT',{revision:0,backup:{...backup,created}},400)
+    }
+    assert.deepEqual(await json('/api/study','PUT',{revision:0,backup:{
+      ...backup,data:{...backup.data,'silicon-note-ch01':'工'.repeat(700000)},
+    }},413), {error:'JSON 请求超过 2 MB 上限'})
     await json('/api/study','PUT',{revision:0,backup})
     await json('/api/study','PUT',{revision:0,backup},409)
     assert.deepEqual((await json('/api/study')).backup,backup)

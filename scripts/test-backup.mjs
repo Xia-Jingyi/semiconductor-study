@@ -10,7 +10,7 @@ const build = require('esbuild').buildSync({
   entryPoints:[fileURLToPath(new URL('../web/src/study-backup.ts',import.meta.url))],
   bundle:true, write:false, platform:'node', format:'esm',
 })
-const {studyBackup} = await import('data:text/javascript;base64,' + Buffer.from(build.outputFiles[0].contents).toString('base64'))
+const {studyBackup,maxBytes,syncRequestBody,utf8Size} = await import('data:text/javascript;base64,' + Buffer.from(build.outputFiles[0].contents).toString('base64'))
 const course = Array.from({length:11}, (_,i) =>
   JSON.parse(readFileSync(new URL('../content/'+chapterId(i+1)+'.json',import.meta.url))))
 const {exportText, preview} = studyBackup(course)
@@ -82,4 +82,35 @@ const denied = memory({'silicon-progress':original['silicon-progress']})
 denied.setItem = () => { throw Error('storage denied') }
 assert.throws(preview(text,denied).apply,/已恢复本机进度/)
 assert.equal(denied.getItem('silicon-progress'),original['silicon-progress'])
+const legacyText = exportText(memory({'silicon-progress':JSON.stringify(initialProgress)}))
+const migrated = memory(data)
+preview(legacyText,migrated).apply()
+assert.deepEqual(migrated.contents(),{'silicon-progress':JSON.stringify(initialProgress)})
+assert.throws(() => preview(JSON.stringify({...JSON.parse(legacyText),created:undefined}),dest))
+
+const q = course[0].quiz[0]
+const fsrs = {...initialProgress, reviewPlan:'fsrs', mistakes:{[q.id]:true},
+  history:{[q.id]:{due:Date.now()+86400000,streak:2,tries:3,firstCorrect:false}}}
+const stableText = exportText(memory({'silicon-progress':JSON.stringify(fsrs)}))
+assert.match(preview(stableText,dest).incoming,/待巩固错题 0 道 · 长期追踪 1 道/)
+
+const note = {'silicon-progress':JSON.stringify(initialProgress),'silicon-note-ch01':'工'.repeat(100)}
+const manual = JSON.parse(exportText(memory(note)))
+const noteKey = 'silicon-note-ch01'
+const padded = (limit, wrap) => {
+  const body = () => wrap(manual)
+  manual.data[noteKey] = ''
+  const bytes = limit - utf8Size(body())
+  manual.data[noteKey] = '工'.repeat(Math.floor(bytes / 3)) + 'x'.repeat(bytes % 3)
+}
+padded(maxBytes, JSON.stringify)
+assert.equal(utf8Size(JSON.stringify(manual)),maxBytes)
+assert.match(preview(JSON.stringify(manual), dest).incoming,/笔记 1 条/)
+manual.data[noteKey] += 'x'
+assert.throws(() => preview(JSON.stringify(manual), dest), /16 MB/)
+const syncMax = 2 * 1024 * 1024
+padded(syncMax, backup => JSON.stringify({revision:0,backup}))
+assert.equal(utf8Size(syncRequestBody(0,manual)),syncMax)
+manual.data[noteKey] += '字'
+assert.equal(syncRequestBody(0,manual),null)
 console.log('Study backup passed: 300 questions, positions, notes, BCD, validation, stale preview and rollback')

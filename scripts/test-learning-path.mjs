@@ -148,6 +148,16 @@ for(let i=1;i<=4;i++){
   assert(history().due>t && p.mistakes[q.id])
 }
 assert.equal(learningPath(chapters,p,start).sections.find(s=>s.id===q.sectionId).mastery,100)
+for (const now of [history().due, history().due + 1]) {
+  const duePlan = learningPath(chapters,p,now)
+  const section = duePlan.sections.find(s=>s.id===q.sectionId)
+  assert.equal(section.due,1)
+  assert.equal(section.missed,0)
+  assert.notEqual(section.status,'weak')
+  assert.equal(duePlan.prior,undefined)
+  assert.ok(duePlan.queue.some(item=>item.group==='due'))
+  assert.ok(duePlan.queue.every(item=>item.group!=='prereq'))
+}
 p=answerQuestion(p,c,q,wrong,true,history().due)
 assert.equal(history().memory.lapses,1)
 assert.equal(history().streak,0)

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { loadCourse, type Chapter } from './course'
+import { loadCourse, withStudyStorage, type Chapter } from './course'
 import { maxBytes, studyBackup } from './study-backup'
 
 type Preview = ReturnType<ReturnType<typeof studyBackup>['preview']>
@@ -18,9 +18,11 @@ export default function StudyBackup({chapters}: {chapters?: (Chapter|null)[]}) {
       const backup = studyBackup(chapters ?? (await loadCourse()).chapters)
       if (file) {
         if (file.size > maxBytes) throw Error('备份超过 16 MB，请检查文件。')
-        setPending(backup.preview(await file.text(), localStorage))
+        const text = await file.text()
+        setPending(await withStudyStorage(() => backup.preview(text, localStorage)))
       } else {
-        const blob = new Blob([backup.exportText(localStorage)], {type:'application/json'})
+        const text = await withStudyStorage(() => backup.exportText(localStorage))
+        const blob = new Blob([text], {type:'application/json'})
         if (blob.size > maxBytes) throw Error('备份超过 16 MB，请先精简笔记。')
         const link = document.createElement('a')
         link.href = URL.createObjectURL(blob)
@@ -35,15 +37,16 @@ export default function StudyBackup({chapters}: {chapters?: (Chapter|null)[]}) {
     } finally { setBusy(false) }
   }
 
-  function restore() {
-    if (!pending) return
+  async function restore() {
+    if (!pending || busy) return
+    setBusy(true)
     try {
-      pending.apply()
+      await withStudyStorage(pending.apply)
       location.reload()
     } catch (e) {
       setMessage(e instanceof Error ? e.message : '导入失败，请检查浏览器存储权限。')
       setPending(undefined)
-    }
+    } finally { setBusy(false) }
   }
 
   return <details className="deep study-backup">
@@ -65,7 +68,7 @@ export default function StudyBackup({chapters}: {chapters?: (Chapter|null)[]}) {
         <p>备份（{pending.created.toLocaleString('zh-CN')}）　{pending.incoming}</p>
         <p><strong>导入会覆盖全部本机学习记录，包括仅在本机保存的笔记。</strong>请先导出本机备份并关闭其他课程标签页，确认后页面会刷新。</p>
         <button className="quiet" onClick={() => setPending(undefined)}>取消</button>{' '}
-        <button className="primary" onClick={restore}>确认替换并刷新</button>
+        <button className="primary" disabled={busy} onClick={restore}>确认替换并刷新</button>
       </div>}
     </div>
   </details>

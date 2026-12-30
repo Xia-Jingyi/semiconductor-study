@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { checkNumber, drills } from './number-practice'
 import BcdPractice from './BcdPractice'
 import { bcdCases } from './bcd-cases'
-import { readLocal, writeLocal } from './course'
+import { useStudyNote } from './study-note'
 
 const practice: Record<string, { title: string; situation: string; question: string; checks: string[] }> = {
   ch01: { title: '制程微缩的收益去了哪里？', situation: '两个逻辑节点的单位面积晶体管数量相差很大，但新节点在相同频率下的单核功耗改善有限。', question: '怎样区分密度增益和电压缩放带来的功耗增益？', checks: ['分别比较单位面积密度、工作电压、频率和活动因子。', '动态功耗可用 αCV²f 分解。再单独比较漏电和静态功耗。'] },
@@ -19,9 +19,12 @@ const practice: Record<string, { title: string; situation: string; question: str
 }
 
 export default function ChapterPractice({ chapterId }: { chapterId: string }) {
-  const [notes, setNotes] = useState(() => readLocal('practice-' + chapterId, ''))
+  return <ChapterPracticeContent key={chapterId} chapterId={chapterId} />
+}
+
+function ChapterPracticeContent({ chapterId }: { chapterId: string }) {
+  const { text, save, error } = useStudyNote('silicon-practice-' + chapterId, true)
   const activity = practice[chapterId]
-  useEffect(() => writeLocal('practice-' + chapterId, notes), [chapterId, notes])
   if (!activity) return null
   const bcd = bcdCases[chapterId]
   return <div id={chapterId+'-practice'}>
@@ -32,8 +35,9 @@ export default function ChapterPractice({ chapterId }: { chapterId: string }) {
     <p>{activity.situation}</p>
     <label>
       <strong>{activity.question}</strong>
-      <textarea rows={4} value={notes} onChange={event => setNotes(event.target.value)} placeholder="写下你的判断和需要补测的数据" />
+      <textarea rows={4} value={text} onChange={event => save(event.target.value)} placeholder="写下你的判断和需要补测的数据" />
     </label>
+    {error && <p role="status">{error}</p>}
     <details className="deep">
       <summary>对照参考分析</summary>
       <ul>{activity.checks.map(check => <li key={check}>{check}</li>)}</ul>

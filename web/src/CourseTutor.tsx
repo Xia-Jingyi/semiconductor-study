@@ -25,9 +25,10 @@ export default function CourseTutor({chapters,progress,onStudy}:Props) {
   const [answer,setAnswer] = useState('')
   const [notice,setNotice] = useState('')
   const [step,setStep] = useState(0)
+  const [now,setNow] = useState(Date.now)
   const preview = useRef<HTMLTextAreaElement>(null)
   const index = useMemo(()=>buildSources(chapters),[chapters])
-  const plan = useMemo(()=>recommend(index,chapters,progress),[index,chapters,progress])
+  const plan = useMemo(()=>recommend(index,chapters,progress,now),[index,chapters,progress,now])
   const start = query.trim() ? (query===seed.text ? seed.id : undefined) : plan.id
   const results = useMemo(()=>retrieve(index,query,start),[index,query,start])
   const source = results.find(s=>s.id===chosen) ?? results[0]
@@ -37,6 +38,13 @@ export default function CourseTutor({chapters,progress,onStudy}:Props) {
   const showEvidence = mode!=='guide' || step===3
   useEffect(()=>{
     try { sessionStorage.removeItem('silicon-tutor-selection') } catch { /* optional */ }
+    const refresh = () => setNow(Date.now())
+    const tick = setInterval(refresh, 60000)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      clearInterval(tick)
+      document.removeEventListener('visibilitychange', refresh)
+    }
   },[])
   useEffect(()=>setNotice(''),[prompt])
 

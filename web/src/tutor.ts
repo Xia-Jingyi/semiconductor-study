@@ -1,4 +1,4 @@
-import type { Chapter, Progress, Section } from './course'
+import { isActiveMistake, type Chapter, type Progress, type Section } from './course.ts'
 import { topics } from './book-topics'
 import { checks, equations } from './equations'
 import { prompts } from './reading-prompts'
@@ -51,10 +51,10 @@ function score(text: string, tokens: string[]) {
   return tokens.reduce((sum,t) => sum + Number(text.includes(t)) * (/^[a-z]/.test(t) ? 3 : 1),0)
 }
 
-export function recommend(index: Source[], chapters: (Chapter|null)[], progress: Progress) {
+export function recommend(index: Source[], chapters: (Chapter|null)[], progress: Progress, now = Date.now()) {
   const counts = new Map<string,number>()
   for (const c of chapters) for (const q of c?.quiz ?? []) {
-    if (progress.mistakes[q.id]) counts.set(q.sectionId, (counts.get(q.sectionId) ?? 0)+1)
+    if (isActiveMistake(progress, q.id, now)) counts.set(q.sectionId, (counts.get(q.sectionId) ?? 0)+1)
   }
   const priority = index.map(s => ({id:s.id, count:counts.get(s.id) ?? 0}))
     .filter(s => s.count).sort((a,b) => b.count-a.count)

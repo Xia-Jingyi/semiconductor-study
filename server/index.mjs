@@ -132,6 +132,8 @@ app.get('/api/study', (_req,res)=>res.set('Cache-Control','no-store').json(curre
 app.put('/api/study', (req,res)=>{
   const {revision,backup}=req.body ?? {}
   if (!req.is('application/json') || backup?.format!=='semiconductor-study' || backup.version!==1 ||
+      typeof backup.created !== 'number' || !Number.isFinite(backup.created) ||
+      !Number.isSafeInteger(backup.created) || backup.created < 0 || backup.created > 8.64e15 ||
       typeof backup.data?.['silicon-progress']!=='string' ||
       !Object.entries(backup.data).every(([key,v])=>/^silicon-(progress|reading-position|engineering|bcd-units|mastered-terms|virtual-fab-step|learning-events|note-ch[0-9a-z-]+|practice-ch[0-9]+)$/.test(key) && typeof v==='string')) {
     return res.status(400).json({error:'无效的课程备份'})
@@ -656,7 +658,8 @@ app.use('/api', (err, _req, res, next) => {
   if (res.headersSent) return next(err)
   const status = err.status >= 400 && err.status < 500 ? err.status : 500
   if (status === 500) console.error(err)
-  res.status(status).json({ error: status === 500 ? '服务器处理失败' : '请求格式无效' })
+  res.status(status).json({ error: status === 413 ? 'JSON 请求超过 2 MB 上限' :
+    status === 500 ? '服务器处理失败' : '请求格式无效' })
 })
 
 if (fs.existsSync(WEB_DIST_DIR)) {

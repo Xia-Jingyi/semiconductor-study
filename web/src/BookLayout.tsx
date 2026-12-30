@@ -3,25 +3,15 @@ import type { Chapter, Section } from './course'
 import { buildStudyPrompt } from './figure-study'
 import { citesPage } from './book-pages'
 import { prompts } from './reading-prompts'
+import { useStudyNote } from './study-note'
 import './textbook.css'
 
 function Notes({ id }: { id: string }) {
-  const key = 'silicon-note-' + id
-  const [saved, setSaved] = useState(true)
-  const [text, setText] = useState(() => {
-    try { return localStorage.getItem(key) ?? '' } catch { return '' }
-  })
+  const { text, save, error } = useStudyNote('silicon-note-' + id)
   return <>
-    <textarea aria-label="阅读笔记" placeholder="记下疑问、参数或判断依据…" rows={5} value={text} onChange={event => {
-      const value = event.target.value
-      setText(value)
-      try {
-        if (value) localStorage.setItem(key, value)
-        else localStorage.removeItem(key)
-        setSaved(true)
-      } catch { setSaved(false) }
-    }} />
-    <p role="status">{saved ? '笔记仅保存在当前浏览器' : '保存失败，请先复制笔记'}</p>
+    <textarea aria-label="阅读笔记" placeholder="记下疑问、参数或判断依据…" rows={5} value={text}
+      onChange={event => save(event.target.value)} />
+    <p role="status">{error || '笔记已保存在当前浏览器'}</p>
   </>
 }
 

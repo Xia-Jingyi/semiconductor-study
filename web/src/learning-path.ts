@@ -36,7 +36,7 @@ export function sectionProgress(chapter: Chapter, section: Section, progress: Pr
     if (progress.mistakes[q.id]) {
       tried++
       if (!history?.streak) missed++
-      else credit += Math.min(1, history.streak / 2)
+      if (history?.streak) credit += Math.min(1, history.streak / 2)
       if ((history?.due ?? 0) <= now) due++
     } else if (history || answer !== undefined) {
       tried++

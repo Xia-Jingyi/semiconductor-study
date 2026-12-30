@@ -4,7 +4,7 @@ import StudyBackup from './StudyBackup'
 import { focusGroups } from './focus'
 import { buildStudyPrompt } from './figure-study'
 import { conceptFor, figureConcepts, figureForQuestion, figureHref, dueRound, getReviewItems, readingTarget } from './review-concepts'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import { CausePicker, QuizCard } from './QuizCard'
@@ -12,7 +12,7 @@ import type { ServerHealth } from './AgentHub'
 const AgentHub = lazy(()=>import('./AgentHub').then(m=>({default:m.AgentHub})))
 const DriveHub = lazy(()=>import('./DriveHub').then(m=>({default:m.DriveHub})))
 const UploadPage = lazy(()=>import('./Upload').then(m=>({default:m.UploadPage})))
-import { answerQuestion, chapterHref, chapterId, loadCourse, readLocal, readProgress, reviewIntervals, stages, titles, writeLocal, writeProgress } from './course'
+import { answerQuestion, chapterHref, chapterId, isActiveMistake, loadCourse, readLocal, readProgress, resetChapterAttempt, reviewIntervals, stages, storageError, titles, withStudyStorage, writeLocal, writeProgress } from './course'
 import type { Chapter, Progress, Question } from './course'
 import './style.css'
 import './review-plan.css'
@@ -214,7 +214,9 @@ function App() {
   const [health, setHealth] = useState<ServerHealth | null>(null)
   const [auth, setAuth] = useState<{ authenticated: boolean; configured: boolean } | null>(null)
   const [course, setCourse] = useState<Awaited<ReturnType<typeof loadCourse>>>()
-  const [progress, setProgress] = useState(readProgress)
+  const [progress, displayProgress] = useState(readProgress)
+  const [storageWarning, setStorageWarning] = useState('')
+  const submittingReviews = useRef(new Set<string>())
   const [dark, setDark] = useState(() => readLocal('dark', matchMedia('(prefers-color-scheme: dark)').matches))
   const [size, setSize] = useState(() => readLocal('size', 'medium'))
   const [query, setQuery] = useState('')
@@ -277,8 +279,34 @@ function App() {
 
   useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; writeLocal('dark', dark) }, [dark])
   useEffect(() => { document.documentElement.dataset.size = size; writeLocal('size', size) }, [size])
-  useEffect(() => { writeProgress(progress) }, [progress])
-  useEffect(() => { writeLocal('mastered-terms', mastered) }, [mastered])
+  useEffect(() => {
+    function sync(event: StorageEvent) {
+      if (event.storageArea !== localStorage) return
+      if (event.key === null || event.key === 'silicon-progress' || event.key === 'silicon-learning-events') {
+        void withStudyStorage(() => displayProgress(readProgress())).catch(() => displayProgress(readProgress()))
+      }
+      if (event.key === null || event.key === 'silicon-mastered-terms') setMastered(readLocal('mastered-terms', {}))
+    }
+    window.addEventListener('storage', sync)
+    return () => window.removeEventListener('storage', sync)
+  }, [])
+
+  function setProgress(change: (current: Progress) => Progress) {
+    return withStudyStorage(() => {
+      const current = readProgress()
+      const next = change(current)
+      const write = next !== current || localStorage.getItem('silicon-progress') === null
+      const result = write ? writeProgress(next) : { saved: false, warning: '' }
+      displayProgress(result.warning ? readProgress() : next)
+      setStorageWarning(result.warning)
+      return result.saved && next !== current
+    }).catch(error => {
+      setStorageWarning('本次操作未保存。' + storageError(error))
+      return false
+    })
+  }
+
+  useEffect(() => { void setProgress(p => p) }, [])
 
   const isServer = Boolean(health?.serverMode)
   const { chapterPath, sectionId, fromSectionId } = readingTarget(view)
@@ -331,10 +359,10 @@ function App() {
   const reviewItems = view === '/review' ? getReviewItems(course?.chapters ?? [], progress, reviewAnswers, reviewNow) : []
   const dueCount = reviewItems.filter(item => item.due).length
   const reviewSchedule = view === '/review' ? buildReviewSchedule(reviewItems, progress, reviewNow) : null
-  const groups = view === '/review' ? focusGroups(course?.chapters ?? [], progress) : []
+  const groups = view === '/review' ? focusGroups(course?.chapters ?? [], progress, reviewNow) : []
   const round = dueRound(reviewItems, reviewMinutes, roundAnswers, retries)
   const reviewed = reviewFilter === 'due' ? round.cards
-    : focusId ? reviewItems.filter(({q}) => q.sectionId === focusId) : reviewItems
+    : focusId ? reviewItems.filter(({q}) => q.sectionId === focusId && isActiveMistake(progress, q.id, reviewNow)) : reviewItems
 
   function nextRound() {
     setRetries(new Set(reviewItems.filter(i => i.due && i.answeredHere).map(i => i.q.id)))
@@ -352,12 +380,14 @@ function App() {
     setProgress(p => ({ ...p, causes: { ...p.causes, [id]: reason } }))
   }
 
-  function answer(c: Chapter, q: Question, i: number) { setProgress(p => answerQuestion(p, c, q, i)) }
+  function answer(c: Chapter, q: Question, i: number) {
+    void setProgress(p => p.attempts[c.id]?.answers[q.id] === undefined ? answerQuestion(p, c, q, i) : p)
+  }
   function toggleComplete(c: Chapter) {
     setProgress(p => ({ ...p, completed: p.completed.includes(c.id) ? p.completed.filter(id => id !== c.id) : [...p.completed, c.id] }))
   }
   function resetAttempt(c: Chapter) {
-    setProgress(p => { const attempts = { ...p.attempts }; delete attempts[c.id]; return { ...p, attempts } })
+    void setProgress(p => resetChapterAttempt(p, c.id))
   }
   async function logout() {
     await fetch('/api/auth/logout', { method: 'POST' })
@@ -393,6 +423,10 @@ function App() {
 
       {/* Main Content Area */}
       <div className={`app-viewport ${activeTab === 'agent' ? 'viewport-agent' : 'viewport-scroll'}`}>
+        {storageWarning && <div className="update-banner" role="alert">
+          <span>{storageWarning}</span>
+          <button className="btn-soft" onClick={() => setStorageWarning('')}>关闭</button>
+        </div>}
         {update && (
           <div className="update-banner">
             <span>工作台有新版本</span>
@@ -504,7 +538,13 @@ function App() {
                       <div className="flash-actions">
                         <button type="button" className="quiet" onClick={() => { setFlipped(false); setFlashIdx((safeIdx - 1 + terms.length) % terms.length) }}>← 上一张</button>
                         <button type="button" className={isMastered ? 'quiet' : 'primary'} onClick={() => {
-                          setMastered(m => { const next = { ...m }; if (next[item.term]) delete next[item.term]; else next[item.term] = true; return next })
+                          void withStudyStorage(() => {
+                            const next = readLocal<Record<string, true>>('mastered-terms', {})
+                            if (next[item.term]) delete next[item.term]
+                            else next[item.term] = true
+                            localStorage.setItem('silicon-mastered-terms', JSON.stringify(next))
+                            setMastered(next)
+                          }).catch(error => setStorageWarning(storageError(error)))
                           setFlipped(false); setFlashIdx((safeIdx + 1) % terms.length)
                         }}>{isMastered ? '取消掌握' : '✓ 记住了，下一张'}</button>
                         <button type="button" className="quiet" onClick={() => { setFlipped(false); setFlashIdx((safeIdx + 1) % terms.length) }}>下一张 →</button>
@@ -698,13 +738,22 @@ function App() {
                       </div>
                       {selected === undefined && !hints[q.id] && <button type="button" className="quiet" onClick={() => setHints(h => ({ ...h, [q.id]: true }))}>先看提示（不计入到期复习）</button>}
                       {hints[q.id] && <p className="muted">提示：{figSection ? '从上方回看原图，找出支持判断的变化。' : '先区分题里改变的工艺条件、可观察结构和验证数据。'} 本次作答只记为提示后练习。</p>}
-                      <QuizCard q={q} selected={selected} onAnswer={i => {
+                      <QuizCard q={q} selected={selected} onAnswer={async i => {
+                        if (submittingReviews.current.has(q.id)) return
+                        submittingReviews.current.add(q.id)
                         const afterHint = Boolean(hints[q.id])
                         const now = Date.now()
-                        if (inPool && dueAt <= now) setRoundAnswers(ids => new Set(ids).add(q.id))
-                        setReviewAnswers(a => ({ ...a, [q.id]: i }))
-                        setProgress(p => answerQuestion(p, c, q, i, true, now, afterHint))
-                        if (afterHint) setHints(({ [q.id]: used, ...rest }) => rest)
+                        const tries = progress.history?.[q.id]?.tries
+                        try {
+                          const saved = await setProgress(p => p.history?.[q.id]?.tries === tries
+                            ? answerQuestion(p, c, q, i, true, now, afterHint) : p)
+                          if (!saved) return
+                          if (inPool && dueAt <= now) setRoundAnswers(ids => new Set(ids).add(q.id))
+                          setReviewAnswers(a => ({ ...a, [q.id]: i }))
+                          if (afterHint) setHints(({ [q.id]: used, ...rest }) => rest)
+                        } finally {
+                          submittingReviews.current.delete(q.id)
+                        }
                       }} />
                     </div>
                   })}

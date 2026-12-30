@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { answerQuestion, chapterId, initialProgress, readProgress, reviewIntervals, writeProgress } from '../web/src/course.ts'
+import { answerQuestion, chapterId, initialProgress, isActiveMistake, readProgress, resetChapterAttempt, reviewIntervals, writeProgress } from '../web/src/course.ts'
+import { focusGroups } from '../web/src/focus.ts'
 
 const day = 86400000
 const chapter = JSON.parse(readFileSync(new URL('../content/ch01.json', import.meta.url), 'utf8'))
@@ -234,4 +235,52 @@ for (let n = 1; n <= 11; n++) {
   }
 }
 assert.equal(count, 300)
+const fromFixed = { ...sOnce, reviewPlan: 'fsrs' }
+const seeded = review(fromFixed, state(fromFixed).due)
+const unseeded = review({ ...fromFixed, history: { [q.id]: { ...state(fromFixed), streak: 0 } } }, state(fromFixed).due)
+assert.equal(state(fromFixed).due, 4 * day)
+assert.ok(state(seeded).memory.reps > state(unseeded).memory.reps)
+assert.ok(state(seeded).memory.stability > state(unseeded).memory.stability)
+assert.equal(state(seeded).streak, 2)
+assert.equal(isActiveMistake(seeded, q.id, state(seeded).due - 1), false)
+assert.equal(focusGroups([chapter], seeded, state(seeded).due - 1).length, 0)
+assert.equal(focusGroups([chapter], seeded, state(seeded).due)[0].count, 1)
+assert.equal(seeded.mistakes[q.id], true)
+assert.equal(review(seeded, state(fromFixed).due), seeded)
+
+let switching = seeded
+for (const reviewPlan of ['long', 'fsrs', 'short']) {
+  const previous = state(switching)
+  switching = { ...switching, reviewPlan }
+  assert.equal(state(switching), previous)
+  switching = review(switching, previous.due)
+  assert.equal(state(switching).memory.reps, previous.memory.reps + 1)
+}
+assert.equal(switching.mistakes[q.id], undefined)
+switching = review(switching, state(switching).due + day, wrong)
+assert.equal(switching.mistakes[q.id], true)
+assert.equal(state(switching).streak, 0)
+assert.ok(state(switching).memory.lapses > 0)
+switching = { ...switching, reviewPlan: 'fsrs' }
+const hfTime = state(switching).due
+const hintAgain = review(switching, hfTime, wrong, true)
+assert.equal(state(hintAgain), state(switching))
+assert.equal(review(hintAgain, hfTime, wrong, true), hintAgain)
+const independent = review(hintAgain, hfTime)
+assert.equal(state(independent).streak, 1)
+assert.equal(independent.learningLog.events.at(-1).kind, 'due-review')
+const reset = resetChapterAttempt(independent, chapter.id)
+assert.equal(reset.attempts[chapter.id], undefined)
+assert.equal(reset.history, independent.history)
+assert.equal(reset.learningLog, independent.learningLog)
+assert.equal(lesson(reset, hfTime + 1, right).attempts[chapter.id].score, 1)
+
+const rolledBack = review(seeded, 0, wrong)
+assert.ok(state(rolledBack).due > state(seeded).memory.last)
+assert.equal(state(rolledBack).memory.last, state(seeded).memory.last)
+const fastForward = review(rolledBack, 8.64e15)
+assert.equal(state(fastForward).due, 8.64e15)
+assert.ok(Number.isFinite(state(fastForward).memory.stability))
+const invalidClock = lesson(initialProgress, NaN, wrong)
+assert.ok(Number.isFinite(state(invalidClock).due))
 console.log('spacing plans, boundaries, switch, failure, early, hint, legacy compatibility passed')

@@ -1,11 +1,19 @@
 import { validEngineeringProgress } from './engineering'
-import type { Chapter } from './course'
+import { initialProgress, isActiveMistake, type Chapter, type Progress } from './course.ts'
 import { buildDeckCards } from './reading-position'
 import { modules } from './bcd-course'
 import { reasons } from './focus'
 import { isFabStepIndex } from './fab-steps'
 
 export const maxBytes = 16 * 1024 * 1024
+const maxSyncBytes = 2 * 1024 * 1024
+export const syncSizeMessage = '自动同步上限为 2 MB。请改用首页手动 JSON 备份（上限 16 MB）。'
+export const utf8Size = (text: string) => new TextEncoder().encode(text).byteLength
+
+export function syncRequestBody(revision: number, backup: unknown) {
+  const body = JSON.stringify({ revision, backup })
+  return utf8Size(body) <= maxSyncBytes ? body : null
+}
 type Check = (value: unknown) => boolean
 type Data = Record<string, string>
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
@@ -98,10 +106,14 @@ export function studyBackup(course: (Chapter | null)[]) {
       if (!check(value)) throw Error('学习记录不兼容，请检查课程版本。')
       if ((note || key.startsWith('silicon-practice-')) && value.trim()) notes++
     }
-    const p = JSON.parse(data['silicon-progress'] ?? '{}')
+    const p: Progress = data['silicon-progress'] ? JSON.parse(data['silicon-progress']) : initialProgress
+    const now = Date.now()
+    const mistakes = Object.keys(p.mistakes)
+    const active = mistakes.filter(id => isActiveMistake(p, id, now)).length
     const bcd = JSON.parse(data['silicon-bcd-units'] ?? '[]')
-    return '已完成 '+(p.completed?.length ?? 0)+' 章 · 错题 '+Object.keys(p.mistakes ?? {}).length+
-      ' 道 · 笔记 '+notes+' 条 · BCD '+bcd.length+' 单元 · 实训 '+Object.keys(JSON.parse(data['silicon-engineering']??'{}')).length+' 案例'
+    const tracking = p.reviewPlan === 'fsrs' ? ' · 长期追踪 '+(mistakes.length - active)+' 道' : ''
+    return '已完成 '+p.completed.length+' 章 · 待巩固错题 '+active+
+      ' 道'+tracking+' · 笔记 '+notes+' 条 · BCD '+bcd.length+' 单元 · 实训 '+Object.keys(JSON.parse(data['silicon-engineering']??'{}')).length+' 案例'
   }
 
   function exportText(store: Store) {
@@ -112,6 +124,7 @@ export function studyBackup(course: (Chapter | null)[]) {
   }
 
   function preview(text: string, store: Store) {
+    if (utf8Size(text) > maxBytes) throw Error('备份超过 16 MB，请检查文件。')
     const file: unknown = JSON.parse(text)
     if (!fields(file, 'format version created data') || file.format !== 'semiconductor-study' ||
         file.version !== 1 || !time(file.created) || !object(file.data) || !file.data['silicon-progress']) {
