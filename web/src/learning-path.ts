@@ -109,7 +109,7 @@ export function learningPath(chapters: (Chapter | null)[], progress: Progress, n
     reason: `${next.chapterNumber === anchorChapterNumber ? '延续' : '继续'}第 ${next.chapterNumber} 章进度，还剩 ${next.total - next.tried} 题未练。`,
   })
   if (!queue.length && sections.length) queue.push({
-    group: 'practice', href: '#/bcd', badge: '工程实训', title: 'BCD 工程实战',
+    group: 'practice', href: '#/bcd?cases=open', badge: '工程实训', title: 'BCD 工程实战',
     reason: '试着独立分析一次工程异常。',
   })
   return { sections, anchorChapterNumber, dueTotal, weak, prior, next, queue }

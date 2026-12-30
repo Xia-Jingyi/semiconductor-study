@@ -2,11 +2,14 @@ import type { materials } from './materials'
 
 type Dial = [name: string, unit: string, min: number, max: number, step: number]
 export type Pair = [number, number]
+const schematic = {kind: 'schematic', note: '参数插值，非时间演化或实测剖面。'} as const
+const model = {kind: 'model', note: '教学模型推算，非 TCAD 或产线窗口。'} as const
+
 type Experiment = {
   id: string
   name: string
   section: string
-  photo?: string
+  photo: {sectionId?: string; note: string}
   legend: (keyof typeof materials)[]
   prompt: string
   dials: [Dial, Dial]
@@ -21,9 +24,10 @@ type Experiment = {
 }
 
 // All limits and calibration constants are synthetic teaching examples.
-export const experiments: Experiment[] = [
+const models: Experiment[] = [
   {
-    id:'litho', name:'光刻', section:'ch05-s3', photo:'ch05-s2', legend:['light','resist','si'],
+    id:'litho', name:'光刻', section:'ch05-s3', legend:['light','resist','si'],
+    photo:{sectionId:'ch05-s2', note:'i 线步进机外观参考。上方实验使用 193 nm 光波长做模型推算。'},
     prompt:'收小光锥能容忍更多离焦，但还能分清相邻线条吗？',
     dials:[['数值孔径 NA','',0.65,1.35,0.05],['离焦量','nm',0,140,5]],
     base:[1,40], fault:[1.3,85],
@@ -35,7 +39,8 @@ export const experiments: Experiment[] = [
     math:'R = 0.35λ / NA，裕量 = 0.5λ / NA² − |离焦量|。固定 λ = 193 nm，NA 超过 1 时假设采用浸没系统。胶图形仅示意通过或失分辨的两种情形，不能据此量取线宽。',
   },
   {
-    id:'oxide', name:'热氧化', section:'ch06-s3', photo:'ch03-s2', legend:['dielectric','si'],
+    id:'oxide', name:'热氧化', section:'ch06-s3', legend:['dielectric','si'],
+    photo:{note:'本实验暂无热氧化授权实拍。'},
     prompt:'氧化层增厚时，原来的硅表面去了哪里？',
     dials:[['氧化时间','min',10,180,5],['抛物线常数 B','μm²/h',0.02,0.08,0.005]],
     base:[60,0.04], fault:[130,0.06],
@@ -51,6 +56,7 @@ export const experiments: Experiment[] = [
   },
   {
     id:'diffusion', name:'扩散', section:'ch07-s3', legend:['doped','si'],
+    photo:{note:'本实验暂无扩散浓度剖面的授权图像。'},
     prompt:'总剂量不变，推进时间翻倍，峰值和结深会怎样变化？',
     dials:[['推进时间','min',10,120,5],['扩散系数 D','×10⁻¹³ cm²/s',0.5,3,0.1]],
     base:[40,1.5], fault:[100,2.5],
@@ -67,6 +73,7 @@ export const experiments: Experiment[] = [
   },
   {
     id:'implant', name:'离子注入', section:'ch08-s3', legend:['doped','si'],
+    photo:{note:'本实验暂无离子注入浓度剖面的授权图像。'},
     prompt:'提高能量把峰推深，剂量相同时峰值还会保持不变吗？',
     dials:[['注入能量','keV',20,80,5],['面剂量','×10¹³ cm⁻²',1,5,0.5]],
     base:[40,2], fault:[75,1],
@@ -78,7 +85,8 @@ export const experiments: Experiment[] = [
     math:'全空间高斯近似，峰值 = Q / (√(2π)σ)。假设 Rp = 2E nm、σ = 0.2Rp，E 取 keV 数值。这个假设只为演示，未指定真实离子种类，未计沟道尾和退火。',
   },
   {
-    id:'etch', name:'刻蚀', section:'ch09-s1', photo:'ch09-s3', legend:['mask','dielectric','si'],
+    id:'etch', name:'刻蚀', section:'ch09-s1', legend:['mask','dielectric','si'],
+    photo:{sectionId:'ch09-s3', note:'硅干法深刻蚀形貌参考，与模型中的薄区、厚区数据独立。'},
     prompt:'不同位置膜厚不一，如何既清掉厚区又保护薄区下方的硅？',
     dials:[['相对薄区的过刻','%',0,50,5],['膜对硅选择比','',5,40,1]],
     base:[20,20], fault:[35,7],
@@ -90,7 +98,8 @@ export const experiments: Experiment[] = [
     math:'同片两处初始膜厚分别为 100、120 nm。刻蚀量 = 100 nm × (1 + 过刻比例)，硅损失 = 薄区超出量 / 选择比。假设恒速、垂直刻蚀，硅损失在图中放大显示。',
   },
   {
-    id:'film', name:'沉积', section:'ch10-s5', photo:'ch06-s7', legend:['metal','dielectric'],
+    id:'film', name:'沉积', section:'ch10-s5', legend:['metal','dielectric'],
+    photo:{sectionId:'ch06-s7', note:'实拍呈现纳米线周围的介质叠层。孔口与底部厚度由上方填孔模型计算。'},
     prompt:'孔口先封闭时，孔底获得的膜厚够吗？',
     dials:[['顶部膜厚','nm',5,50,1],['底部覆盖率','%',10,100,5]],
     base:[25,80], fault:[45,30],
@@ -103,6 +112,7 @@ export const experiments: Experiment[] = [
   },
   {
     id:'cmp', name:'CMP', section:'ch09-s6', legend:['metal','dielectric'],
+    photo:{note:'本实验暂无 CMP 凹陷截面的授权实拍。'},
     prompt:'继续抛光能清掉残铜，也可能让宽线中心下陷。何时停？',
     dials:[['抛光时间','s',30,90,1],['清场后中心相对去除率','nm/s',0.5,3,0.1]],
     base:[55,1], fault:[75,2],
@@ -114,7 +124,8 @@ export const experiments: Experiment[] = [
     math:'初始过填铜 100 nm，以 2 nm/s 清场。清场后 Dishing = (时间 − 50 s) × 铜中心相对介质的去除率。忽略晶圆内差异、局部密度和整体侵蚀。',
   },
   {
-    id:'wire', name:'互连', section:'ch11-s1', photo:'ch01-s1', legend:['metal','dielectric','plug'],
+    id:'wire', name:'互连', section:'ch11-s1', legend:['metal','dielectric','plug'],
+    photo:{sectionId:'ch01-s1', note:'裸片顶视图用于观察互连纹理。上方铜线截面与电阻为教学图示和推算。'},
     prompt:'槽宽收窄时，固定厚度的衬层会额外吃掉多少导电截面？',
     dials:[['槽宽','nm',16,60,2],['衬层厚度','nm',1,6,0.5]],
     base:[40,2], fault:[20,4],
@@ -129,3 +140,8 @@ export const experiments: Experiment[] = [
     math:'截面积 S = (宽 − 2t)(40 − t)，R = ρL/S。固定槽高 40 nm，线长 1 μm，ρ 取 2 × 10⁻⁸ Ω·m。忽略衬层导电及窄线散射，电阻仅为示例。',
   },
 ]
+
+export const experiments = models.map(lab => ({
+  ...lab,
+  visuals: {schematic, model, graphic: lab.legend.includes('doped') ? 'model' : 'schematic'},
+}))

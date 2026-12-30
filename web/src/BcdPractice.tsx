@@ -33,7 +33,7 @@ export default function BcdPractice({ item }: { item: BcdCase }) {
     {!revealed && <button type="button" className="primary" disabled={!selected} onClick={()=>setRevealed(true)}>查看合成证据和拆因</button>}
     {revealed && selected && <>
       <p ref={result} tabIndex={-1} role="status" className="bcd-feedback"><strong>{selected.supported?'这个方向能区分候选原因。':'这个方向的证据还不够。'}</strong> {selected.feedback}</p>
-      <div className="bcd-observations" role="region" aria-label="合成观测表（可横向滚动）" tabIndex={0}>
+      <div className="bcd-observations table-scroll" role="region" aria-label="合成观测表（可横向滚动）" tabIndex={0}>
         <table>
           <caption>合成观测：仅用于练习，不是量产数据或规格</caption>
           <thead><tr>{item.measures.map(m=><th key={m} scope="col">{m}</th>)}</tr></thead>

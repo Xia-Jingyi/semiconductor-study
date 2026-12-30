@@ -1,4 +1,5 @@
 import FigureZoom from './FigureZoom'
+import VisualEvidence from './VisualEvidence'
 import './real-photo.css'
 
 type RealPhotoInfo = {
@@ -54,7 +55,7 @@ const REAL_PHOTOS: Record<string, RealPhotoInfo> = {
   },
 }
 
-export default function RealPhoto({ sectionId }: { sectionId: string }) {
+export default function RealPhoto({sectionId, context}: {sectionId: string; context?: string}) {
   const photo = REAL_PHOTOS[sectionId]
   if (!photo) return null
   const commonsUrl = 'https://commons.wikimedia.org/wiki/File:' + photo.file
@@ -68,7 +69,7 @@ export default function RealPhoto({ sectionId }: { sectionId: string }) {
             alt={photo.subject + '：Wikimedia Commons 实拍照片'}
             loading="lazy"
           />
-          <figcaption>实拍观察 · {photo.subject}：{photo.observation}</figcaption>
+          <figcaption><VisualEvidence kind="photo"/> <strong>{photo.subject}</strong>　{context && <>{context} </>}{photo.observation}</figcaption>
         </figure>
       </FigureZoom>
       <div className="real-photo-credit">

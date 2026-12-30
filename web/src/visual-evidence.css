@@ -1,0 +1,15 @@
+.visual-evidence {
+  display: inline-block;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  padding: 0 6px;
+  font-size: .75rem;
+  font-weight: 700;
+  line-height: 1.6;
+  background: var(--surface);
+  color: var(--ink);
+  white-space: nowrap;
+}
+.visual-evidence[data-kind="photo"] { color: var(--accent); background: var(--accent-soft); }
+.visual-evidence[data-kind="model"] { color: #385590; background: #eaf0ff; }
+:root[data-theme="dark"] .visual-evidence[data-kind="model"] { color: #bed1ff; background: #262f49; }

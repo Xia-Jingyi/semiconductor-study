@@ -310,6 +310,7 @@ function App() {
 
   const isServer = Boolean(health?.serverMode)
   const { chapterPath, sectionId, fromSectionId } = readingTarget(view)
+  const routeParams = new URLSearchParams(view.split('?')[1])
   const n = titles.findIndex((_, i) => chapterPath === '/' + chapterId(i + 1)) + 1
   const chapter = course?.chapters[n - 1]
   useEffect(() => {
@@ -475,12 +476,13 @@ function App() {
             {!course ? <p className="panel" role="status">正在加载课程…</p>
               : ['/atlas','/bcd','/studio','/tutor'].includes(chapterPath) ? (
                 <Suspense fallback={<p role="status">正在载入专题…</p>}>
-                  {chapterPath === '/studio' ? <ProcessStudio/> : chapterPath === '/tutor' ?
+                  {chapterPath === '/studio' ? <ProcessStudio key={view} labId={routeParams.get('lab')}/> : chapterPath === '/tutor' ?
                     <CourseTutor chapters={course.chapters} progress={progress} onStudy={isServer ? prompt=>{
                       setHandoffConv(null)
                       setStudyDraft({prompt,back:'#/tutor'})
                       location.hash='#/agent'
-                    } : undefined}/> : chapterPath === '/atlas' ? <Atlas key={view} sectionId={sectionId} chapters={course.chapters} /> : <BcdCourse />}
+                    } : undefined}/> : chapterPath === '/atlas' ? <Atlas key={view} sectionId={sectionId} chapters={course.chapters} /> :
+                    <BcdCourse chainId={routeParams.get('chain')} openCases={routeParams.get('cases') === 'open'}/>}
                 </Suspense>
               ) : n > 0 ? chapter ? (
                 <Suspense fallback={<p className="panel" role="status">正在加载章节…</p>}>

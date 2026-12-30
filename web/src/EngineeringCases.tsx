@@ -1,21 +1,23 @@
 import { useState } from 'react'
 import { readLocal, writeLocal } from './course'
-import { incidents, matchesResult, validEngineeringProgress, type Incident } from './engineering'
+import { chains, decisionOrder, incidents, matchesResult, validEngineeringProgress, type Incident } from './engineering'
 import './engineering.css'
 
-function Worksheet({incident, completed, record, next}: {
+function Worksheet({incident, completed, record, next, nextLabel}: {
   incident: Incident
   completed: number
   record: (count: number) => void
   next?: () => void
+  nextLabel: string
 }) {
   const [step, setStep] = useState(completed)
   const [value, setValue] = useState('')
   const [choice, setChoice] = useState<number>()
   const [checked, setChecked] = useState(false)
   const {calculation, diagnosis, validation} = incident
-  const task = step === 1 ? diagnosis : validation
-  const correct = step === 0 ? matchesResult(value, calculation.expected) : task.correct === choice
+  const decision = step === 1 ? 'diagnosis' : 'validation'
+  const task = incident[decision]
+  const correct = step === 0 ? matchesResult(value, calculation) : task.correct === choice
   function advance(to: number) {
     setStep(to)
     setChoice(undefined)
@@ -23,27 +25,34 @@ function Worksheet({incident, completed, record, next}: {
     setChecked(false)
   }
   const locked = checked && correct
-  return <article className="eng-sheet">
+  return <article className="eng-sheet" data-case={incident.id}>
     <section>
       <h2>{incident.title}</h2>
       <p>{incident.scope}</p>
-      <table aria-label={incident.title + '合成量测记录'}>
-        <thead><tr>{incident.table[0].map(c => <th scope="col" key={c}>{c}</th>)}</tr></thead>
-        <tbody>{incident.table.slice(1).map(([label,...cells]) =>
-          <tr key={label}><th scope="row">{label}</th>{cells.map((v,i) => <td key={i}>{v}</td>)}</tr>)}</tbody>
-      </table>
+      <p className="eng-work">{incident.source}</p>
+      <div className="table-scroll" role="region" aria-label={incident.title + '量测表'} tabIndex={0}>
+        <table aria-label={incident.title + '合成量测记录'}>
+          <thead><tr>{incident.table[0].map(c => <th scope="col" key={c}>{c}</th>)}</tr></thead>
+          <tbody>{incident.table.slice(1).map(([label,...cells]) =>
+            <tr key={label}><th scope="row">{label}</th>{cells.map((v,i) => <td key={i}>{v}</td>)}</tr>)}</tbody>
+        </table>
+      </div>
     </section>
     <section>
       <ol aria-label="分析步骤">{['计算','诊断','验证'].map((title,i) =>
         <li key={title} aria-current={step === i ? 'step' : undefined}>{step > i ? '✓' : i+1} {title}</li>)}</ol>
       {step === 3 ? <>
-        <h3>案例复盘</h3>
-        <p>{calculation.solution}</p>
-        <p>{diagnosis.feedback[diagnosis.correct]}</p>
-        <p>{validation.feedback[validation.correct]}</p>
-        <p className="eng-feedback">{incident.limits}</p>
+        <h3>参考答案与证据复盘</h3>
+        <dl className="eng-evidence">
+          <dt>计算（{calculation.unit}）</dt><dd>{calculation.solution}</dd>
+          <dt>诊断</dt><dd>{diagnosis.choices[diagnosis.correct]}。{diagnosis.feedback[diagnosis.correct]}</dd>
+          <dt>验证方案</dt><dd>{validation.choices[validation.correct]}。{validation.feedback[validation.correct]}</dd>
+          <dt>可排除因素</dt><dd>{incident.ruledOut}</dd>
+          <dt>不能排除因素</dt><dd>{incident.notRuledOut}</dd>
+          <dt>下一步验证</dt><dd>{incident.nextValidation}</dd>
+        </dl>
         <button className="quiet" onClick={() => advance(0)}>重新分析</button>{' '}
-        {next && <button className="primary" onClick={next}>下一案例 →</button>}
+        {next && <button className="primary" onClick={next}>{nextLabel} →</button>}
       </> : <form onSubmit={e => {
         e.preventDefault()
         if (locked) return
@@ -55,7 +64,7 @@ function Worksheet({incident, completed, record, next}: {
         {step === 0 ? <>
           <label>{calculation.prompt}
             <span className="eng-entry">
-              <input type="text" required inputMode="decimal" placeholder="保留一位小数" value={value} disabled={locked}
+              <input type="text" required inputMode="decimal" placeholder={`保留 ${calculation.precision} 位小数`} value={value} disabled={locked}
                 onChange={e => {setValue(e.target.value); setChecked(false)}}/>
               {calculation.unit}
             </span>
@@ -63,9 +72,9 @@ function Worksheet({incident, completed, record, next}: {
           <details><summary>计算提示</summary><p>{calculation.hint}</p></details>
         </> : <fieldset disabled={locked}>
           <legend>{task.prompt}</legend>
-          {task.choices.map((v,i) => <label key={v}>
-            <input type="radio" required name="eng-choice" checked={choice===i}
-              onChange={() => { setChoice(i); setChecked(false) }}/>{v}
+          {decisionOrder(incident, decision).map(i => <label key={i}>
+            <input type="radio" required name="eng-choice" value={i} checked={choice===i}
+              onChange={() => { setChoice(i); setChecked(false) }}/>{task.choices[i]}
           </label>)}
         </fieldset>}
         {checked && <p className="eng-feedback" role="status">
@@ -80,28 +89,48 @@ function Worksheet({incident, completed, record, next}: {
   </article>
 }
 
-export default function EngineeringCases() {
-  const [open, setOpen] = useState(false)
+export default function EngineeringCases({chainId, openCases}: {chainId: string | null; openCases: boolean}) {
+  const chain = chains.find(c => c.id === chainId)
   const [progress, setProgress] = useState(() => {
     const saved = readLocal<unknown>('engineering', {})
     return validEngineeringProgress(saved) ? saved : {} as Record<string,number>
   })
-  const [index, setIndex] = useState(() => Math.max(0, incidents.findIndex(c => progress[c.id] !== 3)))
-  const item = incidents[index]
+  const caseIds = chain ? chain.stages.map(stage => stage.caseId) : incidents.map(c => c.id)
+  const [selected, setSelected] = useState(() => caseIds.find(id => progress[id] !== 3) ?? caseIds[0])
+  const [showWorksheet, setShowWorksheet] = useState(!!chain || openCases)
+  const item = incidents.find(c => c.id === selected)!
   const done = incidents.filter(c => progress[c.id] === 3).length
-  return <details className="engineering" onToggle={e => setOpen(e.currentTarget.open)}>
-    <summary>工程实战 · 7 个异常案例　已完成 {done} / {incidents.length}</summary>
-    {open && <><p>使用合成教学数据，按步骤单独保存进度。可展开已完成的案例复盘，复练保留通过记录。</p>
-    <nav aria-label="选择工程案例">
-      {incidents.map((c,i) => <button key={c.id} aria-pressed={index === i} onClick={() => setIndex(i)}>
-        {c.topic} <small>{progress[c.id] === 3 ? '✓' : (progress[c.id] ?? 0)+'/3'}</small>
+  const stage = chain?.stages.find(s => s.caseId === selected)
+  const nextPending = chain && caseIds.find(id => progress[id] !== 3)
+  const next = chain ? nextPending : caseIds[caseIds.indexOf(selected) + 1]
+  return <section className="engineering" aria-labelledby="engineering-title">
+    <h2 id="engineering-title">工程实战</h2>
+    <nav aria-label="工程实战模式">
+      <a href="#/bcd?cases=open" aria-current={!chain && openCases ? 'page' : undefined}>独立案例 · {done} / {incidents.length}</a>
+      {chains.map(c => <a key={c.id} href={`#/bcd?chain=${c.id}`} aria-current={chain === c ? 'page' : undefined}>{c.title}</a>)}
+    </nav>
+    {chain && <p className="eng-progress" role="status">
+      已完成 {caseIds.filter(id => progress[id] === 3).length} / {caseIds.length} 环。
+      {nextPending ? `下一步 · ${incidents.find(c => c.id === nextPending)?.title}` : '追踪链已完成，可回看各环复盘。'}
+    </p>}
+    <nav aria-label={chain ? '选择追踪环节' : '选择工程案例'}>
+      {caseIds.map(id => <button key={id} aria-pressed={showWorksheet && selected === id} onClick={() => {
+        setSelected(id)
+        setShowWorksheet(true)
+      }}>
+        {chain?.stages.find(s => s.caseId === id)?.stage ?? incidents.find(c => c.id === id)?.topic}{' '}
+        <small>{progress[id] === 3 ? '✓' : (progress[id] ?? 0)+'/3'}</small>
       </button>)}
     </nav>
-    <Worksheet key={item.id} incident={item} completed={progress[item.id] ?? 0} record={count => {
-      const updated = {...progress, [item.id]: count}
-      setProgress(updated)
-      writeLocal('engineering', updated)
-    }} next={index+1 < incidents.length ? () => setIndex(index+1) : undefined}/>
+    {showWorksheet && <>
+      {stage && <p className="eng-handoff"><strong>{stage.stage}</strong>　{stage.handoff}{' '}
+        {stage.lab && <a href={`#/studio?lab=${stage.lab.id}`}>查看{stage.lab.name}模型 →</a>}
+      </p>}
+      <Worksheet key={item.id} incident={item} completed={progress[item.id] ?? 0} record={count => {
+        const updated = {...progress, [item.id]: count}
+        setProgress(updated)
+        writeLocal('engineering', updated)
+      }} next={next ? () => setSelected(next) : undefined} nextLabel={chain ? '继续追踪' : '下一案例'}/>
     </>}
-  </details>
+  </section>
 }

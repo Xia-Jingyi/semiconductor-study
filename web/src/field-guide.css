@@ -49,9 +49,9 @@
   font-size: clamp(1.15rem, 2.2vw, 1.4rem); line-height: 1.3;
 }
 .field-guide article.guide-unit p { margin: 0 0 10px; line-height: 1.72; }
+.field-guide article.guide-unit .table-scroll { margin: 12px 0; }
 .field-guide article.guide-unit table {
-  display: block; width: 100%; max-width: 100%; overflow-x: auto;
-  margin: 12px 0; border-collapse: collapse; font-size: .86rem;
+  width: 100%; min-width: 360px; border-collapse: collapse; font-size: .86rem;
 }
 .field-guide article.guide-unit :is(th, td) {
   padding: 7px 9px; border: 1px solid var(--edge); text-align: left; vertical-align: top;
@@ -81,7 +81,6 @@
     align-items: baseline; gap: 6px 14px;
   }
   .field-guide .topic-row > div { text-align: right; max-width: 23rem; }
-  .field-guide article.guide-unit table { display: table; }
 }
 
 .field-guide .index-mode { display: flex; gap: 6px; margin-bottom: 10px; }

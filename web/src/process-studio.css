@@ -49,7 +49,10 @@
 .ps-frame figcaption span { font-size: .84rem; color: var(--error); font-weight: bold; }
 .ps-frame [data-pass=true] { color: var(--accent); }
 .ps-frame svg { display: block; width: 100%; background: #182238; font-size: 12px; }
-.ps-frame dl { margin: 0; padding: 12px 14px; display: grid; gap: 5px; }
+.ps-compare .ps-graphic-label, .ps-compare .ps-readings-label {
+  margin: 0; padding: 5px 14px; background: var(--surface); color: var(--muted);
+}
+.ps-frame dl { margin: 0; padding: 8px 14px 12px; display: grid; gap: 5px; }
 .ps-frame dl div { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; }
 .ps-frame dt { color: var(--muted); font-size: .88rem; }
 .ps-frame dd { font-weight: 650; font-size: 1.1rem; margin: 0; }
@@ -70,6 +73,7 @@
 .ps-notes { padding: 14px 18px; margin-top: 16px; }
 .ps-notes summary { cursor: pointer; font-weight: 600; }
 .ps-notes p { margin: 8px 0 0; color: var(--muted); }
+.process-studio .ps-photo-note { margin-top: 14px; font-size: .88rem; }
 @container (max-width: 910px) {
   .ps-grid { grid-template-columns: minmax(0,1fr); gap: 12px; }
   .process-studio nav { grid-template-columns: repeat(4,minmax(0,1fr)); }

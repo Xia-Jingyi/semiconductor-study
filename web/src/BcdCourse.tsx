@@ -8,7 +8,7 @@ import { readLocal, writeLocal } from './course'
 import { conceptFor, figureHref } from './review-concepts'
 import './field-guide.css'
 
-export default function BcdCourse() {
+export default function BcdCourse({chainId, openCases}: {chainId: string | null; openCases: boolean}) {
   const [done, setDone] = useState(() => {
     const saved = readLocal<unknown>('bcd-units', [])
     return modules.filter(m => Array.isArray(saved) && saved.includes(m.id)).map(m => m.id)
@@ -33,7 +33,7 @@ export default function BcdCourse() {
   return <section className="field-guide">
     <h1>BCD 工艺整合</h1>
     <p>从功率开关到 Split Lot 分组、DOE 交互作用与跨批验证。所有数据和筛选条件均为教学假设。单元判断已通过 {done.length} / {modules.length}，案例练习不计分。</p>
-    <EngineeringCases />
+    <EngineeringCases key={`${chainId ?? ''}:${openCases}`} chainId={chainId} openCases={openCases}/>
     <nav className="guide-steps" aria-label="专题单元">
       {modules.map((m,i) => <button key={m.id} aria-current={step===i ? 'step' : undefined} onClick={() => go(i)}>
         {done.includes(m.id) ? '✓' : '0'+(i+1)}　{m.title}
@@ -54,9 +54,12 @@ export default function BcdCourse() {
         <text x="170" y="84" fill="var(--ink)" textAnchor="middle" fontSize="12">电流检测反馈 · 省略驱动级</text>
       </svg>}
       <p>{unit.task}</p>
-      <table><thead><tr>{unit.columns.map(c=><th scope="col" key={c}>{c}</th>)}</tr></thead>
-        <tbody>{unit.rows.map((row,i)=><tr key={i}>{row.map((v,j)=><td key={j}>{v}</td>)}</tr>)}</tbody>
-      </table>
+      <div className="table-scroll" role="region" aria-label="单元数据表" tabIndex={0}>
+        <table>
+          <thead><tr>{unit.columns.map(c=><th scope="col" key={c}>{c}</th>)}</tr></thead>
+          <tbody>{unit.rows.map((row,i)=><tr key={i}>{row.map((v,j)=><td key={j}>{v}</td>)}</tr>)}</tbody>
+        </table>
+      </div>
       <div role="radiogroup" aria-label={unit.task}>
         {unit.options.map((o,i)=><label key={o}><input type="radio" name="decision" checked={answer===i} disabled={checked} onChange={()=>setAnswer(i)}/>{o}</label>)}
       </div>

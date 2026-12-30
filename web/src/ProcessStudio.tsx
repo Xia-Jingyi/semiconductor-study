@@ -3,6 +3,7 @@ import { experiments, type Pair } from './process-studio'
 import { materials as m } from './materials'
 import MaterialLegend from './MaterialLegend'
 import RealPhoto from './RealPhoto'
+import VisualEvidence from './VisualEvidence'
 import { figureHref } from './review-concepts'
 import './process-studio.css'
 
@@ -124,11 +125,14 @@ function SectionDrawing({id, values, result}: {id:string; values:Pair; result:Pa
 function Frame({lab,values,reference=false}: {lab:Experiment; values:Pair; reference?:boolean}) {
   const result = lab.model(...values)
   const pass = lab.pass(...result)
+  const profile = lab.visuals.graphic === 'model'
   return <figure className="ps-frame">
-    <figcaption><strong>{reference?'参考组':'实验组'}</strong><span data-pass={pass}>{pass?'在窗口内':'超出窗口'}</span></figcaption>
-    <svg viewBox="0 0 320 180" role="img" aria-label={lab.name+'教学示意，'+lab.readings.map((r,i)=>r+' '+format(result[i])).join('，')}>
+    <figcaption><strong>{reference?'参考组':'实验组'}</strong><span data-pass={pass}>{pass?'在教学窗口内':'超出教学窗口'}</span></figcaption>
+    <p className="ps-graphic-label"><VisualEvidence kind={profile ? 'model' : 'schematic'}/> {profile ? '浓度剖面' : '工艺剖面'}</p>
+    <svg viewBox="0 0 320 180" role="img" aria-label={lab.name+(profile?'模型浓度曲线':'教学示意剖面')}>
       <SectionDrawing id={lab.id} values={values} result={result}/>
     </svg>
+    <p className="ps-readings-label"><VisualEvidence kind={lab.visuals.model.kind}/> 读数</p>
     <dl>{lab.readings.map((r,i)=><div key={r}><dt>{r}</dt><dd>{format(result[i])}</dd></div>)}</dl>
   </figure>
 }
@@ -165,6 +169,9 @@ function ExperimentPanel({lab}: {lab:Experiment}) {
           <Frame lab={lab} values={lab.base} reference/>
           <Frame lab={lab} values={displayed}/>
         </div>
+        {lab.visuals.graphic === 'model' && <p>
+          <VisualEvidence kind={lab.visuals.model.kind}/> 曲线纵轴为对数浓度，低于 10¹⁴ cm⁻³ 的值截在底线。
+        </p>}
         <MaterialLegend keys={lab.legend} labels={{plug:'衬层',doped:'掺杂浓度',si:lab.legend.includes('doped')?'硅内深度范围':'硅'}}/>
         <p>参考组　{params(lab.base)}</p>
         <p>实验组　{params(displayed)}</p>
@@ -179,7 +186,7 @@ function ExperimentPanel({lab}: {lab:Experiment}) {
           }}>{playing?'暂停':phase<1?'从头播放':'播放参数变化'}</button>
           <input type="range" value={Math.round(phase*100)} min="0" max="100" aria-label="从参考组过渡到实验组" onChange={e=>{setPlaying(false);setPhase(Number(e.target.value)/100)}}/>
         </div>
-        <small>播放与拖动会在两组参数间插值。横条表示对比进度。{lab.legend.includes('doped') ? '纵轴为对数浓度，低于 10¹⁴ cm⁻³ 的值截在底线。' : '截面为示意图。'}</small>
+        <small><VisualEvidence kind={lab.visuals.schematic.kind}/> {lab.visuals.schematic.note}</small>
       </div>
       <div className="ps-controls">
         <h3>调整实验终点</h3>
@@ -193,19 +200,22 @@ function ExperimentPanel({lab}: {lab:Experiment}) {
           <button type="button" onClick={()=>change(lab.fault)}>恢复异常组</button>
         </div>
         <div className="ps-rule">
-          <strong>教学窗口</strong><p>{lab.rule}</p>
+          <strong><VisualEvidence kind={lab.visuals.model.kind}/> 教学窗口</strong>
+          <p>{lab.rule}</p><small>{lab.visuals.model.note}</small>
         </div>
         <p>{lab.hint}</p>
         <a href={figureHref(lab.section)}>回看教材 {Number(lab.section.slice(2,4))}.{lab.section.split('-s')[1]} 节 →</a>
       </div>
     </div>
     <details className="ps-notes" open><summary>推算方法与适用条件</summary><p>{lab.math}</p></details>
-    {lab.photo && <RealPhoto sectionId={lab.photo}/>}
+    {lab.photo.sectionId
+      ? <RealPhoto sectionId={lab.photo.sectionId} context={lab.photo.note}/>
+      : <p className="ps-photo-note">{lab.photo.note}</p>}
   </>
 }
 
-export default function ProcessStudio() {
-  const [lab,setLab] = useState(experiments[0])
+export default function ProcessStudio({labId}: {labId: string | null}) {
+  const [lab,setLab] = useState(() => experiments.find(lab => lab.id === labId) ?? experiments[0])
   return <section className="process-studio">
     <h1>工艺对照实验室</h1>
     <p>从异常组开始，调整两个参数，把结果带回参考窗口。所有参数和限值均为教学假设，不能用于生产放行。</p>

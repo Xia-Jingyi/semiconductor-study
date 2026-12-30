@@ -90,7 +90,7 @@ assert.equal(allCorrect.weak,undefined)
 assert.equal(allCorrect.prior,undefined)
 assert.equal(allCorrect.dueTotal,0)
 assert(allCorrect.sections.every(s=>s.status==='solid'))
-assert.deepEqual(allCorrect.queue.map(i=>i.href),['#/bcd'])
+assert.deepEqual(allCorrect.queue.map(i=>i.href),['#/bcd?cases=open'])
 const allWrong=run(mark(mark(blank,'ch01-s3',Infinity,false),'ch01-s2',Infinity,false))
 assert.deepEqual([allWrong.weak.id,allWrong.weak.coverage,allWrong.weak.mastery,allWrong.weak.missed,allWrong.weak.status],
   ['ch01-s2',100,0,topics['ch01-s2'].questions.length,'weak'])

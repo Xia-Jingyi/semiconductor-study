@@ -4,10 +4,17 @@ import { experiments } from '../web/src/process-studio.ts'
 
 assert.equal(experiments.length,8)
 assert.equal(new Set(experiments.map(l => l.id)).size,8)
-assert.equal(new Set(experiments.map(l => l.photo).filter(Boolean)).size,5)
+const photos = {litho:'ch05-s2', etch:'ch09-s3', film:'ch06-s7', wire:'ch01-s1'}
 const models = {}
 let samples = 0
 for(const lab of experiments){
+  assert.equal(lab.photo.sectionId, photos[lab.id])
+  assert(lab.photo.note.trim())
+  assert.equal(lab.visuals.schematic.kind, 'schematic')
+  assert.match(lab.visuals.schematic.note, /参数插值，非时间演化或实测剖面/)
+  assert.equal(lab.visuals.model.kind, 'model')
+  assert.match(lab.visuals.model.note, /非 TCAD 或产线窗口/)
+  assert.equal(lab.visuals.graphic, ['diffusion','implant'].includes(lab.id) ? 'model' : 'schematic')
   const chapter = lab.section.split('-')[0]
   const data = JSON.parse(readFileSync(new URL('../content/'+chapter+'.json', import.meta.url)))
   assert(data.sections.some(s => s.id === lab.section))
@@ -35,4 +42,5 @@ assert.deepEqual(models.diffusion(40,1.5),models.diffusion(20,3))
 assert.equal(models.implant(20,2)[1],2*models.implant(40,2)[1])
 const [x,y]=models.oxide(60,0.04)
 assert(Math.abs(x*x+200*x-40000)<1e-8 && x/y===2.2)
-console.log('8 process labs, 5 photo references, section links and '+samples+' dial combinations passed')
+assert.match(experiments.find(lab=>lab.id==='oxide').photo.note, /暂无热氧化授权实拍/)
+console.log('8 process labs with evidence metadata, 4 photo references, section links and '+samples+' dial combinations passed')
