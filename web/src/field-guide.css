@@ -96,3 +96,11 @@
 .field-guide .equation-note {
   display: block; margin-top: 4px; font-size: .87rem; line-height: 1.6; color: var(--muted);
 }
+
+.triage-grid { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr)); }
+.triage-grid article { display:flex; flex-direction:column; min-width:0; padding:16px; background:var(--paper); border:1px solid var(--edge); border-radius:12px; }
+.triage-grid small, .triage-link, .triage-grid a { color:var(--accent); font-weight:700; }
+.triage-grid h2 { font-size:1.08rem; margin:6px 0; }
+.triage-grid p { margin:0 0 10px; font-size:.93rem; line-height:1.65; }
+.triage-grid footer { display:flex; flex-wrap:wrap; gap:0 12px; margin-top:auto; border-top:1px solid var(--edge); }
+.triage-grid a { font-size:.87rem; padding:7px 0; text-underline-offset:3px; }

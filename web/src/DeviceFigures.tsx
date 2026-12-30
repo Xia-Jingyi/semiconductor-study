@@ -213,7 +213,7 @@ export const deviceScenes: Record<
   },
 }
 
-export function DeviceDiagram({ id, step, caption }: { id: string; step: number; caption: string }) {
+export function DeviceDiagram({ id, step, caption, quiz }: { quiz?: boolean; id: string; step: number; caption: string }) {
   const svg = { display: 'block', width: '100%', height: 'auto', background: dark, borderRadius: 8 }
   let drawing
 
@@ -783,7 +783,7 @@ export function DeviceDiagram({ id, step, caption }: { id: string; step: number;
       const s = Math.max(0, Math.min(step, 3))
       drawing = (
         <>
-          {txt(
+          {!quiz && txt(
             180,
             19,
             s === 0
@@ -825,7 +825,7 @@ export function DeviceDiagram({ id, step, caption }: { id: string; step: number;
               {arrowDown(294, 38, 74, light)}
               {path('M102 93 H130 l-5 -3 M130 93 l-5 3', defect, undefined, 2)}
               {path('M258 93 H230 l5 -3 M230 93 l5 3', defect, undefined, 2)}
-              {txt(180, 56, '沿垫氧横向扩散', defect)}
+              {!quiz && txt(180, 56, '沿垫氧横向扩散', defect)}
               {txt(180, 85, 'Si₃N₄', white)}
               {txt(180, 136, 'Si 衬底', white)}
             </>
@@ -843,7 +843,7 @@ export function DeviceDiagram({ id, step, caption }: { id: string; step: number;
                 fill={gate}
               />
               {path('M116 48 V154 M244 48 V154', white, '4 3', 1.2)}
-              {txt(180, 46, 'Si₃N₄ 边缘被顶起', white)}
+              {txt(180, 46, quiz ? 'Si₃N₄' : 'Si₃N₄ 边缘被顶起', white)}
               {txt(64, 96, '场氧', dark)}
               {txt(296, 96, '场氧', dark)}
               {txt(136, 136, '鸟嘴', defect)}
@@ -868,15 +868,15 @@ export function DeviceDiagram({ id, step, caption }: { id: string; step: number;
               {path('M154 96 H206', doped, undefined, 3)}
               {path('M116 48 V154 M244 48 V154', white, '4 3', 1.2)}
               {path('M154 78 H206', accent, undefined, 2)}
-              {txt(180, 70, '实际 AA 变窄', accent)}
+              {txt(180, 70, quiz ? 'AA' : '实际 AA 变窄', accent)}
               {txt(64, 96, '厚场氧', dark)}
               {txt(296, 96, '厚场氧', dark)}
-              {txt(66, 54, '表面台阶高', defect)}
+              {!quiz && txt(66, 54, '表面台阶高', defect)}
               {txt(180, 144, 'Si 衬底', white)}
             </>
           )}
 
-          {txt(
+          {!quiz && txt(
             180,
             180,
             s === 0

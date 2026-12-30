@@ -8,7 +8,7 @@ const { createElement } = require('react')
 const { renderToStaticMarkup } = require('react-dom/server')
 const { outputFiles } = require('esbuild').buildSync({
   entryPoints:[fileURLToPath(new URL('../web/src/QuizCard.tsx',import.meta.url))],
-  bundle:true, write:false, platform:'node', format:'cjs', jsx:'automatic', packages:'external',
+  bundle:true, write:false, platform:'node', format:'cjs', jsx:'automatic', packages:'external', loader:{'.css':'empty'},
 })
 const mod = {exports:{}}
 new Function('module','require',outputFiles[0].text)(mod,require)
@@ -44,5 +44,5 @@ for(let n=1;n<=11;n++) {
     }
   }
 }
-assert.equal(count,900)
-console.log('300 shuffled quizzes and 900 choice explanations passed')
+assert.equal(count,936)
+console.log('312 shuffled quizzes and 936 choice explanations passed')

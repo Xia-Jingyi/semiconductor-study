@@ -3,7 +3,6 @@ import StudySync from './StudySync'
 import { buildStudyPrompt } from './figure-study'
 import { figureHref, readingTarget } from './review-concepts'
 import CourseDashboard from './CourseDashboard'
-import ReviewView from './ReviewView'
 import GlossaryView, { useGlossary } from './GlossaryView'
 import NotesView from './NotesView'
 import { lazy, Suspense, useEffect, useState } from 'react'
@@ -22,6 +21,7 @@ const ProcessStudio = lazy(()=>import('./ProcessStudio'))
 const CourseTutor = lazy(()=>import('./CourseTutor'))
 const Atlas = lazy(() => import('./Atlas'))
 const BcdCourse = lazy(() => import('./BcdCourse'))
+const ReviewView = lazy(() => import('./ReviewView'))
 const Reading = lazy(() => import('./Reading'))
 const VirtualFab = lazy(() => import('./VirtualFab'))
 
@@ -269,7 +269,7 @@ function App() {
                       setStudyDraft({prompt,back:'#/tutor'})
                       location.hash='#/agent'
                     } : undefined}/> : chapterPath === '/atlas' ? <Atlas key={view} sectionId={sectionId} chapters={course.chapters} /> :
-                    <BcdCourse caseId={routeParams.get('case')} chainId={routeParams.get('chain')} openCases={routeParams.get('cases') === 'open'}/>}
+                    <BcdCourse guide={routeParams.get('guide')} caseId={routeParams.get('case')} chainId={routeParams.get('chain')} openCases={routeParams.get('cases') === 'open'}/>}
                 </Suspense>
               ) : n > 0 ? chapter ? (
                 <Suspense fallback={<p className="panel" role="status">正在加载章节…</p>}>
@@ -308,8 +308,10 @@ function App() {
               ) : view === '/notes' ? (
                 <NotesView chapters={course.chapters} />
               ) : view === '/review' ? (
-                <ReviewView course={course} progress={progress} setProgress={setProgress} markCause={markCause}
-                  reviewMinutes={reviewMinutes} setReviewMinutes={setReviewMinutes} />
+                <Suspense fallback={<p role="status">正在加载复习题…</p>}>
+                  <ReviewView course={course} progress={progress} setProgress={setProgress} markCause={markCause}
+                    reviewMinutes={reviewMinutes} setReviewMinutes={setReviewMinutes} />
+                </Suspense>
               ) : <CourseDashboard chapters={course.chapters} progress={progress} />}
           </div>
         )}

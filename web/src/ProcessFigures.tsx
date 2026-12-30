@@ -17,6 +17,18 @@ const scenes = {
   'ch10-s6': {title:'沟槽填充：夹空洞还是从底部填满？', labels:['起始','生长','结束'], notes:['两边初始沟槽同宽同深。','左边开口逐渐收窄，右边底部填充前沿向上。','左边先封口，把空腔困在内部。右边是铜电镀超填的几何示意，不保证实际无空洞。'], q:'哪个过程在底部未满前失去敞开通道？', a:'左边。沟口提前闭合，内部封存 Keyhole 空洞。'},
   'ch11-s2': {title:'金属与硅接触：掺杂怎样改变势垒？', labels:['较轻掺杂','较重掺杂'], notes:['同一界面材料的定性比较：耗尽区较宽，隧穿较弱。','重掺杂使耗尽区变窄，隧穿更容易；这里不假定势垒高度降低。'], q:'切到较重掺杂时，图上改变的是势垒高度还是宽度？', a:'宽度。界面高度在这张对照图中保持不变；图不代表实测势垒或接触电阻。'},
 }
+// Only render the registered frame. Lesson notes, answers and controls stay outside quizzes.
+export function ProcessFrame({id, step, caption, quiz = true}:DiagramProps & {quiz?:boolean}) {
+  if (!Number.isInteger(step) || step < 0) return null
+  const scene = scenes[id as Id]
+  if (scene?.labels[step]) return <Diagram id={id as Id} step={step} caption={caption} quiz={quiz}/>
+  const props = {id, step, caption, quiz}
+  if (expansionScenes[id]?.stages[step]) return <ExpansionDiagram {...props}/>
+  if (deviceScenes[id]?.stages[step]) return <DeviceDiagram {...props}/>
+  if (pilotScenes[id]?.stages[step]) return <PilotDiagram {...props}/>
+  return null
+}
+
 type Id = keyof typeof scenes
 type MaterialKey = keyof typeof materials
 type LegendSpec = { keys: MaterialKey[]; labels?: Partial<Record<MaterialKey, string>> }
@@ -44,7 +56,7 @@ const legendAt = (legend: LegendSource, step: number) => Array.isArray(legend)
   ? legend[Math.min(Math.max(step, 0), legend.length - 1)]
   : legend
 
-function Diagram({id, step, caption}:{id:Id; step:number; caption:string}) {
+function Diagram({id, step, caption, quiz}:{quiz?:boolean; id:Id; step:number; caption:string}) {
   const box=(x:number,y:number,w:number,h:number,c:keyof typeof materials,o=1)=><rect x={x} y={y} width={w} height={h} fill={materials[c]} opacity={o}/>
   const label=(x:number,y:number,t:string,c:keyof typeof materials='white')=><text x={x} y={y} fill={materials[c]} textAnchor="middle" fontSize="13">{t}</text>
   const line=(d:string,c:keyof typeof materials)=><path d={d} stroke={materials[c]} strokeWidth="2" fill="none"/>
@@ -66,16 +78,16 @@ function Diagram({id, step, caption}:{id:Id; step:number; caption:string}) {
         const w=i===0?30:78, mid=x+70, d=etchDepths[i][step]
         return <g key={x}>{label(mid,25,i===0?'A · 窄孔':'B · 宽沟')}{box(x,53,140,97,'accent')}
           {box(x,53,140,filmDepth,'dielectric')}{box(mid-w/2,53,w,d,'si')}
-          {label(mid,171,d<filmDepth?'残膜':d>filmDepth?'停层有损耗':'停层露出',d>filmDepth?'defect':'white')}</g>
+          {!quiz && label(mid,171,d<filmDepth?'残膜':d>filmDepth?'停层有损耗':'停层露出',d>filmDepth?'defect':'white')}</g>
       })}
     </>}
     {id==='ch10-s6' && <>
       {[25,195].map((x,i)=><g key={x}>
-        {label(x+70,25,i===0?'A · 顶部先封口':'B · 自下而上填充')}
+        {label(x+70,25,quiz ? (i===0?'左槽':'右槽') : (i===0?'A · 顶部先封口':'B · 自下而上填充'))}
         {box(x,49,140,100,'dielectric')}{box(x+34,49,72,82,'si')}
         {step>0&&(i===0?<>{box(x+34,49,step===1?24:72,12,'metal')}{box(x+89,49,17,12,'metal')}{box(x+34,61,9,70,'metal')}{box(x+97,61,9,70,'metal')}{box(x+34,123,72,8,'metal')}</>:box(x+34,step===1?96:49,72,step===1?35:82,'metal'))}
         {i===0&&hasKeyhole(step)&&<>{box(x+44,64,52,55,'defect')}{label(x+70,96,'空洞','si')}</>}
-        {label(x+70,171,step===0?'同一初始沟槽':i===0?(step===1?'开口缩小':'已封口，内部空洞'):step===1?'填充前沿上升':'填满')}
+        {!quiz && label(x+70,171,step===0?'同一初始沟槽':i===0?(step===1?'开口缩小':'已封口，内部空洞'):step===1?'填充前沿上升':'填满')}
       </g>)}
     </>}
     {id==='ch11-s2' && <>

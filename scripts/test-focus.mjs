@@ -5,9 +5,9 @@ import { causeStats, focusGroups, reasons } from '../web/src/focus.ts'
 
 const chapters = Array.from({length:11}, (_,i)=>JSON.parse(readFileSync(new URL('../content/ch'+String(i+1).padStart(2,'0')+'.json',import.meta.url))))
 const questions = chapters.flatMap(c => c.quiz)
-assert.equal(questions.length,300)
-assert.equal(new Set(questions.map(q=>q.question.trim())).size,300)
-assert.equal(questions.filter(q=>q.kind).length,300)
+assert.equal(questions.length,312)
+assert.equal(new Set(questions.map(q=>q.question.trim())).size,312)
+assert.equal(questions.filter(q=>q.kind).length,312)
 const originalCounts = [8,10,8,8,11,9,10,9,9,8,10]
 for(const [i,c] of chapters.entries()){
   const extra = c.quiz.filter(q=>Number(q.id.split('-q')[1])>originalCounts[i])
@@ -18,7 +18,7 @@ for(const q of questions) {
   assert.ok(['概念','读图','计算','诊断'].includes(q.kind),q.id)
   assert.equal(new Set(q.options).size,4,q.id)
   assert.ok(q.options[q.answerIndex] && q.explanation.trim(),q.id)
-  assert.equal(Boolean(q.bars),q.kind==='读图',q.id)
+  assert.equal(Boolean(q.bars || q.figureSectionId),q.kind==='读图',q.id)
   if(q.bars){
     const {labels,values,unit}=q.bars
     assert.equal(labels.length,values.length,q.id)
@@ -49,4 +49,4 @@ for(const day of [1,4]) p=answerQuestion(p,c,qs[0],qs[0].answerIndex,true,day*86
 assert.equal(focusGroups(chapters,p)[0].count,1)
 assert.deepEqual(focusGroups(chapters,p)[0].causes,[])
 assert.deepEqual(causeStats(chapters,p).map(s=>s.count),[0,0,0,0,0,1])
-console.log('Focused review and 300 questions passed',Object.fromEntries(['读图','计算','诊断','概念'].map(k=>[k,questions.filter(q=>q.kind===k).length])))
+console.log('Focused review and 312 questions passed',Object.fromEntries(['读图','计算','诊断','概念'].map(k=>[k,questions.filter(q=>q.kind===k).length])))

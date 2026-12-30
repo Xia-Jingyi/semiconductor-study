@@ -121,7 +121,7 @@ if (process.argv.includes('--dist')) {
   assert(!urls.some(url => /mermaid|flowDiagram|dagre/i.test(url)))
   assert(urls.some(url => /\/Reading-/.test(url)))
   assert(urls.some(url => url.endsWith('/nist-nanowire-preview.jpg')))
-  assert(bytes <= 3_300_000, 'precache bytes ' + bytes)
+  assert(bytes <= 3_450_000, 'precache bytes ' + bytes)
   console.log('Dist credential scan, navigation denylist and precache passed:', urls.length, 'entries,', bytes, 'bytes')
 }
 console.log('Tutor search, recommendations, 395 references, prompt modes and offline SSR passed')

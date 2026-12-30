@@ -282,7 +282,7 @@ export default function ReviewView({ course, progress, setProgress, markCause, r
         </li>)}</ul>
       </details>
       {reviewed.map(({ c, q }) => {
-        const figSection = figureForQuestion(q.id)
+        const figSection = q.figureSectionId ?? figureForQuestion(q.id)
         const concept = figSection ? conceptFor(figSection) : undefined
         const sectionId = q.sectionId
         const source = sectionId ? c.sections.find(s => s.id === sectionId) : undefined

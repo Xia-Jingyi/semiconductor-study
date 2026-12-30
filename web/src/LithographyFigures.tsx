@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { materials } from './materials'
 import MaterialLegend from './MaterialLegend'
 
@@ -26,6 +26,12 @@ function tools(ctx: CanvasRenderingContext2D) {
     ctx.textAlign = 'center'
     ctx.fillText(value, x, y)
   }
+  return drawingTools(box, line, text)
+}
+
+function drawingTools(box: (x:number,y:number,w:number,h:number,ink:Ink)=>void,
+  line: (points:[number,number][],ink:Ink,width?:number)=>void,
+  text: (value:string,x:number,y:number,ink?:Ink)=>void) {
   function wafer(y = 151) {
     box(20, y, 320, 34, 'si')
     text('晶圆', 180, y + 22)
@@ -166,6 +172,19 @@ const scenes: Record<string, { title: string; frames: Frame[]; recall: [string, 
     { label: '随机漏印', caption: '局部少一个孔。EUV 随机失效还可表现为桥接等缺陷。', draw: p => contacts(p, 1) },
     { label: '套刻偏差', caption: '这里用整组向右偏移演示套刻问题。量测时要比较当前层与参考层。', draw: p => contacts(p, 2) },
   ], recall: ['只看到个别漏孔，要先归因于套刻吗？', '先看缺陷的空间分布，并与套刻量测结果对照。一个漏孔本身不足以确定原因。'] },
+}
+
+// Replay the lesson's drawing commands as scalable paths, without instructional captions.
+export function LithographyFrame({id, step, caption}:{id:string; step:number; caption:string}) {
+  const frame = scenes[id]?.frames[step]
+  if (!frame) return null
+  const marks: ReactNode[] = []
+  frame.draw(drawingTools(
+    (x,y,w,h,ink) => marks.push(<rect key={marks.length} x={x} y={y} width={w} height={h} fill={materials[ink]}/>),
+    (points,ink,width=2) => marks.push(<polyline key={marks.length} points={points.join(' ')} fill="none" stroke={materials[ink]} strokeWidth={width}/>),
+    () => {}
+  ))
+  return <svg viewBox="0 0 360 200" role="img" aria-label={caption} style={{display:'block',width:'100%',height:'auto',borderRadius:8,background:materials.dark}}>{marks}</svg>
 }
 
 const frameLegends: Record<string, LegendSpec[]> = {

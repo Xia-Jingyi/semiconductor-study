@@ -149,6 +149,9 @@ summary { cursor: pointer; }
 @keyframes reveal { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
 .section-heading, .chapter-nav, .update { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .quiz-card { border: 1px solid var(--edge); border-radius: 10px; padding: 12px; margin: 17px 0; min-inline-size: 0; }
+.quiz-frame { margin: 10px auto 14px; max-width: 720px; min-width: 0; }
+.quiz-frame .figure-zoom { margin: 0; }
+.quiz-frame .figure-zoom-body { border: 1px solid var(--edge); border-radius: 9px; }
 .quiz-card legend { padding: 0 5px; max-width: 100%; font-weight: 700; }
 .options { display: grid; gap: 7px; }
 .options button { display: flex; align-items: baseline; width: 100%; min-height: 44px; text-align: left; background: var(--paper); border: 1px solid var(--edge); border-radius: 8px; padding: 8px; gap: 9px; }

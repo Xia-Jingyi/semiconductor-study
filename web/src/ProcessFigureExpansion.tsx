@@ -52,7 +52,7 @@ export const expansionLegends: Record<string, LegendSpec | LegendSpec[]> = {
   ],
 }
 
-export function ExpansionDiagram({id, step, caption}:{id:string; step:number; caption:string}) {
+export function ExpansionDiagram({id, step, caption, quiz}:{quiz?:boolean; id:string; step:number; caption:string}) {
   const svg = {display:'block',width:'100%',height:'auto',background:dark,borderRadius:8}
   let drawing
   switch(id) {
@@ -127,7 +127,7 @@ export function ExpansionDiagram({id, step, caption}:{id:string; step:number; ca
         {path('M27 87 H333',white,'4 4')}{txt(58,73,'场区')}{txt(303,73,'场区')}{txt(180,58,'铜线阵列')}
         {step===1&&path('M123 89 V102',defect)}
         {step===2&&path('M260 89 V105',defect)}
-        {txt(180,181,step===1?'标线标记线内高度差':step===2?'标线标记阵列相对场区的下沉':'虚线是外侧场区高度')}
+        {!quiz && txt(180,181,step===1?'标线标记线内高度差':step===2?'标线标记阵列相对场区的下沉':'虚线是外侧场区高度')}
       </>
       break
     }
@@ -147,7 +147,7 @@ export function ExpansionDiagram({id, step, caption}:{id:string; step:number; ca
       {rect(121,[130,96,56][step],118,[14,48,88][step],metal)}
       {step===2&&<path d="M108 56 Q176 14 252 56 Z" fill={metal}/>}
       {step===2?txt(179,38,'局部凸起'):path('M181 113 V85 l-5 7 M181 85 l5 7')}
-      {txt(54,50,'场区')}{txt(299,50,'场区')}{txt(181,176,'青线：种子层 · 蓝色：电镀铜')}
+      {txt(54,50,'场区')}{txt(299,50,'场区')}{!quiz && txt(181,176,'青线：种子层 · 蓝色：电镀铜')}
     </>; break
     case 'ch11-s6': drawing = <>
       {rect(29,88,302,53,si)}{rect(40,102,280,23,metal)}
@@ -216,7 +216,7 @@ export function ExpansionDiagram({id, step, caption}:{id:string; step:number; ca
       const arrows = <>{path('M116 98 H135 l-6 -4 M135 98 l-6 4',white)}{path('M225 98 H244 l-6 -4 M244 98 l-6 4',white)}</>
       drawing = <>
         {txt(180,24,'变量：(Dt)_eff=∑D_i t_i、x_j、C_chem、ρ_s、n')}
-        {step!==3 && txt(180,44,step===0?'D_i∝exp(−E_A/k_BT)：高温步独大':step===1?'先高温后低温：深阱在前，浅结在后':step===2?'倒序：浅结之后又遇高温长时步骤':'SIMS / 四探针 / SRP 交叉核对',step===2?defect:accent)}
+        {!quiz && step!==3 && txt(180,44,step===0?'D_i∝exp(−E_A/k_BT)：高温步独大':step===1?'先高温后低温：深阱在前，浅结在后':step===2?'倒序：浅结之后又遇高温长时步骤':'SIMS / 四探针 / SRP 交叉核对',step===2?defect:accent)}
         {step===0 && <>{path('M26 68 V170',white)}
           {rect(26,72,300,22,dielectric)}{rect(26,108,70,22,metal)}{rect(26,144,20,22,accent)}
           {txt(176,88,'1100°C × 6.95 h（深阱推进）',dark)}{txt(215,124,'950°C × 5.5 s（预沉积）')}
@@ -225,8 +225,8 @@ export function ExpansionDiagram({id, step, caption}:{id:string; step:number; ca
           {txt(180,140,'浅结形貌：x_j 极浅',accent)}{rect(26,146,308,20,si)}{rect(120,146,120,6,accent)}
           {txt(180,180,'后续无高温步骤 → 浅结不被推深')}</>}
         {step===2 && <>{box(26,accent,'① 超浅源漏','RTA 秒级')}{box(135,dielectric,'② 深阱','1100°C')}{box(244,metal,'③ 金属退火','400°C')}{arrows}
-          {txt(180,140,'浅结被烤深：x_j 明显变宽',defect)}{rect(26,146,308,20,si)}{rect(120,146,120,16,defect)}
-          {txt(180,180,'DIBL 失控；深阱须排在最前端')}</>}
+          {!quiz && txt(180,140,'浅结被烤深：x_j 明显变宽',defect)}{rect(26,146,308,20,si)}{rect(120,146,120,16,defect)}
+          {!quiz && txt(180,180,'DIBL 失控；深阱须排在最前端')}</>}
         {step===3 && <>{rect(26,60,100,96,si)}{rect(135,60,90,96,si)}{rect(234,60,100,96,si)}
           {path('M40 70 V146 H116',white)}{path('M248 70 V146 H324',white)}
           {path('M42 78 C60 90 66 120 114 144',accent)}{path('M250 82 C270 100 276 124 322 140',metal)}

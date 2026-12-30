@@ -1,4 +1,7 @@
 import { useMemo, useState } from "react"
+import FigureZoom from './FigureZoom'
+import { LithographyFrame } from './LithographyFigures'
+import { ProcessFrame } from './ProcessFigures'
 import { reasons } from './focus'
 import type { Progress, Question } from './course'
 
@@ -19,8 +22,13 @@ export function QuizCard({ q, selected, onAnswer }: { q: Question; selected?: nu
   }, [q])
   const letter = (i: number) => String.fromCharCode(65 + order.indexOf(i))
   const remaining = order.filter(i => i !== selected && q.optionNotes?.[i])
-  return <fieldset disabled={selected !== undefined} className="quiz-card">
+  const Frame = q.figureSectionId?.startsWith('ch05-') ? LithographyFrame : ProcessFrame
+  return <fieldset className="quiz-card">
     <legend>{q.kind && <small className="question-kind">{q.kind}</small>}{q.question}</legend>
+    {q.figureSectionId && q.figureFrame !== undefined &&
+      <div className="quiz-frame" data-section={q.figureSectionId} data-frame={q.figureFrame}>
+        <FigureZoom><Frame id={q.figureSectionId} step={q.figureFrame} caption={`教学剖面 · 第 ${q.figureFrame + 1} 帧`}/></FigureZoom>
+      </div>}
     {q.bars && <figure className="question-bars">
       <figcaption>教学数据{q.bars.unit && ' · '+q.bars.unit}</figcaption>
       {q.bars.values.map((v,i)=><div key={i}>
@@ -29,7 +37,7 @@ export function QuizCard({ q, selected, onAnswer }: { q: Question; selected?: nu
         <strong>{v}</strong>
       </div>)}
     </figure>}
-    <div className="options">{order.map((i, position) => <button key={i} type="button" aria-pressed={selected === i}
+    <div className="options">{order.map((i, position) => <button key={i} type="button" disabled={selected !== undefined} aria-pressed={selected === i}
       className={selected !== undefined && i === q.answerIndex ? 'correct' : selected === i ? 'incorrect' : ''}
       onClick={() => onAnswer(i)}><span>{String.fromCharCode(65 + position)}</span>{q.options[i]}</button>)}</div>
     {selected !== undefined && <div className="feedback" role="status">

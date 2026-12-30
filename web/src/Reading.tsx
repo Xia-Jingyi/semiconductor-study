@@ -396,7 +396,8 @@ export default function Reading({ chapter, chapters, progress, onCause, onAnswer
     event.preventDefault()
     if (mode === 'cards') setCard(deck.findIndex(item=>item.kind==='practice'))
     else scrollToFullSection(practiceId)
-  }}>练 BCD 工艺整合案例 →</a></p>
+  }}>练 BCD 工艺整合案例 →</a>{' · '}
+      <a href="#/bcd?guide=triage">Inline ↔ WAT 异常速查</a></p>
 
   const attempt = progress.attempts[chapter.id]
   const completed = progress.completed.includes(chapter.id)

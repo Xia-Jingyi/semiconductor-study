@@ -123,7 +123,7 @@ const capGnd = (x: number, y: number, stroke: string = white) => (
   </g>
 )
 
-export function PilotDiagram({ id, step, caption }: { id: string; step: number; caption: string }) {
+export function PilotDiagram({ id, step, caption, quiz }: { quiz?: boolean; id: string; step: number; caption: string }) {
   const svg = { display: 'block', width: '100%', height: 'auto', background: dark, borderRadius: 8 }
   let drawing
 
@@ -533,7 +533,7 @@ export function PilotDiagram({ id, step, caption }: { id: string; step: number; 
       const s = Math.max(0, Math.min(step, 3))
       drawing = (
         <>
-          {txt(
+          {!quiz && txt(
             180,
             19,
             s === 0
@@ -566,7 +566,7 @@ export function PilotDiagram({ id, step, caption }: { id: string; step: number; 
               {rect(162, 96, 36, 44, dark)}
               {txt(180, 81, '沟槽 Trench', white)}
               {txt(66, 118, 'IMD', dark)}
-              {txt(280, 118, 'ESL 已打开', dark)}
+              {txt(280, 118, quiz ? 'ESL' : 'ESL 已打开', dark)}
             </>
           )}
           {s === 2 && (
@@ -590,7 +590,7 @@ export function PilotDiagram({ id, step, caption }: { id: string; step: number; 
               {txt(180, 122, 'Via', dark)}
             </>
           )}
-          {txt(
+          {!quiz && txt(
             180,
             180,
             s === 0
