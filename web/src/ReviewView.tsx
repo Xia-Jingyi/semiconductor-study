@@ -1,7 +1,7 @@
 import { drawTest, testScopes, type TestScope, causeStats, focusGroups, mistakeCause } from './focus'
 import { conceptFor, figureConcepts, figureForQuestion, figureHref, dueRound, getReviewItems } from './review-concepts'
 import { CausePicker, QuizCard } from './QuizCard'
-import { useState, useEffect, useRef } from 'react'
+import { lazy, Suspense, useState, useEffect, useRef } from 'react'
 import { recordSelfTest, answerQuestion, chapterHref, isActiveMistake, reviewIntervals, type Progress, type loadCourse } from './course'
 
 type ReviewPlan = 'short' | 'long' | 'fsrs'
@@ -69,7 +69,11 @@ function buildReviewSchedule(items: ReturnType<typeof getReviewItems>, progress:
   return { buckets, poolCount, dueNowTotal, todayLaterTotal, laterThan7Days, maxCount }
 }
 
-export default function ReviewView({ initialChapter, course, progress, setProgress, markCause, reviewMinutes, setReviewMinutes }: {
+const CalcDrills = lazy(() => import('./CalcDrills'))
+
+export default function ReviewView({ drillId, initialTest, initialChapter, course, progress, setProgress, markCause, reviewMinutes, setReviewMinutes }: {
+  drillId?: string | null
+  initialTest?: boolean
   initialChapter?: string
   course: Awaited<ReturnType<typeof loadCourse>>
   progress: Progress
@@ -99,7 +103,8 @@ export default function ReviewView({ initialChapter, course, progress, setProgre
   }, [])
   const reviewPlan: ReviewPlan = progress.reviewPlan ?? 'short'
   const intervals = reviewIntervals(progress)
-  const [testing, setTesting] = useState(false)
+  const drilling = drillId !== undefined
+  const [testing, setTesting] = useState(!!initialTest)
   const chapter = course.chapters.find(c => c?.id === initialChapter)
   const chapters = chapter ? [chapter] : course.chapters
   const reviewItems = getReviewItems(chapters, progress, reviewAnswers, reviewNow)
@@ -115,6 +120,10 @@ export default function ReviewView({ initialChapter, course, progress, setProgre
         (byCause ? mistakeCause(progress, q.id) === focusId : q.sectionId === focusId)) : reviewItems
 
   function returnToReview() {
+    if (drilling || initialTest) {
+      location.hash = '#/review' + (initialChapter ? '?chapter=' + initialChapter : '')
+      return
+    }
     if (!testing) return
     setReviewAnswers({})
     setRoundAnswers(new Set())
@@ -142,10 +151,18 @@ export default function ReviewView({ initialChapter, course, progress, setProgre
     <section className="utility">
       <h1>错题与测验复习</h1>
       <div className="mode-switch" role="group" aria-label="练习模式" style={{flexWrap:'wrap'}}>
-        <button className={!testing ? 'active' : ''} aria-pressed={!testing} onClick={returnToReview}>错题复习</button>
-        <button className={testing ? 'active' : ''} aria-pressed={testing} onClick={() => setTesting(true)}>综合自测（10 题随机）</button>
+        <button className={!testing && !drilling ? 'active' : ''} aria-pressed={!testing && !drilling} onClick={returnToReview}>到期与集中复习</button>
+        <button className={testing ? 'active' : ''} aria-pressed={testing} onClick={() => {
+          if (drilling) location.hash = '#/review?mode=test'
+          else setTesting(true)
+        }}>10 题随机综合自测</button>
+        <button className={drilling ? 'active' : ''} aria-pressed={drilling} onClick={() => {
+          if (!drilling) location.hash = '#/review?mode=drills'
+        }}>动态计算训练（12 题型）</button>
       </div>
-      {testing ? <SelfTest chapters={course.chapters} setProgress={setProgress}/> : <>
+      {drilling ? <Suspense fallback={<p role="status">正在加载动态计算训练…</p>}>
+        <CalcDrills drillId={drillId}/>
+      </Suspense> : testing ? <SelfTest chapters={course.chapters} setProgress={setProgress}/> : <>
       {chapter && <p className="chapter-filter">第 {chapter.number} 章 · {chapter.title}　<a href="#/review">查看全部章节</a>
         {!reviewItems.some(({q}) => isActiveMistake(progress, q.id, reviewNow)) && <strong> 本章暂无活跃错题，复练已完成。</strong>}
       </p>}

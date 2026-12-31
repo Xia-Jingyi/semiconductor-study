@@ -6,11 +6,13 @@ import { equations } from './equations.ts'
 import { topics } from './book-topics.ts'
 import { experiments } from './process-studio.ts'
 import { waferCases } from './wafer-map.ts'
+import { drills } from './drill-catalog.ts'
 import { incidents, chains } from './engineering.ts'
 
 export const labels = {
   section: '小节', triage: '速查', equation: '公式', topic: '主题',
   term: '术语', studio: '实验', case: '案例', note: '笔记',
+  drill: '计算',
 }
 export type Kind = keyof typeof labels
 const normalize = (s: string) => s.normalize('NFKC').toLowerCase().replace(/[\s\p{Dash_Punctuation}−]+/gu, '')
@@ -25,6 +27,7 @@ function entry(kind: Kind, id: string, title: string, detail: string, href: stri
 export function searchIndex({ chapters, terms }: Awaited<ReturnType<typeof loadCourse>>, notes: Note[]) {
   const encode = encodeURIComponent
   return [
+    ...drills.map(d => entry('drill', d.id, d.title, '动态计算 · ' + d.group, '#/review?mode=drills&drill=' + d.id)),
     ...chapters.flatMap(c => c?.sections.map(s => entry('section', s.id, s.title, s.deepDive.title,
       '#/' + c.id + '?section=' + s.id,
       [short(s.id), prompts[s.id], s.deepDive.bookRef, s.intuition, s.engineering].join('|'), undefined, s.keyTakeaways.join('|'))) ?? []),
@@ -66,6 +69,6 @@ export function search(index: ReturnType<typeof searchIndex>, query: string, kin
   return hits.sort((a, b) => b.score - a.score).filter(({item}) => {
     const count = (counts.get(item.kind) ?? 0) + 1
     counts.set(item.kind, count)
-    return count <= (kind ? 20 : item.kind === 'case' ? 6 : 4)
+    return count <= (kind ? 20 : item.kind === 'case' ? 6 : item.kind === 'drill' && q === '动态计算' ? 12 : 4)
   }).slice(0, 24).map(hit => hit.item)
 }

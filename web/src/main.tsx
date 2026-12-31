@@ -147,6 +147,7 @@ function App() {
 
   const isServer = Boolean(health?.serverMode)
   const { chapterPath, sectionId, fromSectionId, params: routeParams, coursePage, initialChapter } = courseRoute(view)
+  const drilling = routeParams.get('mode') === 'drills'
   const initialQuery = routeParams.get('q') ?? ''
   const n = titles.findIndex((_, i) => chapterPath === '/' + chapterId(i + 1)) + 1
   const chapter = course?.chapters[n - 1]
@@ -320,7 +321,9 @@ function App() {
                 <NotesView key={pageKey} initialQuery={initialQuery} chapters={course.chapters} />
               ) : chapterPath === '/review' ? (
                 <Suspense fallback={<p role="status">正在加载复习题…</p>}>
-                  <ReviewView key={pageKey} initialChapter={initialChapter} course={course} progress={progress} setProgress={setProgress} markCause={markCause}
+                  <ReviewView key={drilling ? 'drills' : pageKey} initialChapter={initialChapter}
+                    drillId={drilling ? routeParams.get('drill') : undefined} initialTest={routeParams.get('mode') === 'test'}
+                    course={course} progress={progress} setProgress={setProgress} markCause={markCause}
                     reviewMinutes={reviewMinutes} setReviewMinutes={setReviewMinutes} />
                 </Suspense>
               ) : <CourseDashboard terms={course.terms} chapters={course.chapters} progress={progress} />}

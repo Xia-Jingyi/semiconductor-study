@@ -11,8 +11,13 @@ const terms = [...new Map([...chapters.flatMap(c => c.keyTerms), ...read('glossa
 const index = searchIndex({chapters, terms}, [
   {chapter: chapters[0], id: 'ch01-s1', title: '笔记', text: '原创测试内容', practice: false},
 ])
-assert.deepEqual(Object.keys(labels).map(k => index.filter(i => i.kind === k).length), [72,12,395,177,130,8,15,1])
+assert.deepEqual(Object.keys(labels).map(k => index.filter(i => i.kind === k).length), [72,12,395,177,130,8,15,1,12])
 const find = q => search(index, q)
+for (const [query, id] of [['Cpk','spc-cpk'],['Deal-Grove','deal-grove'],['Black','black-mttf'],
+  ['瑞利','rayleigh-cd'],['瑞利','rayleigh-dof'],['Arrhenius','arrhenius-diff'],['Via 孔阻','via-chain-rc']]) {
+  assert(find(query).some(hit => hit.href === '#/review?mode=drills&drill=' + id), query)
+}
+assert.equal(find('动态计算').filter(hit => hit.href === '#/review?mode=drills&drill=' + hit.id).length, 12)
 for (const [q,title] of [['Salicide','接触电阻'],['GOI','栅氧完整性'],['TDDB','栅氧完整性'],['桥接','IMD']]) {
   assert(find(q).some(i=>i.kind==='triage' && i.title.includes(title)),q)
 }
