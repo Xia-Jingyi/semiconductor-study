@@ -11,10 +11,15 @@ const terms = [...new Map([...chapters.flatMap(c => c.keyTerms), ...read('glossa
 const index = searchIndex({chapters, terms}, [
   {chapter: chapters[0], id: 'ch01-s1', title: '笔记', text: '原创测试内容', practice: false},
 ])
-assert.deepEqual(Object.keys(labels).map(k => index.filter(i => i.kind === k).length), [72,12,395,177,130,8,9,1])
+assert.deepEqual(Object.keys(labels).map(k => index.filter(i => i.kind === k).length), [72,12,395,177,130,8,15,1])
 const find = q => search(index, q)
 for (const [q,title] of [['Salicide','接触电阻'],['GOI','栅氧完整性'],['TDDB','栅氧完整性'],['桥接','IMD']]) {
   assert(find(q).some(i=>i.kind==='triage' && i.title.includes(title)),q)
+}
+for (const q of ['Wafer Map','Commonality','共因','Edge-Ring','Scratch','Repeater']) {
+  const hits = find(q).filter(i=>i.href.startsWith('#/bcd?guide=wafermap&wafer='))
+  assert.equal(hits.length, ['Wafer Map','Commonality','共因'].includes(q) ? 6 : 1, q)
+  for (const hit of hits) assert(hit.href.endsWith('='+hit.id))
 }
 assert(find('TED').some(i => i.id === 'ch08-s6'))
 assert(find('ＴＥＤ').some(i => i.kind === 'term' && i.detail.includes('TED')))

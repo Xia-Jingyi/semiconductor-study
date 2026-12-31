@@ -1,7 +1,7 @@
 import TriageGuide from './TriageGuide'
 import EngineeringCases from './EngineeringCases'
 import { optionOrder } from './engineering'
-import { useState } from 'react'
+import { lazy, useState } from 'react'
 import { modules } from './bcd-course'
 import { bcdCases } from './bcd-cases'
 import BcdPractice from './BcdPractice'
@@ -10,7 +10,9 @@ import { readLocal, writeLocal } from './course'
 import { conceptFor, figureHref } from './review-concepts'
 import './field-guide.css'
 
-export default function BcdCourse({chainId, caseId, openCases, guide, initialQuery}: {initialQuery?: string; guide?: string | null; caseId: string | null; chainId: string | null; openCases: boolean}) {
+const WaferMapLab = lazy(() => import('./WaferMapLab'))
+
+export default function BcdCourse({wafer, chainId, caseId, openCases, guide, initialQuery}: {wafer?: string | null; initialQuery?: string; guide?: string | null; caseId: string | null; chainId: string | null; openCases: boolean}) {
   const [done, setDone] = useState(() => {
     const saved = readLocal<unknown>('bcd-units', [])
     return modules.filter(m => Array.isArray(saved) && saved.includes(m.id)).map(m => m.id)
@@ -32,9 +34,11 @@ export default function BcdCourse({chainId, caseId, openCases, guide, initialQue
     setDone(updated)
     writeLocal('bcd-units', updated)
   }
+  if (guide === 'wafermap') return <WaferMapLab id={wafer}/>
   if (guide === 'triage') return <TriageGuide initialQuery={initialQuery}/>
   return <section className="field-guide">
     <h1>BCD 工艺整合</h1>
+    <p><a className="triage-link" href="#/bcd?guide=wafermap">晶圆图与机台共因沙盘（6 案）</a></p>
     <p><a className="triage-link" href="#/bcd?guide=triage">Inline ↔ WAT 异常排查速查表 →</a></p>
     <p>从功率开关到 Split Lot 分组、DOE 交互作用与跨批验证。所有数据和筛选条件均为教学假设。单元判断已通过 {done.length} / {modules.length}，案例练习不计分。</p>
     <EngineeringCases key={`${chainId ?? ''}:${openCases}:${caseId}`} caseId={caseId} chainId={chainId} openCases={openCases}/>

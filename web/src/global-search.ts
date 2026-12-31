@@ -5,6 +5,7 @@ import { triage } from './triage.ts'
 import { equations } from './equations.ts'
 import { topics } from './book-topics.ts'
 import { experiments } from './process-studio.ts'
+import { waferCases } from './wafer-map.ts'
 import { incidents, chains } from './engineering.ts'
 
 export const labels = {
@@ -36,6 +37,8 @@ export function searchIndex({ chapters, terms }: Awaited<ReturnType<typeof loadC
     ...terms.map(t => entry('term', t.term, t.term, t.en, '#/glossary?q=' + encode(t.term), t.brief)),
     ...experiments.map(e => entry('studio', e.id, e.name, e.prompt, '#/studio?lab=' + e.id,
       [e.caseId, ...e.readings, ...e.dials.map(d => d[0]), e.rule].join('|'))),
+    ...waferCases.map(c => entry('case', c.id, c.title, 'Wafer Map · Commonality · 机台共因 · ' + c.shape[1].split(' · ')[0],
+      '#/bcd?guide=wafermap&wafer=' + c.id, c.inline + '|' + c.wat)),
     ...incidents.map(c => entry('case', c.id, c.title, c.topic, '#/bcd?case=' + c.id, c.scope)),
     ...chains.map(c => entry('case', c.id, c.title, '追踪链', '#/bcd?chain=' + c.id,
       c.stages.map(s => s.caseId + ' ' + s.stage).join('|'))),
@@ -63,6 +66,6 @@ export function search(index: ReturnType<typeof searchIndex>, query: string, kin
   return hits.sort((a, b) => b.score - a.score).filter(({item}) => {
     const count = (counts.get(item.kind) ?? 0) + 1
     counts.set(item.kind, count)
-    return count <= (kind ? 20 : 4)
+    return count <= (kind ? 20 : item.kind === 'case' ? 6 : 4)
   }).slice(0, 24).map(hit => hit.item)
 }

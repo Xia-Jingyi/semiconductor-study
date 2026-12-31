@@ -280,7 +280,7 @@ function App() {
                       setStudyDraft({prompt,back:'#/tutor'})
                       location.hash='#/agent'
                     } : undefined}/> : chapterPath === '/atlas' ? <Atlas key={pageKey} initialQuery={initialQuery} initialMode={routeParams.get('mode')} sectionId={sectionId} chapters={course.chapters} /> :
-                    <BcdCourse key={pageKey} initialQuery={initialQuery} guide={routeParams.get('guide')} caseId={routeParams.get('case')} chainId={routeParams.get('chain')} openCases={routeParams.get('cases') === 'open'}/>}
+                    <BcdCourse key={routeParams.get('guide') === 'wafermap' ? 'wafermap' : pageKey} wafer={routeParams.get('wafer')} initialQuery={initialQuery} guide={routeParams.get('guide')} caseId={routeParams.get('case')} chainId={routeParams.get('chain')} openCases={routeParams.get('cases') === 'open'}/>}
                 </Suspense>
               ) : n > 0 ? chapter ? (
                 <Suspense fallback={<p className="panel" role="status">正在加载章节…</p>}>
