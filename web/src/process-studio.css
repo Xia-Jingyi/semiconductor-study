@@ -1,3 +1,5 @@
+.process-studio nav.ps-modes { grid-template-columns: repeat(2,minmax(0,1fr)); margin: 12px 0; }
+@container (max-width: 495px) { .process-studio nav.ps-modes { grid-template-columns: 1fr; } }
 .process-studio {
   width: min(100%, 1260px);
   margin: 0 auto;

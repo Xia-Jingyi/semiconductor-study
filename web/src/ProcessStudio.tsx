@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { experiments, splitDelta, windowGrid, type Pair } from './process-studio'
 import { materials as m } from './materials'
 import MaterialLegend from './MaterialLegend'
@@ -301,10 +301,21 @@ function ExperimentPanel({lab}: {lab:Experiment}) {
   </>
 }
 
-export default function ProcessStudio({labId}: {labId: string | null}) {
-  const lab = experiments.find(item => item.id === labId) ?? experiments[0]
+const ProcessFlowSandbox = lazy(() => import('./ProcessFlowSandbox'))
+
+export default function ProcessStudio({params}: {params: URLSearchParams}) {
+  const lab = experiments.find(item => item.id === params.get('lab')) ?? experiments[0]
+  const flow = params.get('mode') === 'flow'
+  const flowId = params.get('flow')
   return <section className="process-studio">
     <h1>工艺对照实验室</h1>
+    <nav className="ps-modes" aria-label="实验模式">
+      <button aria-pressed={!flow} onClick={() => { if (flow) location.hash = '/studio' }}>单站工艺对照（8 站）</button>
+      <button aria-pressed={flow} onClick={() => { if (!flow) location.hash = '/studio?mode=flow' }}>跨工序串联工艺流（2 条）</button>
+    </nav>
+    {flow ? <Suspense fallback={<p>正在加载串联工艺流…</p>}>
+      <ProcessFlowSandbox key={flowId} flowId={flowId}/>
+    </Suspense> : <>
     <p>从异常组开始，调整两个参数，把结果带回参考窗口。所有参数和限值均为教学假设，不能用于生产放行。</p>
     <nav aria-label="选择工艺实验">
       {experiments.map(item=><button key={item.id} type="button" aria-pressed={lab===item} onClick={()=>{
@@ -313,5 +324,6 @@ export default function ProcessStudio({labId}: {labId: string | null}) {
       }}>{item.name}</button>)}
     </nav>
     <ExperimentPanel key={lab.id} lab={lab}/>
+    </>}
   </section>
 }

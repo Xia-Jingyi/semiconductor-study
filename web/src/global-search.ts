@@ -5,6 +5,7 @@ import { triage } from './triage.ts'
 import { equations } from './equations.ts'
 import { topics } from './book-topics.ts'
 import { experiments } from './process-studio.ts'
+import { flowCatalog, flowHref } from './flow-catalog.ts'
 import { waferCases } from './wafer-map.ts'
 import { drills } from './drill-catalog.ts'
 import { incidents, chains } from './engineering.ts'
@@ -38,6 +39,7 @@ export function searchIndex({ chapters, terms }: Awaited<ReturnType<typeof loadC
     ...topics.map(([id, page, name]) => entry('topic', '§' + id, name, '§' + id + ' · ' + pageInfo(page),
       '#/atlas?q=' + encode(name), '', page)),
     ...terms.map(t => entry('term', t.term, t.term, t.en, '#/glossary?q=' + encode(t.term), t.brief)),
+    ...flowCatalog.map(f => entry('studio', f.id, f.title + ' · 串联工艺流', '四站剖面与 WAT 联动', flowHref(f.id))),
     ...experiments.map(e => entry('studio', e.id, e.name, e.prompt, '#/studio?lab=' + e.id,
       [e.caseId, ...e.readings, ...e.dials.map(d => d[0]), e.rule].join('|'))),
     ...waferCases.map(c => entry('case', c.id, c.title, 'Wafer Map · Commonality · 机台共因 · ' + c.shape[1].split(' · ')[0],

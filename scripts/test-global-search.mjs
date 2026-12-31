@@ -11,8 +11,12 @@ const terms = [...new Map([...chapters.flatMap(c => c.keyTerms), ...read('glossa
 const index = searchIndex({chapters, terms}, [
   {chapter: chapters[0], id: 'ch01-s1', title: '笔记', text: '原创测试内容', practice: false},
 ])
-assert.deepEqual(Object.keys(labels).map(k => index.filter(i => i.kind === k).length), [72,12,395,177,130,8,15,1,12])
+assert.deepEqual(Object.keys(labels).map(k => index.filter(i => i.kind === k).length), [72,12,395,177,130,10,15,1,12])
 const find = q => search(index, q)
+for (const [id, name] of [['beol-damascene','双大马士革'], ['feol-junction','浅结']]) {
+  for (const query of ['工艺流', '串联', name])
+    assert(find(query).some(hit => hit.href === '#/studio?mode=flow&flow=' + id), query)
+}
 for (const [query, id] of [['Cpk','spc-cpk'],['Deal-Grove','deal-grove'],['Black','black-mttf'],
   ['瑞利','rayleigh-cd'],['瑞利','rayleigh-dof'],['Arrhenius','arrhenius-diff'],['Via 孔阻','via-chain-rc']]) {
   assert(find(query).some(hit => hit.href === '#/review?mode=drills&drill=' + id), query)

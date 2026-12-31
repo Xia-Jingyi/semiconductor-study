@@ -275,7 +275,7 @@ function App() {
             {!course ? <p className="panel" role="status">正在加载课程…</p>
               : ['/atlas','/bcd','/studio','/tutor'].includes(chapterPath) ? (
                 <Suspense fallback={<p role="status">正在载入专题…</p>}>
-                  {chapterPath === '/studio' ? <ProcessStudio key={pageKey} labId={routeParams.get('lab')}/> : chapterPath === '/tutor' ?
+                  {chapterPath === '/studio' ? <ProcessStudio key={pageKey} params={routeParams}/> : chapterPath === '/tutor' ?
                     <CourseTutor chapters={course.chapters} progress={progress} onStudy={isServer ? prompt=>{
                       setHandoffConv(null)
                       setStudyDraft({prompt,back:'#/tutor'})
