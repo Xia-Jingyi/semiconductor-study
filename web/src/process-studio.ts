@@ -147,3 +147,22 @@ export const experiments = models.map(lab => ({
   ...lab,
   visuals: {schematic, model, graphic: lab.legend.includes('doped') ? 'model' : 'schematic'},
 }))
+
+export function windowGrid(lab: Experiment, steps = 20) {
+  if (!Number.isInteger(steps) || steps < 1) throw new RangeError('采样步数必须为正整数')
+  const [[,,aMin,aMax],[,,bMin,bMax]] = lab.dials
+  const cells = Array.from({length: steps * steps}, (_, i) => {
+    const a = aMin + (i % steps + .5) / steps * (aMax - aMin)
+    const b = bMin + (Math.floor(i / steps) + .5) / steps * (bMax - bMin)
+    return {a, b, pass: lab.pass(...lab.model(a,b))}
+  })
+  return {cells, steps, passRatio: cells.filter(c => c.pass).length / cells.length}
+}
+
+export function splitDelta(lab: Experiment, a: number, b: number) {
+  const ref = lab.model(...lab.base)
+  return lab.model(a,b).map((value,i) => {
+    const delta = value - ref[i]
+    return {value, delta, absolute: Math.abs(delta), percent: ref[i] === 0 ? null : delta / ref[i] * 100}
+  })
+}

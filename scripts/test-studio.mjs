@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { experiments } from '../web/src/process-studio.ts'
+import { experiments, splitDelta, windowGrid } from '../web/src/process-studio.ts'
 
 import { chains } from '../web/src/engineering.ts'
 
@@ -58,3 +58,29 @@ const [x,y]=models.oxide(60,0.04)
 assert(Math.abs(x*x+200*x-40000)<1e-8 && x/y===2.2)
 assert.match(experiments.find(lab=>lab.id==='oxide').photo.note, /暂无热氧化授权实拍/)
 console.log('8 process labs with evidence metadata, 4 photo references, section links and '+samples+' dial combinations passed')
+
+for (const lab of experiments) {
+  const {cells,passRatio} = windowGrid(lab,20)
+  assert.equal(cells.length,400)
+  assert.equal(new Set(cells.map(c=>c.a+','+c.b)).size,400)
+  assert(passRatio>0 && passRatio<1,lab.id)
+  assert.equal(passRatio,cells.filter(c=>c.pass).length/400)
+  for (const {a,b,pass} of cells) {
+    const result = lab.model(a,b)
+    assert([a,b,...result].every(Number.isFinite))
+    assert.equal(typeof pass,'boolean')
+    assert.equal(pass,lab.pass(...result))
+  }
+  const ref = lab.model(...lab.base)
+  for (const pair of [lab.base,lab.fault]) {
+    const readings = lab.model(...pair)
+    splitDelta(lab,...pair).forEach(({value,delta,absolute,percent},i)=>{
+      assert.equal(value,readings[i])
+      assert.equal(delta,value-ref[i])
+      assert.equal(absolute,Math.abs(delta))
+      assert.equal(percent,ref[i]===0 ? null : delta/ref[i]*100)
+    })
+  }
+  console.log(lab.id,(100*passRatio).toFixed(2)+'%')
+}
+assert.equal(splitDelta(experiments.find(l=>l.id==='cmp'),30,1)[0].percent,null)

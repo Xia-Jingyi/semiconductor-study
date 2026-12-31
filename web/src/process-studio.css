@@ -32,8 +32,8 @@
   font-size: .92rem;
 }
 .process-studio nav button { background: transparent; padding: 5px 0; border-color: transparent; color: var(--muted); }
-.process-studio button:hover { border-color: var(--accent); color: var(--accent); }
-.process-studio nav button[aria-pressed=true] { background: var(--hero); color: var(--lime); }
+.process-studio button:not(:disabled):hover { border-color: var(--accent); }
+.process-studio nav button[aria-pressed=true] { background: var(--accent); color: var(--paper); }
 .process-studio h2 { margin: 20px 0 14px; font-size: clamp(1.1rem,2vw,1.32rem); line-height: 1.45; }
 .ps-grid { display: grid; grid-template-columns: minmax(0,2fr) minmax(280px,1fr); gap: 18px; align-items: start; }
 .ps-compare, .ps-controls { min-width: 0; }
@@ -87,3 +87,24 @@
   .ps-compare p { font-size: .82rem; }
   .process-studio nav button { font-size: .85rem; }
 }
+
+.ps-window, .ps-splits {
+  margin-top: 16px; padding: 12px; border: 1px solid var(--edge);
+  border-radius: 14px; background: var(--paper);
+}
+.ps-window { text-align: center; }
+.ps-window svg {
+  display: block; width: min(100%, 430px); margin: 38px auto 0; overflow: visible;
+  cursor: crosshair; font: bold 14px system-ui; color: var(--ink);
+}
+.ps-window rect { fill: color-mix(in srgb, var(--ink) 13%, var(--paper)); shape-rendering: crispEdges; }
+.ps-window rect[data-pass=true] { fill: color-mix(in srgb, #28ba79 52%, var(--paper)); }
+.ps-window g { pointer-events: none; }
+.ps-splits h3 { margin: 0; font-size: 1rem; }
+.ps-splits p, .ps-splits small { color: var(--muted); font-size: .88rem; }
+.ps-splits button:disabled { color: var(--muted); background: var(--surface); cursor: default; }
+.ps-splits table { width: 100%; white-space: nowrap; border-collapse: collapse; text-align: left; font-size: .92rem; }
+.ps-splits :is(th,td) { padding: 7px 10px; border-bottom: 1px solid var(--edge); }
+.ps-splits thead { background: var(--surface); }
+.ps-splits tbody tr { cursor: pointer; }
+.ps-splits tbody tr:is(:hover,:focus-within) { background: var(--accent-soft); }

@@ -1,7 +1,26 @@
 import { useState } from 'react'
 import { readLocal, writeLocal } from './course'
-import { chains, decisionOrder, incidents, matchesResult, validEngineeringProgress, type Incident } from './engineering'
+import { chains, decisionOrder, formatCaseSummary, incidents, matchesResult, validEngineeringProgress, type Incident } from './engineering'
 import './engineering.css'
+
+function CopySummary({item}: {item:Incident}) {
+  const [status,setStatus] = useState<'ready'|'pending'|'done'|'manual'>('ready')
+  async function copy() {
+    setStatus('pending')
+    try {
+      await navigator.clipboard.writeText(formatCaseSummary(item))
+      setStatus('done')
+    } catch {
+      setStatus('manual')
+    }
+  }
+  return <div>
+    <button className="quiet" disabled={status==='pending'} onClick={copy}>复制排查纪要</button>
+    <span role="status">{status==='done'?' 已复制':status==='manual'?' 剪贴板不可用，请手动复制下方纪要。':''}</span>
+    {status==='manual' && <textarea aria-label="排查纪要" readOnly rows={8} className="eng-summary"
+      onFocus={e=>e.target.select()} value={formatCaseSummary(item)}/>}
+  </div>
+}
 
 function Worksheet({incident, completed, record, next, nextLabel}: {
   incident: Incident
@@ -51,6 +70,7 @@ function Worksheet({incident, completed, record, next, nextLabel}: {
           <dt>不能排除因素</dt><dd>{incident.notRuledOut}</dd>
           <dt>下一步验证</dt><dd>{incident.nextValidation}</dd>
         </dl>
+        <CopySummary item={incident}/>
         <button className="quiet" onClick={() => advance(0)}>重新分析</button>{' '}
         {next && <button className="primary" onClick={next}>{nextLabel} →</button>}
       </> : <form onSubmit={e => {

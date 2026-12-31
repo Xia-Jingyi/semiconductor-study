@@ -40,4 +40,9 @@
 .eng-evidence { margin: 0 0 12px; }
 .eng-evidence dt { font-weight: 700; }
 .eng-evidence dd { margin: 0 0 10px; }
+.eng-summary {
+  display: block; width: 100%; box-sizing: border-box; resize: vertical;
+  margin: 8px 0; padding: 10px; border: 1px solid var(--edge); border-radius: 8px;
+  background: var(--surface); color: var(--ink); font: inherit; line-height: 1.6;
+}
 .eng-sheet button { margin-bottom: 4px; }

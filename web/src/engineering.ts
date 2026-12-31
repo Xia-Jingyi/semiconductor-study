@@ -167,3 +167,20 @@ export const incidents: Incident[] = [
     nextValidation:'保留 L3 并追溯来源，核对量测一致性和尾部样本量，按原判据跨批复验后再判断。'
   }
 ]
+
+export function formatCaseSummary(item: Incident) {
+  const conclusion = (d: Decision) => d.choices[d.correct] + '。' + d.feedback[d.correct]
+  return [
+    '排查纪要 · ' + item.title,
+    '【范围】' + item.scope,
+    item.source,
+    '【量测现象】',
+    ...item.table.map(row => row.join(' ｜ ')),
+    '【量化计算】' + item.calculation.prompt + item.calculation.solution,
+    '【核心诊断】' + conclusion(item.diagnosis),
+    '【验证方案】' + conclusion(item.validation),
+    '【可排除因素】' + item.ruledOut,
+    '【不能排除因素】' + item.notRuledOut,
+    '【下一步验证】' + item.nextValidation,
+  ].join('\n')
+}

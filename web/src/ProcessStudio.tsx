@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { experiments, type Pair } from './process-studio'
+import { useEffect, useMemo, useState } from 'react'
+import { experiments, splitDelta, windowGrid, type Pair } from './process-studio'
 import { materials as m } from './materials'
 import MaterialLegend from './MaterialLegend'
 import RealPhoto from './RealPhoto'
@@ -137,8 +137,91 @@ function Frame({lab,values,reference=false}: {lab:Experiment; values:Pair; refer
   </figure>
 }
 
+type Point = {id:string; values:Pair}
+const slots = ['S1','S2','S3']
+const signed = (n:number) => (Number(format(n)) > 0 ? '+' : '') + format(n)
+
+function WindowPlot({lab,points,change}: {lab:Experiment; points:Point[]; change:(v:Pair)=>void}) {
+  const {cells,steps,passRatio} = useMemo(()=>windowGrid(lab),[lab])
+  const axis = lab.dials.map(([label,unit,min,max]) => `${label} · ${min}–${max} ${unit}`)
+  function position(value:number, i:number) {
+    const [,,min,max] = lab.dials[i]
+    return (value-min)/(max-min)
+  }
+  function snap(fraction:number, i:number) {
+    const [,,min,max,step] = lab.dials[i]
+    return Number((min + Math.round(Math.max(0,Math.min(1,fraction))*(max-min)/step)*step).toFixed(6))
+  }
+  // Keep labels in separate lanes even when several runs share one coordinate.
+  const markers = points.map(({id,values:[a,b]}) => ({
+    id, x:position(a,0)*300, y:(1-position(b,1))*160,
+  })).sort((a,b)=>a.x-b.x)
+  return <section className="ps-window">
+    <strong><VisualEvidence kind="model"/> 合格窗占比 {(passRatio*100).toFixed(2)}%</strong>
+    <p>↑ {axis[1]}</p>
+    <svg viewBox="0 0 300 160" role="img" aria-label="二维工艺窗口，绿色为合格区域" onClick={e=>{
+      const r = e.currentTarget.getBoundingClientRect()
+      if (!r.width || !r.height) return
+      change([snap((e.clientX-r.left)/r.width,0),snap((r.bottom-e.clientY)/r.height,1)])
+    }}>
+      {cells.map(({pass},i)=><rect key={i} x={i%steps*300/steps} y={160-(1+Math.floor(i/steps))*160/steps}
+        width={300/steps} height={160/steps} data-pass={pass}/>)}
+      {markers.map(({id,x,y},i)=>{
+        const label = 30+(i+.5)*240/markers.length
+        return <g key={id} data-point={id}>
+          <path d={`M${x} ${y}L${label} -8`} stroke="currentColor" strokeDasharray="3 2"/>
+          <circle cx={x} cy={y} r="4" fill={id==='CUR'?'var(--accent)':'var(--ink)'} stroke="var(--paper)"/>
+          <text x={label} y="-11" textAnchor="middle" fill="currentColor">{id}</text>
+        </g>
+      })}
+    </svg>
+    <p>→ {axis[0]}</p>
+    <small>绿色为合格区（{steps} × {steps} 格中心采样）。点击图内按滑块步长取近值，或用方向键微调滑块。CUR 表示实验终点，实际判定以模型读数为准。</small>
+  </section>
+}
+
+function SplitTable({lab,points,change,save,remove}: {
+  lab:Experiment; points:Point[]; change:(v:Pair)=>void; save:()=>void; remove:(id?:string)=>void
+}) {
+  const count = points.length-2
+  return <section className="ps-splits">
+    <h3>Split 对比 · 相对 REF 的 Δ</h3>
+    <div className="ps-presets">
+      <button type="button" disabled={count===3} onClick={save}>记录为 Split</button>
+      <button type="button" disabled={!count} onClick={()=>remove()}>清空快照</button>
+    </div>
+    <p role="status">{count===3?'已满 3 组，请先删除旧组。':'最多记录 3 组终点。'}切换实验或离开即清空。点行回放，参考值为零时百分比记作 —。</p>
+    <div className="table-scroll" role="region" aria-label="Split 读数对比" tabIndex={0}>
+      <table>
+        <thead><tr><th>组别</th>
+          {lab.dials.map(([name,unit])=><th key={name}>{name} {unit}</th>)}
+          {lab.readings.map(name=><th key={name}>{name}<br/>Δ（变化率）</th>)}
+          <th>判定</th><th>操作</th>
+        </tr></thead>
+        <tbody>{points.map(({id,values})=>{
+          const readings = splitDelta(lab,...values)
+          return <tr key={id} onClick={()=>change(values)}>
+            <th scope="row"><button type="button" aria-label={'回放 '+id}>{id}</button></th>
+            {values.map((v,i)=><td key={i}>{format(v)}</td>)}
+            {readings.map(({value,delta,percent},i)=><td key={i}>{format(value)}<br/>
+              <small>{signed(delta)}（{percent===null?'—':signed(percent)+'%'}）</small></td>)}
+            <td>{lab.pass(readings[0].value,readings[1].value)?'合格':'失窗'}</td>
+            <td>{slots.includes(id) && <button type="button" aria-label={'删除 '+id} onClick={e=>{e.stopPropagation();remove(id)}}>删除</button>}</td>
+          </tr>
+        })}</tbody>
+      </table>
+    </div>
+  </section>
+}
+
 function ExperimentPanel({lab}: {lab:Experiment}) {
   const [values,setValues] = useState<Pair>(lab.fault)
+  const [splits,setSplits] = useState<Point[]>([])
+  const points = [{id:'REF',values:lab.base},{id:'CUR',values},...splits]
+  function save() {
+    const id = slots.find(slot=>!splits.some(p=>p.id===slot))
+    if (id) setSplits([...splits,{id,values}].sort((a,b)=>a.id.localeCompare(b.id)))
+  }
   const [phase,setPhase] = useState(1)
   const [playing,setPlaying] = useState(false)
   useEffect(()=>{
@@ -187,6 +270,7 @@ function ExperimentPanel({lab}: {lab:Experiment}) {
           <input type="range" value={Math.round(phase*100)} min="0" max="100" aria-label="从参考组过渡到实验组" onChange={e=>{setPlaying(false);setPhase(Number(e.target.value)/100)}}/>
         </div>
         <small><VisualEvidence kind={lab.visuals.schematic.kind}/> {lab.visuals.schematic.note}</small>
+        <WindowPlot lab={lab} points={points} change={change}/>
       </div>
       <div className="ps-controls">
         <h3>调整实验终点</h3>
@@ -208,6 +292,8 @@ function ExperimentPanel({lab}: {lab:Experiment}) {
         <a className="studio-link" href={`#/bcd?chain=${lab.chainId}&case=${lab.caseId}`}>去做关联工程案例 →</a>
       </div>
     </div>
+    <SplitTable lab={lab} points={points} change={change} save={save}
+      remove={id=>setSplits(id ? splits.filter(p=>p.id!==id) : [])}/>
     <details className="ps-notes" open><summary>推算方法与适用条件</summary><p>{lab.math}</p></details>
     {lab.photo.sectionId
       ? <RealPhoto sectionId={lab.photo.sectionId} context={lab.photo.note}/>
@@ -216,12 +302,15 @@ function ExperimentPanel({lab}: {lab:Experiment}) {
 }
 
 export default function ProcessStudio({labId}: {labId: string | null}) {
-  const [lab,setLab] = useState(() => experiments.find(lab => lab.id === labId) ?? experiments[0])
+  const lab = experiments.find(item => item.id === labId) ?? experiments[0]
   return <section className="process-studio">
     <h1>工艺对照实验室</h1>
     <p>从异常组开始，调整两个参数，把结果带回参考窗口。所有参数和限值均为教学假设，不能用于生产放行。</p>
     <nav aria-label="选择工艺实验">
-      {experiments.map(item=><button key={item.id} type="button" aria-pressed={lab===item} onClick={()=>setLab(item)}>{item.name}</button>)}
+      {experiments.map(item=><button key={item.id} type="button" aria-pressed={lab===item} onClick={()=>{
+        if (lab === item) return
+        location.hash = '/studio?lab=' + item.id
+      }}>{item.name}</button>)}
     </nav>
     <ExperimentPanel key={lab.id} lab={lab}/>
   </section>

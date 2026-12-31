@@ -18,10 +18,12 @@ const target = chapters.slice(6,10).flatMap(c=>c.sections)
 assert.equal(target.length,24)
 for (const s of target) assert(s.intuition.trim().length>=220,s.id)
 
-assert.equal(triage.length,9)
-assert.equal(new Set(triage.map(t=>t.title)).size,9)
+assert.equal(triage.length,12)
+assert.equal(new Set(triage.map(t=>t.title)).size,12)
 assert.deepEqual(new Set(triage.map(t=>t.module)),new Set(triageModules))
+assert.equal(new Set(triage.map(t=>t.id)).size,12)
 for (const t of triage) {
+  assert(t.id && t.studioLab && t.caseLink,t.title)
   assert(t.symptom.includes('Inline') && t.symptom.includes('WAT') && t.firstChecks.trim() && t.mechanisms.length,t.title)
   for (const id of t.mechanisms) assert(ids.has(id) && conceptFor(id),id)
   if (t.studioLab) assert(experiments.some(l=>l.id===t.studioLab),t.title)
@@ -96,4 +98,4 @@ for (const q of frames) {
   for (const t of [q.explanation,...q.optionNotes.filter(Boolean)]) assert(!html.includes(t),q.id)
   for (const option of q.options) assert(!svg.includes(option),q.id)
 }
-console.log('72 takeaways, 24 introductions, 9 triage routes, 300 legacy keys and 12 rendered frames passed')
+console.log('72 takeaways, 24 introductions, 12 triage routes, 300 legacy keys and 12 rendered frames passed')

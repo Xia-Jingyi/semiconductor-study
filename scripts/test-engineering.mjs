@@ -1,5 +1,5 @@
 ﻿import assert from 'node:assert/strict'
-import { chains, decisionOrder, incidents, matchesResult, validEngineeringProgress } from '../web/src/engineering.ts'
+import { chains, decisionOrder, formatCaseSummary, incidents, matchesResult, validEngineeringProgress } from '../web/src/engineering.ts'
 import { experiments } from '../web/src/process-studio.ts'
 
 const answers = [
@@ -73,3 +73,13 @@ for (const [id, accepted, rejected] of [
 }
 for(const invalid of [null,0,[],{unknown:1},{via:0},{via:4},{via:'2'},{via:1.5}]) assert(!validEngineeringProgress(invalid))
 console.log(`7 engineering cases, 8 chain stages, 21 steps, correct positions ${positions.join('/')}, strictly longest ${longest.diagnosis + longest.validation}/14 (validation ${longest.validation}/7), tolerance and legacy progress passed`)
+
+for (const item of incidents) {
+  const text = formatCaseSummary(item)
+  for (const part of [item.title,item.scope,'合成数据','量测现象',item.calculation.solution,
+    item.diagnosis.choices[item.diagnosis.correct],item.validation.choices[item.validation.correct],
+    '可排除因素','不能排除因素','下一步验证',item.ruledOut,item.notRuledOut,item.nextValidation]) {
+    assert(text.includes(part),item.id + part)
+  }
+  assert.doesNotMatch(text,/(?:答案|选项|选择|正确项)\s*[：:]?\s*[ABCD]\b|^[ABCD][.、）]/m)
+}
