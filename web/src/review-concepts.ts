@@ -84,6 +84,13 @@ export function figureHref(sectionId: string, fromSectionId?: string) {
   const href = '#/' + sectionId.split('-s')[0] + '?section=' + encodeURIComponent(sectionId)
   return validOrigin(fromSectionId, sectionId) ? href + '&from=' + encodeURIComponent(fromSectionId) : href
 }
+export function courseRoute(view: string) {
+  const target = readingTarget(view)
+  const params = new URLSearchParams(view.slice(target.chapterPath.length))
+  const coursePage = ['/atlas','/bcd','/studio','/tutor','/notes','/course','/pipeline','/glossary','/review'].includes(target.chapterPath)
+  return { ...target, params, coursePage }
+}
+
 export function readingTarget(view:string) {
   const [chapterPath, query] = view.split('?')
   const params = new URLSearchParams(query)

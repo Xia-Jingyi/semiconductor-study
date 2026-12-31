@@ -39,9 +39,9 @@ function download(notes: Note[]) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
 
-export default function NotesView({ chapters }: Chapters) {
+export default function NotesView({ chapters, initialQuery = '' }: Chapters & { initialQuery?: string }) {
   const notes = useNotes(chapters)
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(initialQuery)
   const [id, setId] = useState('')
   const matches = notes.filter(n => (!id || n.chapter.id === id) &&
     [n.text, n.title, n.chapter.title].some(s => s.toLowerCase().includes(query.trim().toLowerCase())))

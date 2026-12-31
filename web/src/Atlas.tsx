@@ -5,10 +5,10 @@ import { lookupTopics } from './book-topics'
 import { checks, findEquations } from './equations'
 import './field-guide.css'
 
-export default function Atlas({ chapters, sectionId }: { chapters: (Chapter | null)[], sectionId?: string }) {
+export default function Atlas({ chapters, sectionId, initialQuery = '', initialMode }: { initialQuery?: string; initialMode?: string | null; chapters: (Chapter | null)[], sectionId?: string }) {
   const [scope, setScope] = useState(sectionId ?? '')
-  const [query, setQuery] = useState('')
-  const [formulaMode, setFormulaMode] = useState(false)
+  const [query, setQuery] = useState(initialQuery)
+  const [formulaMode, setFormulaMode] = useState(initialMode === 'formula')
   const showFormulas = formulaMode || /^(公式|式|eq\.?|\(|a1\.)/i.test(query.normalize('NFKC').trim())
   const formulas = showFormulas ? findEquations(query, scope) : []
   const lessons = new Map(chapters.flatMap(c => c?.sections ?? []).map(s => [s.id, s.title]))

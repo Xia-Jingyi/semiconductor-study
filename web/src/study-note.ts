@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { storageError } from './course'
 
+// Existing notes have no timestamp. Track edits in memory only.
+export const recentNoteKeys = new Set<string>()
+
 function readNote(key: string, json: boolean) {
   try {
     const raw = localStorage.getItem(key) ?? ''
@@ -32,6 +35,8 @@ export function useStudyNote(key: string, json = false) {
     try {
       if (value) localStorage.setItem(key, json ? JSON.stringify(value) : value)
       else localStorage.removeItem(key)
+      recentNoteKeys.delete(key)
+      if (value.trim()) recentNoteKeys.add(key)
       if (!!text.trim() !== !!value.trim()) window.dispatchEvent(new Event('study-note-change'))
       setError('')
     } catch (failure) {

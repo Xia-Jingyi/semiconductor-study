@@ -1,0 +1,31 @@
+.search-trigger, .global-search button {
+  color: var(--accent); border: 1px solid var(--edge); border-radius: 9px; background: var(--paper);
+  min-width: 44px; min-height: 44px; font-size: .88rem; padding: 4px 8px;
+}
+.search-trigger { white-space: nowrap; font-weight: 600; }
+.search-trigger kbd { color: var(--muted); font-size: .76rem; margin-left: 4px; }
+@media (max-width: 479px) {
+  .search-trigger kbd { display: none; }
+  .course-top-tools .settings { gap: 4px; }
+  .course-top-tools .back { font-size: .85rem; }
+}
+@media (max-width: 359px) {
+  .course-top-tools .size-label span { display: none; }
+  .course-top-tools .size-label { padding: 0; }
+  .search-trigger { padding-inline: 4px; }
+}
+.global-search {
+  width: min(650px, 94vw); max-width: 94vw; margin: 7dvh auto auto; max-height: 86dvh;
+  color: var(--ink); background: var(--paper); padding: 0; border: 1px solid var(--edge); border-radius: 16px;
+}
+.global-search::backdrop { background: rgb(8 18 34 / 58%); }
+.global-search > div { display: flex; flex-direction: column; gap: 10px; max-height: 84dvh; padding: 14px; }
+.global-search header, .search-chips { display: flex; gap: 6px; }
+.global-search input { min-width: 0; flex: 1; border: 1px solid var(--edge); border-radius: 9px; padding: 8px; color: inherit; background: var(--surface); font-size: 16px; }
+.search-chips { flex-wrap: wrap; }
+.global-search button:hover, .global-search [aria-pressed=true], .global-search [aria-selected=true] { background: var(--accent-soft); border-color: var(--accent); }
+#search-list { overflow: auto; overscroll-behavior: contain; }
+.global-search [role=option] { display: flex; width: 100%; align-items: center; gap: 10px; text-align: left; padding: 10px; margin-bottom: 3px; }
+.global-search b { flex-shrink: 0; font-size: .83rem; }
+.global-search span { min-width: 0; color: var(--ink); overflow-wrap: anywhere; }
+.global-search small { display: block; color: var(--muted); font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

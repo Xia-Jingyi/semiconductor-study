@@ -10,7 +10,7 @@ import { readLocal, writeLocal } from './course'
 import { conceptFor, figureHref } from './review-concepts'
 import './field-guide.css'
 
-export default function BcdCourse({chainId, caseId, openCases, guide}: {guide?: string | null; caseId: string | null; chainId: string | null; openCases: boolean}) {
+export default function BcdCourse({chainId, caseId, openCases, guide, initialQuery}: {initialQuery?: string; guide?: string | null; caseId: string | null; chainId: string | null; openCases: boolean}) {
   const [done, setDone] = useState(() => {
     const saved = readLocal<unknown>('bcd-units', [])
     return modules.filter(m => Array.isArray(saved) && saved.includes(m.id)).map(m => m.id)
@@ -32,7 +32,7 @@ export default function BcdCourse({chainId, caseId, openCases, guide}: {guide?: 
     setDone(updated)
     writeLocal('bcd-units', updated)
   }
-  if (guide === 'triage') return <TriageGuide/>
+  if (guide === 'triage') return <TriageGuide initialQuery={initialQuery}/>
   return <section className="field-guide">
     <h1>BCD 工艺整合</h1>
     <p><a className="triage-link" href="#/bcd?guide=triage">Inline ↔ WAT 异常排查速查表 →</a></p>

@@ -202,7 +202,9 @@
     position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center;
     background: var(--paper); border-top: 1px solid var(--edge);
   }
-  .book-bar button { text-align: center; font-weight: 600; }
+  .course-container .reading.reading-full { width: 100%; }
+  .book-bar { margin-inline: calc(-1 * var(--course-gutter)); margin-bottom: calc(-1 * var(--course-bottom)); }
+  .book-bar button { width: auto; flex: 1 0 auto; padding: 4px 2px; text-align: center; font-weight: 600; white-space: nowrap; font-size: clamp(12px, 3.6vw, 15px); }
   .book-body { padding-bottom: 18px; }
 }
 @media (max-width: 600px) {

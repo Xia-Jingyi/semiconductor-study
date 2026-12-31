@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { conceptFor, figureHref } from './review-concepts'
 import { triage, triageModules } from './triage'
 
-export default function TriageGuide() {
+export default function TriageGuide({initialQuery = ''}: {initialQuery?: string}) {
   const [category, setCategory] = useState('')
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(initialQuery)
   const term = query.trim().toLowerCase()
   const matches = triage.filter(row => (!category || category === row.module) &&
     [row.title,row.module,row.symptom,row.firstChecks,...row.mechanisms.flatMap(id=>[id,conceptFor(id)?.name])]

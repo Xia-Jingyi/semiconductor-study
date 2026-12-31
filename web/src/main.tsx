@@ -1,7 +1,8 @@
 import LoginGate from './LoginGate'
 import StudySync from './StudySync'
 import { buildStudyPrompt } from './figure-study'
-import { figureHref, readingTarget } from './review-concepts'
+import { figureHref, courseRoute } from './review-concepts'
+import GlobalSearch from './GlobalSearch'
 import CourseDashboard from './CourseDashboard'
 import GlossaryView, { useGlossary } from './GlossaryView'
 import NotesView from './NotesView'
@@ -36,6 +37,15 @@ const pipeline = [
 
 function App() {
   const [view, setView] = useState(route)
+  const [searchVisit, setSearchVisit] = useState(0)
+  // Reapply filters when the user edited the page but chooses the same URL again.
+  function openResult(href: string) {
+    if (location.hash === href) {
+      setSearchVisit(n => n + 1)
+      document.querySelector('.app-viewport')?.scrollTo(0, 0)
+    } else location.hash = href
+  }
+  const pageKey = view + ':' + searchVisit
   const [health, setHealth] = useState<ServerHealth | null>(null)
   const [auth, setAuth] = useState<{ authenticated: boolean; configured: boolean } | null>(null)
   const [course, setCourse] = useState<Awaited<ReturnType<typeof loadCourse>>>()
@@ -136,8 +146,8 @@ function App() {
   useEffect(() => { void setProgress(p => p) }, [])
 
   const isServer = Boolean(health?.serverMode)
-  const { chapterPath, sectionId, fromSectionId } = readingTarget(view)
-  const routeParams = new URLSearchParams(view.split('?')[1])
+  const { chapterPath, sectionId, fromSectionId, params: routeParams, coursePage } = courseRoute(view)
+  const initialQuery = routeParams.get('q') ?? ''
   const n = titles.findIndex((_, i) => chapterPath === '/' + chapterId(i + 1)) + 1
   const chapter = course?.chapters[n - 1]
   useEffect(() => {
@@ -154,8 +164,8 @@ function App() {
   }
 
   // Determine active top-level section: 'agent' | 'drive' | 'course'
-  const isCourseRoute = ['/atlas','/bcd','/studio','/tutor'].includes(chapterPath) || view === '/notes' || view === '/course' || view === '/pipeline' || view === '/glossary' || view === '/review' || n > 0
-  const isDriveRoute = view === '/drive' || view === '/upload'
+  const isCourseRoute = coursePage || n > 0
+  const isDriveRoute = chapterPath === '/drive' || chapterPath === '/upload'
   const activeTab: 'agent' | 'drive' | 'course' = isCourseRoute
     ? 'course'
     : isDriveRoute
@@ -249,6 +259,7 @@ function App() {
             <div className="course-top-tools">
               <a className="back" href="#/course">半导体制造课程</a>
               <div className="settings">
+                {course && <GlobalSearch course={course} navigate={openResult} />}
                 <label className="size-label" title="阅读字号">
                   <span aria-hidden="true">Aa</span>
                   <select aria-label="阅读字号" value={size} onChange={e => setSize(e.target.value)}>
@@ -259,21 +270,21 @@ function App() {
               </div>
             </div>
 
-            {isServer && course && <StudySync chapters={course.chapters} home={view==='/course'||view==='/'}/>}
+            {isServer && course && <StudySync chapters={course.chapters} home={chapterPath==='/course'||chapterPath==='/'}/>}
             {!course ? <p className="panel" role="status">正在加载课程…</p>
               : ['/atlas','/bcd','/studio','/tutor'].includes(chapterPath) ? (
                 <Suspense fallback={<p role="status">正在载入专题…</p>}>
-                  {chapterPath === '/studio' ? <ProcessStudio key={view} labId={routeParams.get('lab')}/> : chapterPath === '/tutor' ?
+                  {chapterPath === '/studio' ? <ProcessStudio key={pageKey} labId={routeParams.get('lab')}/> : chapterPath === '/tutor' ?
                     <CourseTutor chapters={course.chapters} progress={progress} onStudy={isServer ? prompt=>{
                       setHandoffConv(null)
                       setStudyDraft({prompt,back:'#/tutor'})
                       location.hash='#/agent'
-                    } : undefined}/> : chapterPath === '/atlas' ? <Atlas key={view} sectionId={sectionId} chapters={course.chapters} /> :
-                    <BcdCourse guide={routeParams.get('guide')} caseId={routeParams.get('case')} chainId={routeParams.get('chain')} openCases={routeParams.get('cases') === 'open'}/>}
+                    } : undefined}/> : chapterPath === '/atlas' ? <Atlas key={pageKey} initialQuery={initialQuery} initialMode={routeParams.get('mode')} sectionId={sectionId} chapters={course.chapters} /> :
+                    <BcdCourse key={pageKey} initialQuery={initialQuery} guide={routeParams.get('guide')} caseId={routeParams.get('case')} chainId={routeParams.get('chain')} openCases={routeParams.get('cases') === 'open'}/>}
                 </Suspense>
               ) : n > 0 ? chapter ? (
                 <Suspense fallback={<p className="panel" role="status">正在加载章节…</p>}>
-                  <Reading key={fromSectionId ? view : chapter.id} chapter={chapter} chapters={course?.chapters ?? []}
+                  <Reading key={pageKey} chapter={chapter} chapters={course?.chapters ?? []}
                     progress={progress} sectionId={sectionId} fromSectionId={fromSectionId}
                     onCause={markCause} onAnswer={(q, i) => answer(chapter, q, i)} onComplete={() => toggleComplete(chapter)} onReset={() => resetAttempt(chapter)}
                     onStudy={isServer ? (section, figure) => {
@@ -284,7 +295,7 @@ function App() {
                     } : undefined} />
                 </Suspense>
               ) : <section className="panel"><h1>{titles[n - 1]}</h1><p>正在撰写中</p></section>
-              : view === '/pipeline' ? (
+              : chapterPath === '/pipeline' ? (
                 <section className="utility pipeline-page">
                   <h1>虚拟晶圆厂</h1>
                   <Suspense fallback={<p className="panel" role="status">正在加载虚拟晶圆厂…</p>}>
@@ -303,16 +314,16 @@ function App() {
                   </div>
                   <a className="back pipeline-back" href="#/course">← 返回课程目录</a>
                 </section>
-              ) : view === '/glossary' ? (
-                <GlossaryView course={course} state={glossary} setStorageWarning={setStorageWarning} />
-              ) : view === '/notes' ? (
-                <NotesView chapters={course.chapters} />
-              ) : view === '/review' ? (
+              ) : chapterPath === '/glossary' ? (
+                <GlossaryView key={pageKey} initialQuery={routeParams.get('q')} course={course} state={glossary} setStorageWarning={setStorageWarning} />
+              ) : chapterPath === '/notes' ? (
+                <NotesView key={pageKey} initialQuery={initialQuery} chapters={course.chapters} />
+              ) : chapterPath === '/review' ? (
                 <Suspense fallback={<p role="status">正在加载复习题…</p>}>
                   <ReviewView course={course} progress={progress} setProgress={setProgress} markCause={markCause}
                     reviewMinutes={reviewMinutes} setReviewMinutes={setReviewMinutes} />
                 </Suspense>
-              ) : <CourseDashboard chapters={course.chapters} progress={progress} />}
+              ) : <CourseDashboard terms={course.terms} chapters={course.chapters} progress={progress} />}
           </div>
         )}
       </div>

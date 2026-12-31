@@ -12,20 +12,21 @@ function fuzzyMatch(text: string, query: string) {
 }
 
 export function useGlossary() {
-  const [query, setQuery] = useState('')
-  const [glossaryMode, setGlossaryMode] = useState<'flash' | 'list'>('flash')
   const [flashIdx, setFlashIdx] = useState(0)
   const [flipped, setFlipped] = useState(false)
   const [mastered, setMastered] = useState<Record<string, true>>(() => readLocal('mastered-terms', {}))
-  return { query, setQuery, glossaryMode, setGlossaryMode, flashIdx, setFlashIdx, flipped, setFlipped, mastered, setMastered }
+  return { flashIdx, setFlashIdx, flipped, setFlipped, mastered, setMastered }
 }
 
-export default function GlossaryView({ course, state, setStorageWarning }: {
+export default function GlossaryView({ course, state, setStorageWarning, initialQuery }: {
+  initialQuery: string | null
   course: Awaited<ReturnType<typeof loadCourse>>
   state: ReturnType<typeof useGlossary>
   setStorageWarning: (message: string) => void
 }) {
-  const { query, setQuery, glossaryMode, setGlossaryMode, flashIdx, setFlashIdx, flipped, setFlipped, mastered, setMastered } = state
+  const { flashIdx, setFlashIdx, flipped, setFlipped, mastered, setMastered } = state
+  const [query, setQuery] = useState(initialQuery ?? '')
+  const [glossaryMode, setGlossaryMode] = useState<'flash' | 'list'>(initialQuery === null ? 'flash' : 'list')
   const terms = course?.terms.filter(t => {
     const q = normalize(query)
     return !q || fuzzyMatch(normalize(t.term), q) || fuzzyMatch(normalize(t.en), q)

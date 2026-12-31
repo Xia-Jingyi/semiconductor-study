@@ -95,9 +95,14 @@ export default function BookLayout({ chapter, marked, active, jump, review, stud
       <aside className="book-tools" key={panel ?? 'closed'}>{tools}</aside>
     </div>
     <nav className="book-bar" aria-label="阅读工具">
-      <button onClick={() => open('index')}>目录</button>
+      <button onClick={() => open('index')}>目录{section && ' · ' + section.id.replace(/^ch0?(\d+)-s/, '$1.')}</button>
       <button onClick={() => open('notes')}>笔记</button>
       {section && <button onClick={ask}>提问</button>}
+      <button onClick={e => {
+        const options: ScrollToOptions = { top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }
+        e.currentTarget.closest('.app-viewport')?.scrollTo(options)
+        window.scrollTo(options)
+      }}>回顶 ↑</button>
       {active === practice ? <button onClick={review}>快速复习</button> :
         <button onClick={() => go(next?.id ?? practice)}>{next ? '下一节' : '练习'} →</button>}
     </nav>
