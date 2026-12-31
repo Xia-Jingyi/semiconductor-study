@@ -44,14 +44,19 @@ const keys = legacy.map(({id,sectionId,answerIndex})=>[id,sectionId,answerIndex]
 assert.equal(createHash('sha256').update(JSON.stringify(keys)).digest('hex'),
   '8a230b163ec3adc35234175cc5fc8b1311a539fd85a6ffef526d9b5200021ff7')
 const frames = questions.filter(q=>q.figureSectionId)
-assert.equal(frames.length,12)
-assert.equal(new Set(frames.map(q=>q.sectionId)).size,12)
+assert.equal(frames.length,24)
+assert.equal(new Set(frames.map(q=>q.sectionId)).size,24)
+// Preserve all original question bodies as well as the P66 key digest.
+const original = chapters.flatMap((c,i)=>c.quiz.slice(0,[25,29,27,25,36,31,29,25,26,25,34][i]))
+assert.equal(original.length,312)
+assert.equal(createHash('sha256').update(JSON.stringify(original)).digest('hex'),
+  'cf4cb50c07b4d68177f34e9cb16868c49cf43880ae7501af2a8c1ebbe4329f29')
 const require = createRequire(new URL('../web/package.json',import.meta.url))
 const {createElement} = require('react')
 const {renderToStaticMarkup} = require('react-dom/server')
 const {outputFiles} = require('esbuild').buildSync({
   stdin:{
-    contents:"export {QuizCard} from './QuizCard'; export {ProcessFrame} from './ProcessFigures'",
+    contents:"export {LithographyFrame} from './LithographyFigures'; export {QuizCard} from './QuizCard'; export {ProcessFrame} from './ProcessFigures'",
     resolveDir:fileURLToPath(new URL('../web/src/',import.meta.url))
   },
   bundle:true, write:false, platform:'node', format:'cjs', jsx:'automatic',
@@ -60,6 +65,21 @@ const {outputFiles} = require('esbuild').buildSync({
 const mod = {exports:{}}
 new Function('module','require',outputFiles[0].text)(mod,require)
 const captions = {
+  'ch02-s2':['热衬氧圆化拐角','青线: 衬氧'],
+  'ch02-s4':['侧墙掩蔽','Halo 抑穿通'],
+  'ch04-s3':['同号排斥','氧化底切'],
+  'ch05-s3':['光斑展宽'],
+  'ch05-s7':['去除芯模'],
+  'ch07-s3':['表面下降','有限源无外部补充'],
+  'ch07-s5':['硅侧表面耗尽','吸硼'],
+  'ch08-s2':['沟道拖尾','深穿透'],
+  'ch08-s5':['替位杂质已电激活','EOR 缺陷'],
+  'ch08-s6':['热预算大','TED 结深外扩'],
+  'ch09-s1':['横向 = 纵向','各向同性湿蚀'],
+  'ch10-s2':['口部悬垂变厚','传质扩散限制'],
+  'ch10-s4':['占满全部表面位点','自限制饱和'],
+  'ch10-s5':['比较相同槽形与顶部参考厚度'],
+  'ch11-s6':['空洞','堆积'],
   'ch06-s5':['体积膨胀顶起','边缘被顶起','横向氧化伴随'],
   'ch07-s4':['浅结被烤深','深阱须排在最前端'],
   'ch09-s4':['残膜','停层露出'],
@@ -69,7 +89,7 @@ const captions = {
   'ch11-s5':['青线：种子层 · 蓝色：电镀铜'],
 }
 const forbidden = [...Object.values(captions).flat(),'停层有损耗','青线：种子层','已封口','一次填铜','电镀一次填满']
-const renderFrame = (id,step,quiz) => renderToStaticMarkup(createElement(mod.exports.ProcessFrame,{id,step,quiz,caption:'教学剖面'}))
+const renderFrame = (id,step,quiz) => renderToStaticMarkup(createElement(id.startsWith('ch05-') ? mod.exports.LithographyFrame : mod.exports.ProcessFrame,{id,step,quiz,caption:'教学剖面'}))
 for (const [id,labels] of Object.entries(captions)) {
   const q = frames.find(item=>item.sectionId===id)
   assert(q,id)
@@ -88,6 +108,13 @@ for (const q of frames) {
   const html = renderToStaticMarkup(createElement(mod.exports.QuizCard,{q}))
   const svg = html.match(/<svg\b.*?<\/svg>/s)?.[0]
   assert(svg && /<(rect|path)\b/.test(svg) && svg.includes('第 '+(q.figureFrame+1)+' 帧'),q.id)
+  const lesson = renderFrame(q.sectionId,q.figureFrame,false)
+  assert(lesson.includes('<svg') && /<(text|title)\b/.test(lesson),q.id)
+  if (!original.includes(q)) {
+    assert(!/<title|<desc/.test(svg), q.id)
+    const labels = [...svg.matchAll(/<text[^>]*>(.*?)<\/text>/g)].map(m=>m[1])
+    assert.deepEqual(labels,q.sectionId==='ch04-s3' ? Array(8).fill('−') : [],q.id)
+  }
   for (const word of forbidden) assert(!svg.includes(word),q.id+' leaked '+word)
   if (q.sectionId==='ch09-s4') assert(svg.includes('A · 窄孔') && svg.includes('B · 宽沟'))
   if (q.sectionId==='ch10-s6') assert(svg.includes('左槽') && svg.includes('右槽'))
@@ -98,4 +125,4 @@ for (const q of frames) {
   for (const t of [q.explanation,...q.optionNotes.filter(Boolean)]) assert(!html.includes(t),q.id)
   for (const option of q.options) assert(!svg.includes(option),q.id)
 }
-console.log('72 takeaways, 24 introductions, 12 triage routes, 300 legacy keys and 12 rendered frames passed')
+console.log('72 takeaways, 24 introductions, 12 triage routes, 300 legacy keys and 24 rendered frames passed')

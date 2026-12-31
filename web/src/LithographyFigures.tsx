@@ -175,7 +175,7 @@ const scenes: Record<string, { title: string; frames: Frame[]; recall: [string, 
 }
 
 // Replay the lesson's drawing commands as scalable paths, without instructional captions.
-export function LithographyFrame({id, step, caption}:{id:string; step:number; caption:string}) {
+export function LithographyFrame({id, step, caption, quiz = true}:{quiz?:boolean; id:string; step:number; caption:string}) {
   const frame = scenes[id]?.frames[step]
   if (!frame) return null
   const marks: ReactNode[] = []
@@ -184,7 +184,7 @@ export function LithographyFrame({id, step, caption}:{id:string; step:number; ca
     (points,ink,width=2) => marks.push(<polyline key={marks.length} points={points.join(' ')} fill="none" stroke={materials[ink]} strokeWidth={width}/>),
     () => {}
   ))
-  return <svg viewBox="0 0 360 200" role="img" aria-label={caption} style={{display:'block',width:'100%',height:'auto',borderRadius:8,background:materials.dark}}>{marks}</svg>
+  return <svg viewBox="0 0 360 200" role="img" aria-label={caption} style={{display:'block',width:'100%',height:'auto',borderRadius:8,background:materials.dark}}>{!quiz && <title>{frame.caption}</title>}{marks}</svg>
 }
 
 const frameLegends: Record<string, LegendSpec[]> = {

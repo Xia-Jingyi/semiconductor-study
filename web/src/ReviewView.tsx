@@ -1,8 +1,8 @@
-import { causeStats, focusGroups, mistakeCause } from './focus'
+import { drawTest, testScopes, type TestScope, causeStats, focusGroups, mistakeCause } from './focus'
 import { conceptFor, figureConcepts, figureForQuestion, figureHref, dueRound, getReviewItems } from './review-concepts'
 import { CausePicker, QuizCard } from './QuizCard'
 import { useState, useEffect, useRef } from 'react'
-import { answerQuestion, chapterHref, isActiveMistake, reviewIntervals, type Progress, type loadCourse } from './course'
+import { recordSelfTest, answerQuestion, chapterHref, isActiveMistake, reviewIntervals, type Progress, type loadCourse } from './course'
 
 type ReviewPlan = 'short' | 'long' | 'fsrs'
 
@@ -69,7 +69,8 @@ function buildReviewSchedule(items: ReturnType<typeof getReviewItems>, progress:
   return { buckets, poolCount, dueNowTotal, todayLaterTotal, laterThan7Days, maxCount }
 }
 
-export default function ReviewView({ course, progress, setProgress, markCause, reviewMinutes, setReviewMinutes }: {
+export default function ReviewView({ initialChapter, course, progress, setProgress, markCause, reviewMinutes, setReviewMinutes }: {
+  initialChapter?: string
   course: Awaited<ReturnType<typeof loadCourse>>
   progress: Progress
   setProgress: (change: (current: Progress) => Progress) => Promise<boolean>
@@ -82,7 +83,7 @@ export default function ReviewView({ course, progress, setProgress, markCause, r
   const [roundAnswers, setRoundAnswers] = useState(new Set<string>())
   const [retries, setRetries] = useState(new Set<string>())
   const [focusId, setFocusId] = useState('')
-  const [reviewFilter, setReviewFilter] = useState<'due' | 'all'>('due')
+  const [reviewFilter, setReviewFilter] = useState<'due' | 'all'>(initialChapter ? 'all' : 'due')
   const [hints, setHints] = useState<Record<string, true>>({})
   const [reviewNow, setReviewNow] = useState(Date.now)
   useEffect(() => {
@@ -98,16 +99,32 @@ export default function ReviewView({ course, progress, setProgress, markCause, r
   }, [])
   const reviewPlan: ReviewPlan = progress.reviewPlan ?? 'short'
   const intervals = reviewIntervals(progress)
-  const reviewItems = getReviewItems(course.chapters, progress, reviewAnswers, reviewNow)
+  const [testing, setTesting] = useState(false)
+  const chapter = course.chapters.find(c => c?.id === initialChapter)
+  const chapters = chapter ? [chapter] : course.chapters
+  const reviewItems = getReviewItems(chapters, progress, reviewAnswers, reviewNow)
+    .filter(({q, answeredHere}) => !chapter || answeredHere || isActiveMistake(progress, q.id, reviewNow))
   const dueCount = reviewItems.filter(item => item.due).length
   const reviewSchedule = buildReviewSchedule(reviewItems, progress, reviewNow)
-  const groups = focusGroups(course.chapters, progress, reviewNow)
-  const causes = causeStats(course.chapters, progress, reviewNow)
+  const groups = focusGroups(chapters, progress, reviewNow)
+  const causes = causeStats(chapters, progress, reviewNow)
   const byCause = causes.some(c => c.reason === focusId)
   const round = dueRound(reviewItems, reviewMinutes, roundAnswers, retries)
   const reviewed = reviewFilter === 'due' ? round.cards
     : focusId ? reviewItems.filter(({q}) => isActiveMistake(progress, q.id, reviewNow) &&
         (byCause ? mistakeCause(progress, q.id) === focusId : q.sectionId === focusId)) : reviewItems
+
+  function returnToReview() {
+    if (!testing) return
+    setReviewAnswers({})
+    setRoundAnswers(new Set())
+    setRetries(new Set())
+    setHints({})
+    setFocusId('')
+    setReviewFilter('all')
+    setReviewNow(Date.now())
+    setTesting(false)
+  }
 
   function nextRound() {
     setRetries(new Set(reviewItems.filter(i => i.due && i.answeredHere).map(i => i.q.id)))
@@ -124,7 +141,15 @@ export default function ReviewView({ course, progress, setProgress, markCause, r
   return (
     <section className="utility">
       <h1>错题与测验复习</h1>
-      <div className="review-panel">
+      <div className="mode-switch" role="group" aria-label="练习模式" style={{flexWrap:'wrap'}}>
+        <button className={!testing ? 'active' : ''} aria-pressed={!testing} onClick={returnToReview}>错题复习</button>
+        <button className={testing ? 'active' : ''} aria-pressed={testing} onClick={() => setTesting(true)}>综合自测（10 题随机）</button>
+      </div>
+      {testing ? <SelfTest chapters={course.chapters} setProgress={setProgress}/> : <>
+      {chapter && <p className="chapter-filter">第 {chapter.number} 章 · {chapter.title}　<a href="#/review">查看全部章节</a>
+        {!reviewItems.some(({q}) => isActiveMistake(progress, q.id, reviewNow)) && <strong> 本章暂无活跃错题，复练已完成。</strong>}
+      </p>}
+      {!chapter && <div className="review-panel">
         <div className="review-plan-card">
           <div className="review-card-head">
             <h2>复习计划</h2>
@@ -228,9 +253,9 @@ export default function ReviewView({ course, progress, setProgress, markCause, r
             </div>
           </div>
         )}
-      </div>
+      </div>}
 
-      <div className="tag-list">{course.chapters.filter(c => c && progress.attempts[c.id]).map(c => c && <a href={chapterHref(c.number)} key={c.id}>{c.title} · {progress.attempts[c.id].score}/{c.quiz.length}</a>)}</div>
+      <div className="tag-list">{chapters.filter(c => c && progress.attempts[c.id]).map(c => c && <a href={chapterHref(c.number)} key={c.id}>{c.title} · {progress.attempts[c.id].score}/{c.quiz.length}</a>)}</div>
       {(groups.length > 0 || focusId) && <section className="focus-review">
         <h3>集中练习</h3>
         <p className="muted">按待复习题数排序。每道错题可在下方标记原因，提前练习不增加连续通过次数。</p>
@@ -274,7 +299,7 @@ export default function ReviewView({ course, progress, setProgress, markCause, r
         </select></label>
         {reviewed.length < round.total && <p className="muted">本轮先做 {reviewed.length} 道，其他到期题仍保留。</p>}
       </>}
-      {!reviewed.length && <p className="muted">{reviewFilter === 'due' ? '目前没有当前到期的错题；可以在全部错题里提前练习。' : '目前没有待复习的错题。'}</p>}
+      {!reviewed.length && (!chapter || reviewItems.length > 0) && <p className="muted">{reviewFilter === 'due' ? '目前没有当前到期的错题；可以在全部错题里提前练习。' : '目前没有待复习的错题。'}</p>}
       <details className="deep">
         <summary>按知识点回看原图（{figureConcepts.reduce((n, c) => n + c.sections.length, 0)} 节）</summary>
         <ul>{figureConcepts.map(concept => <li key={concept.id}>
@@ -341,6 +366,58 @@ export default function ReviewView({ course, progress, setProgress, markCause, r
         {round.done === reviewed.length && dueCount > 0 &&
           <button className="quiet" onClick={nextRound}>继续下一轮 →</button>}
       </div>}
+      </>}
     </section>
   )
+}
+
+function SelfTest({chapters, setProgress}: {
+  chapters: Awaited<ReturnType<typeof loadCourse>>['chapters']
+  setProgress: (change: (current: Progress) => Progress) => Promise<boolean>
+}) {
+  const [scope, setScope] = useState<TestScope>('all')
+  const [roundScope, setRoundScope] = useState<TestScope>('all')
+  const [roundId, setRoundId] = useState(0)
+  const [cards, setCards] = useState<ReturnType<typeof drawTest>>([])
+  const [answers, setAnswers] = useState<Record<string, number>>({})
+  const [missesOnly, setMissesOnly] = useState(false)
+  const saving = useRef(new Set<string>())
+  const done = Object.keys(answers).length
+  const correct = cards.filter(({q}) => answers[q.id] === q.answerIndex).length
+  const finished = done > 0 && done === cards.length
+  function start() {
+    saving.current = new Set()
+    setRoundId(id => id + 1)
+    setRoundScope(scope)
+    setCards(drawTest(chapters, scope))
+    setAnswers({})
+    setMissesOnly(false)
+  }
+  const stats = <p role="status">{finished && '本轮完成 · '}已答 {done}/{cards.length} · 正确 {correct}
+    {finished && correct < done && <button className="quiet" onClick={() => setMissesOnly(!missesOnly)}>
+      {missesOnly ? '回看全部' : '回看错题（' + (done - correct) + '）'}
+    </button>}
+  </p>
+  return <section className="focus-review self-test">
+    <p className="muted">答错加入错题池，不影响章节成绩。切换模式或换组将结束本轮。</p>
+    <select aria-label="自测范围" value={scope} onChange={e => setScope(e.target.value as TestScope)}>
+      {Object.entries(testScopes).map(([id,label]) => <option key={id} value={id}>{label}</option>)}
+    </select>
+    <button className="primary" disabled={chapters.some(c => !c)} onClick={start}>{cards.length ? '换一组' : '开始'}</button>
+    {cards.length > 0 && <><h2>{testScopes[roundScope]}</h2>{stats}</>}
+    {cards.map(({c,q}) => missesOnly && answers[q.id] === q.answerIndex ? null :
+      <QuizCard key={`${roundId}:${q.id}`} q={q} selected={answers[q.id]} onAnswer={async i => {
+        if (answers[q.id] !== undefined) return
+        const pending = saving.current
+        if (pending.has(q.id)) return
+        pending.add(q.id)
+        try {
+          if (i !== q.answerIndex && !await setProgress(p => recordSelfTest(p, c, q, i))) return
+          if (pending === saving.current) setAnswers(a => ({ ...a, [q.id]: i }))
+        } finally {
+          pending.delete(q.id)
+        }
+      }}/>)}
+    {cards.length > 0 && stats}
+  </section>
 }

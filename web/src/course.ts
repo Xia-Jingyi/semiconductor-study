@@ -177,6 +177,11 @@ function advanceMemory(previous: Review | undefined, now: number, correct: boole
     lapses: next.lapses, days: next.scheduled_days, last: Math.max(now, old?.last ?? 0) }
 }
 
+// A correct self-test answer only contributes to the in-memory round.
+export function recordSelfTest(p: Progress, c: Chapter, q: Question, option: number) {
+  return option === q.answerIndex ? p : answerQuestion(p, c, q, option, true)
+}
+
 export function answerQuestion(progress: Progress, chapter: Chapter, question: Question, option: number, review = false, now = Date.now(), afterHint = false): Progress {
   now = Number.isFinite(now) ? Math.trunc(Math.max(0, Math.min(maxDate, now))) : Date.now()
   const due = Boolean(progress.mistakes[question.id]) && now >= (progress.history?.[question.id]?.due ?? 0)

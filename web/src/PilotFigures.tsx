@@ -6,7 +6,7 @@ const rect = (x: number, y: number, w: number, h: number, fill: string) => (
   <rect x={x} y={y} width={w} height={h} fill={fill} />
 )
 
-const txt = (x: number, y: number, value: string, fill: string = white, size: number = 12) => (
+const lessonText = (x: number, y: number, value: string, fill: string = white, size: number = 12) => (
   <text x={x} y={y} fill={fill} textAnchor="middle" fontSize={size}>
     {value}
   </text>
@@ -124,6 +124,7 @@ const capGnd = (x: number, y: number, stroke: string = white) => (
 )
 
 export function PilotDiagram({ id, step, caption, quiz }: { quiz?: boolean; id: string; step: number; caption: string }) {
+  const txt = quiz && id === 'ch09-s1' ? () => null : lessonText
   const svg = { display: 'block', width: '100%', height: 'auto', background: dark, borderRadius: 8 }
   let drawing
 

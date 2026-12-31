@@ -11,7 +11,7 @@ import { prompts } from './reading-prompts'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import 'katex/dist/katex.min.css'
 import type { Chapter, Diagram, Question, Section } from './course'
-import { chapterHref } from './course'
+import { chapterHref, isActiveMistake } from './course'
 import {
   buildDeckCards, cardIdForSection, initialChapterReadingState, readReadingMode, readingProgress,
   resolveSectionTarget, saveChapterReadingState, sectionIdForCard, withVisitedIds, writeReadingMode,
@@ -400,6 +400,8 @@ export default function Reading({ chapter, chapters, progress, onCause, onAnswer
       <a href="#/bcd?guide=triage">Inline ↔ WAT 异常速查</a></p>
 
   const attempt = progress.attempts[chapter.id]
+  const activeCount = chapter.quiz.filter(q => isActiveMistake(progress, q.id)).length
+  const retryLink = activeCount > 0 && <a className="quiet" href={'#/review?chapter=' + chapter.id}>仅复练本章错题（{activeCount} 题）→</a>
   const completed = progress.completed.includes(chapter.id)
   const answeredCount = chapter.quiz.filter(q => attempt?.answers[q.id] !== undefined).length
   const finishTitle = chapterRead
@@ -593,6 +595,7 @@ export default function Reading({ chapter, chapters, progress, onCause, onAnswer
                   {completed ? '✓ 已标记学完 · 撤销' : '✓ 标记本章已学完'}
                 </button>
                 {attempt && <button className="quiet" onClick={onReset}>重新作答本题库</button>}
+                {retryLink}
               </div>
               <nav className="chapter-nav" style={{ marginTop: 18 }} aria-label="相邻章节">
                 {chapter.number > 1 && <a href={chapterHref(chapter.number - 1)}>← 上一章</a>}
@@ -669,6 +672,7 @@ export default function Reading({ chapter, chapters, progress, onCause, onAnswer
         <ChapterPractice chapterId={chapter.id} />
         <section className="lesson">
           <div className="section-heading"><h2>随堂自测汇总</h2>{attempt && <button className="quiet" onClick={onReset}>重新作答</button>}</div>
+          {retryLink}
           <p className="muted" aria-live="polite">得分 {attempt?.score ?? 0} / {chapter.quiz.length} · 已答 {answeredCount} 题 · 已浏览 {readSections} / {totalSections} 节</p>
           <nav className="quiz-summary" aria-label="按小节回看自测">
             {chapter.sections.map(section => {

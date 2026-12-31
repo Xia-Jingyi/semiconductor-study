@@ -1,8 +1,9 @@
 ﻿import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { answerQuestion, initialProgress, chapterId } from '../web/src/course.ts'
+import { drawTest } from "../web/src/focus.ts"
+import { recordSelfTest, answerQuestion, initialProgress, chapterId } from '../web/src/course.ts'
 
-import { dueRound } from '../web/src/review-concepts.ts'
+import { courseRoute, dueRound } from '../web/src/review-concepts.ts'
 
 const empty = new Set()
 const batch = Array.from({length:9}, (_,i) => ({
@@ -20,9 +21,11 @@ assert.equal(dueRound(batch,15,answered,empty).cards.length,7)
 assert.equal(dueRound(batch,0,answered,empty).cards.length,8)
 
 const day = 86400000
+const chapters = []
 const ids = new Set()
 for (let n = 1; n <= 11; n++) {
   const c = JSON.parse(readFileSync(new URL('../content/' + chapterId(n) + '.json', import.meta.url)))
+  chapters.push(c)
   for (const q of c.quiz) {
     assert.equal(c.sections.filter(s => s.id === q.sectionId).length, 1, q.id)
     assert(!ids.has(q.id))
@@ -45,5 +48,37 @@ for (let n = 1; n <= 11; n++) {
     assert.equal(review({...missed, history: undefined}, day).history[q.id].streak, 1)
   }
 }
-assert.equal(ids.size, 312)
+assert.equal(ids.size, 324)
+for (const id of ['ch01','ch08','ch09','ch10','ch11']) {
+  assert.equal(courseRoute('/review?chapter='+id).initialChapter,id)
+}
+for (const id of ['', 'ch00','ch1','ch12','CH08','ch08x','ch08%20']) {
+  assert.equal(courseRoute('/review?chapter='+id).initialChapter,undefined)
+}
+for (const [scope,count] of Object.entries({all:324,feol:236,beol:88,frames:24})) {
+  const expected = chapters.flatMap(c => c.quiz.filter(q =>
+    scope==='all' || (scope==='feol' && c.number<=8) || (scope==='beol' && c.number>=9) ||
+    (scope==='frames' && q.figureSectionId))).map(q=>q.id)
+  assert.equal(expected.length,count)
+  // Force each possible first draw, including the last eligible question.
+  const seen = new Set()
+  for (let i=0;i<count;i++) {
+    const rows = drawTest(chapters,scope,()=>(i+.5)/count)
+    assert.equal(rows.length,10)
+    assert.equal(new Set(rows.map(({q})=>q.id)).size,10)
+    for (const {q} of rows) assert(expected.includes(q.id))
+    seen.add(rows[0].q.id)
+  }
+  assert.deepEqual(seen,new Set(expected))
+}
+const c = chapters[7], q = c.quiz[0]
+const firstTry = answerQuestion(initialProgress,c,q,q.answerIndex)
+for (const progress of [initialProgress,firstTry]) {
+  const snapshot = structuredClone(progress.attempts)
+  const missed = recordSelfTest(progress,c,q,(q.answerIndex+1)%4)
+  assert(missed.mistakes[q.id])
+  assert.deepEqual(missed.attempts,snapshot)
+  assert.equal(missed.history[q.id].firstCorrect,progress===firstTry)
+  assert.equal(recordSelfTest(progress,c,q,q.answerIndex),progress)
+}
 console.log(ids.size, 'questions passed')

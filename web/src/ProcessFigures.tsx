@@ -25,6 +25,8 @@ export function ProcessFrame({id, step, caption, quiz = true}:DiagramProps & {qu
   const props = {id, step, caption, quiz}
   if (expansionScenes[id]?.stages[step]) return <ExpansionDiagram {...props}/>
   if (deviceScenes[id]?.stages[step]) return <DeviceDiagram {...props}/>
+  if (dopingScenes[id]?.stages[step]) return <DopingDiagram {...props}/>
+  if (fabProcessScenes[id]?.stages[step]) return <FabProcessDiagram {...props}/>
   if (pilotScenes[id]?.stages[step]) return <PilotDiagram {...props}/>
   return null
 }

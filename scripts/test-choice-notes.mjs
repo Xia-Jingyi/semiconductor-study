@@ -44,5 +44,5 @@ for(let n=1;n<=11;n++) {
     }
   }
 }
-assert.equal(count,936)
-console.log('312 shuffled quizzes and 936 choice explanations passed')
+assert.equal(count,972)
+console.log('324 shuffled quizzes and 972 choice explanations passed')

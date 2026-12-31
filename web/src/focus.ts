@@ -29,3 +29,26 @@ export function focusGroups(chapters: (Chapter|null)[], progress: Progress, now 
     }
   }) ?? []).filter(g=>g.count).sort((a,b)=>b.count-a.count || a.attempted-b.attempted)
 }
+
+export const testScopes = {
+  all: '全课（11 章）',
+  feol: '前道 FEOL（Ch01–08）',
+  beol: '后段 BEOL（Ch09–11）',
+  frames: '仅剖面读图（24 题）',
+}
+export type TestScope = keyof typeof testScopes
+
+export function drawTest(chapters: (Chapter|null)[], scope: TestScope, random = Math.random) {
+  const pool = chapters.flatMap(c => {
+    if (!c || (scope === 'feol' && c.number > 8) || (scope === 'beol' && c.number < 9)) return []
+    return c.quiz.filter(q => scope !== 'frames' || (q.figureSectionId && Number.isInteger(q.figureFrame)))
+      .map(q => ({c, q}))
+  })
+  // Partial Fisher–Yates on a fresh array. Course question IDs are unique.
+  const count = Math.min(10, pool.length)
+  for (let i = 0; i < count; i++) {
+    const j = i + Math.floor(random() * (pool.length - i))
+    ;[pool[i], pool[j]] = [pool[j], pool[i]]
+  }
+  return pool.slice(0, count)
+}

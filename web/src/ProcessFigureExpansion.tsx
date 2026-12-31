@@ -138,7 +138,7 @@ export function ExpansionDiagram({id, step, caption, quiz}:{quiz?:boolean; id:st
       {rect(120,step?135:126,120,step?4:13,metal)}
       {step?path('M143 20 L178 52 m-12 -3 l12 3 l-3 -10 M214 19 L230 48 m-9 -4 l9 4 v-10',accent):path('M160 20 V70 l-5 -8 M160 70 l5 -8 M202 20 V70 l-5 -8 M202 70 l5 -8',accent)}
       {txt(69,39,'顶部参考')}{txt(87,122,'侧壁', dark)}{txt(180,154,'底部', dark)}
-      {txt(180,180,'比较相同槽形与顶部参考厚度')}
+      {!quiz && txt(180,180,'比较相同槽形与顶部参考厚度')}
     </>; break
     case 'ch11-s5': drawing = <>
       {rect(24,66,312,99,dielectric)}{rect(121,66,118,78,si)}
@@ -155,7 +155,7 @@ export function ExpansionDiagram({id, step, caption, quiz}:{quiz?:boolean; id:st
       {txt(180,29,step?'电子及铜原子净输运（示意）':'电子漂移',accent)}
       {path('M282 69 H80 l8 -5 M80 69 l8 5',white)}
       {txt(180,60,'常规电流')}
-      {step===1&&<><path d="M45 102 H80 Q78 120 57 123 H45 Z" fill={defect}/><path d="M286 102 Q304 75 319 102 Z" fill={metal}/>{txt(66,97,'空洞',defect)}{txt(297,96,'堆积')}</>}
+      {step===1&&<><path d="M45 102 H80 Q78 120 57 123 H45 Z" fill={defect}/><path d="M286 102 Q304 75 319 102 Z" fill={metal}/>{!quiz && txt(66,97,'空洞',defect)}{!quiz && txt(297,96,'堆积')}</>}
       {txt(77,162,'阴极（−）')}{txt(287,162,'阳极（＋）')}
     </>; break
     case 'ch06-s1': drawing = <>

@@ -88,7 +88,9 @@ export function courseRoute(view: string) {
   const target = readingTarget(view)
   const params = new URLSearchParams(view.slice(target.chapterPath.length))
   const coursePage = ['/atlas','/bcd','/studio','/tutor','/notes','/course','/pipeline','/glossary','/review'].includes(target.chapterPath)
-  return { ...target, params, coursePage }
+  const chapter = params.get('chapter')
+  const initialChapter = target.chapterPath === '/review' && chapter && /^ch(0[1-9]|1[0-1])$/.test(chapter) ? chapter : undefined
+  return { ...target, params, coursePage, initialChapter }
 }
 
 export function readingTarget(view:string) {

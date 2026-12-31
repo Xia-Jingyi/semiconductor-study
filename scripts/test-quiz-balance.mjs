@@ -11,7 +11,7 @@ const chapters = Array.from({length:11},(_,i)=>JSON.parse(read('content/ch'+Stri
 const notes = new Set()
 const fixed = /(?:^|[。！？])\s*[A-D]\s*[.、．:：]|(?:答案(?:是|为|选)?|选项|^选)\s*[:：]?\s*[ABCD](?![a-z0-9])|[ABCD]\s*选项/i
 const questions = chapters.flatMap(c=>c.quiz)
-assert.equal(questions.length,312)
+assert.equal(questions.length,324)
 for (const q of questions) {
   assert(['概念','计算','诊断','读图'].includes(q.kind),q.id)
   assert.equal(q.optionNotes.length,4,q.id)
@@ -22,7 +22,7 @@ for (const q of questions) {
     notes.add(note.trim())
   }
 }
-assert.equal(notes.size,936)
+assert.equal(notes.size,972)
 
 function lengths(rows) {
   let long=0,short=0,extreme=0
@@ -58,7 +58,7 @@ for (const chapter of chapters) {
   const {long,total} = lengths(chapter.quiz)
   assert(long/total<=.35,chapter.id)
 }
-assert.deepEqual(direct,{total:12,long:0,short:0,extreme:0})
+assert.deepEqual(direct,{total:24,long:0,short:0,extreme:0})
 
 // Exercise the real JSX for every unit, selecting it via the existing completion list.
 const require = createRequire(new URL('../web/package.json',import.meta.url))
