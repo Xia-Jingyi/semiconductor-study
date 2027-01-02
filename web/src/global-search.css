@@ -1,15 +1,15 @@
 .search-trigger, .global-search button {
-  color: var(--accent); border: 1px solid var(--edge); border-radius: 9px; background: var(--paper);
-  min-width: 44px; min-height: 44px; font-size: .88rem; padding: 4px 10px;
+  color: var(--ink); border: 1px solid transparent; border-radius: 999px; background: var(--surface);
+  min-width: 44px; min-height: 40px; font-size: .86rem; padding: 4px 12px;
 }
 .search-trigger {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   white-space: nowrap; font-weight: 600;
 }
-.search-trigger:hover { border-color: var(--accent); background: var(--accent-soft); }
+.search-trigger:hover { border-color: var(--edge); background: var(--accent-soft); color: var(--accent); }
 .search-trigger kbd {
   color: var(--muted); font-size: .72rem; margin-left: 2px;
-  padding: 1px 5px; border: 1px solid var(--edge); border-radius: 5px; background: var(--surface);
+  padding: 1px 6px; border: 1px solid var(--edge); border-radius: 6px; background: var(--paper);
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 @media (max-width: 479px) {
@@ -33,7 +33,7 @@
 .search-chips { flex-wrap: wrap; }
 .global-search button:hover, .global-search [aria-pressed=true], .global-search [aria-selected=true] { background: var(--accent-soft); border-color: var(--accent); }
 #search-list { overflow: auto; overscroll-behavior: contain; }
-.global-search [role=option] { display: flex; width: 100%; align-items: center; gap: 10px; text-align: left; padding: 10px; margin-bottom: 3px; }
+.global-search [role=option] { display: flex; width: 100%; align-items: center; gap: 10px; text-align: left; padding: 10px 12px; margin-bottom: 3px; border-radius: 10px; background: transparent; }
 .global-search b { flex-shrink: 0; font-size: .83rem; }
 .global-search span { min-width: 0; color: var(--ink); overflow-wrap: anywhere; }
 .global-search small { display: block; color: var(--muted); font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -25,10 +25,10 @@
 
 .review-plan-card,
 .review-schedule {
-  background: var(--paper);
-  border: 1px solid var(--edge);
-  border-radius: 14px;
-  padding: 14px;
+  background: var(--surface);
+  border: 0;
+  border-radius: 16px;
+  padding: 18px;
 }
 
 .review-card-head {
@@ -69,10 +69,10 @@
   align-items: flex-start;
   gap: 3px;
   min-height: 44px;
-  padding: 10px 12px;
-  border-radius: 11px;
-  border: 1.5px solid var(--edge);
-  background: var(--surface);
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1.5px solid transparent;
+  background: var(--paper);
   color: var(--ink);
   text-align: left;
   transition: border-color .15s ease, background .15s ease;
@@ -153,9 +153,9 @@
   flex-direction: column;
   align-items: center;
   gap: 5px;
-  padding: 8px 4px 7px;
-  border-radius: 10px;
-  background: var(--surface);
+  padding: 9px 4px 8px;
+  border-radius: 12px;
+  background: var(--paper);
   border: 1px solid transparent;
   min-width: 0;
 }
@@ -319,10 +319,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 10px;
-  margin: -6px 0 14px;
-  padding: 9px 12px;
-  border: 1px solid var(--edge);
-  border-radius: 10px;
+  margin: -4px 0 16px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 12px;
   background: var(--surface);
   font-size: .84rem;
 }

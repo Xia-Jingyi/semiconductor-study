@@ -40,7 +40,7 @@ export default function CourseDashboard({ chapters, progress, terms }: { terms: 
           <rect x="130" y="74" width="28" height="28" fill="currentColor" fillOpacity=".08" />
           <rect x="74" y="130" width="28" height="28" fill="currentColor" fillOpacity=".08" />
         </g>
-        <path d="M124 226 L130 218 L136 226" stroke="currentColor" strokeOpacity=".45" strokeWidth="1.2" fill="#102136" />
+        <path d="M124 226 L130 218 L136 226" stroke="currentColor" strokeOpacity=".45" strokeWidth="1.2" fill="var(--paper)" />
         <line x1="130" y1="12" x2="130" y2="26" stroke="currentColor" strokeOpacity=".35" />
         <line x1="130" y1="234" x2="130" y2="248" stroke="currentColor" strokeOpacity=".35" />
         <line x1="12" y1="130" x2="26" y2="130" stroke="currentColor" strokeOpacity=".35" />

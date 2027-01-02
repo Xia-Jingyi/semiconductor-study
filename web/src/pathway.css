@@ -1,40 +1,42 @@
-.pathway {margin:18px 0; padding:clamp(14px,2vw,24px); border:1px solid var(--edge); border-radius:14px;background:var(--paper)}
-.path-today,.path-map {display:grid; gap:18px;align-items:center; grid-template-columns:auto minmax(0,1fr) minmax(220px,26%)}
-.pathway h2 {margin:0;font-size:1.2rem;letter-spacing:-.015em}
+.pathway {margin:0; padding:26px 0 30px; border:0; border-bottom:1px solid var(--edge); border-radius:0; background:transparent}
+.path-today,.path-map {display:grid; gap:20px;align-items:center; grid-template-columns:auto minmax(0,1fr) minmax(220px,26%)}
+.pathway h2 {margin:0;font-size:1.24rem;font-weight:720;letter-spacing:-.02em}
 .pathway small,.path-days span{color:var(--muted)}
-.pathway a,.path-map button {display:block;text-decoration:none; color:var(--ink);font-size:.95rem;padding:9px 0; text-align:start;line-height:1.55;overflow-wrap:anywhere}
+.pathway a,.path-map button {display:block;text-decoration:none; color:var(--ink);font-size:.95rem;padding:11px 0; text-align:start;line-height:1.55;overflow-wrap:anywhere}
 .pathway b,.pathway a:hover,.pathway button:hover,.pathway summary {color:var(--accent)}
 .path-queue a+a{border-top:1px solid var(--edge)}
-.path-queue .path-badge{display:inline-block;margin:0 8px 3px 0;padding:1px 7px;border-radius:4px;background:var(--accent-soft);font-size:.78rem}
+.path-queue .path-badge{display:inline-block;margin:0 8px 3px 0;padding:2px 8px;border-radius:6px;background:var(--accent-soft);font-size:.76rem;font-weight:650}
 .path-queue small{display:block;font-variant-numeric:tabular-nums}
 .path-queue .path-metrics{color:var(--ink)}
 .path-days>div{display:flex;justify-content:space-between;align-items:end;gap:3px}
 .path-days span{display:grid;text-align:center;font-size:.75rem;gap:4px;min-width:0;flex:1;font-variant-numeric:tabular-nums}
 .path-days b{border-bottom:solid var(--accent);font-size:.95rem;min-width:1.6rem}
-.pathway details {border-top:1px solid var(--edge);margin-top:16px;padding-top:12px}
+.pathway details {border-top:1px solid var(--edge);margin-top:20px;padding-top:16px}
 .pathway summary {cursor:pointer;font-weight:650;font-variant-numeric:tabular-nums}
-.pathway select{color:inherit;background:var(--paper);max-width:100%;padding:9px 10px;margin-top:12px;border:1px solid var(--edge);border-radius:8px}
-.path-map {grid-template-columns:1fr 1fr 1fr; margin:16px 0;align-items:start}
-.path-map button,.path-map a {background:var(--surface);border:1px solid var(--edge);border-radius:8px;margin:6px 0;padding:10px;width:100%}
-.path-map a {border-color:var(--accent)}
+.pathway select{color:inherit;background:var(--surface);max-width:100%;padding:9px 12px;margin-top:14px;border:1px solid transparent;border-radius:10px}
+.pathway select:focus{border-color:var(--accent);background:var(--paper)}
+.path-map {grid-template-columns:1fr 1fr 1fr; margin:18px 0;align-items:start}
+.path-map button,.path-map a {background:var(--surface);border:1px solid transparent;border-radius:12px;margin:6px 0;padding:12px 14px;width:100%}
+.path-map button:hover{border-color:var(--edge);background:var(--paper)}
+.path-map a {border-color:color-mix(in srgb,var(--accent) 45%,transparent);background:var(--accent-soft)}
 .path-map small{display:block;font-variant-numeric:tabular-nums}
 
 /* 11-Chapter x 72-Section Mastery Heatmap Matrix */
 .path-matrix {
-  --pm-weak-bg: #fcd5c8;
-  --pm-weak-fg: #9a3412;
-  --pm-weak-bd: #e5987e;
-  --pm-partial-bg: #d9e8fd;
-  --pm-partial-fg: #1d4476;
-  --pm-partial-bd: #8fb6ee;
-  --pm-solid-bg: #d3f0e2;
-  --pm-solid-fg: #12583f;
-  --pm-solid-bd: #7cc6a7;
-  --pm-prereq: #b45309;
-  margin-top: 14px;
-  padding: 12px;
-  border: 1px solid var(--edge);
-  border-radius: 10px;
+  --pm-weak-bg: #ffe2d6;
+  --pm-weak-fg: #a5310c;
+  --pm-weak-bd: #f0a78b;
+  --pm-partial-bg: #dcebff;
+  --pm-partial-fg: #0050a3;
+  --pm-partial-bd: #98c1f8;
+  --pm-solid-bg: #d7f3e4;
+  --pm-solid-fg: #116243;
+  --pm-solid-bd: #85cfa9;
+  --pm-prereq: #c25e00;
+  margin-top: 16px;
+  padding: 16px 18px;
+  border: 0;
+  border-radius: 16px;
   background: var(--surface);
 }
 :root[data-theme="dark"] .path-matrix {

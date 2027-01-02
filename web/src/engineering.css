@@ -1,23 +1,23 @@
 ﻿.engineering {
-  border-radius: 12px;
-  border: 1px solid var(--edge);
-  padding: 14px clamp(10px,2vw,18px);
-  background: var(--paper);
+  border-radius: 16px;
+  border: 0;
+  padding: 18px clamp(14px,2.2vw,22px);
+  background: var(--surface);
   font-size: .92rem;
   font-variant-numeric: tabular-nums;
 }
-.engineering > h2 { font-size: 1.15rem; margin: 0 0 8px; }
+.engineering > h2 { font-size: 1.15rem; font-weight: 700; letter-spacing: -.015em; margin: 0 0 10px; }
 .engineering summary { cursor: pointer; color: var(--accent); padding-block: 12px; font-weight: 700; }
 .engineering p { margin: 0 0 12px; }
-.engineering nav { display: flex; flex-wrap: wrap; gap: 6px; }
+.engineering nav { display: flex; flex-wrap: wrap; gap: 7px; }
 .engineering nav + nav, .engineering .eng-progress, .engineering .eng-handoff { margin-top: 10px; }
 .engineering nav :is(button, a) {
   display: inline-flex; align-items: center; gap: 4px;
-  border: 1px solid var(--edge); border-radius: 7px; color: var(--ink); background: var(--paper);
-  padding: 5px 9px; font-size: .86rem; min-height: 42px; text-decoration: none;
+  border: 1px solid transparent; border-radius: 999px; color: var(--ink); background: var(--paper);
+  padding: 6px 13px; font-size: .85rem; min-height: 38px; text-decoration: none;
 }
-.engineering nav a { color: var(--accent); font-weight: 650; }
-.engineering nav :is([aria-pressed="true"], [aria-current="page"], :hover) { background: var(--accent-soft); color: var(--accent); border-color: currentColor; }
+.engineering nav a { color: var(--accent); font-weight: 620; }
+.engineering nav :is([aria-pressed="true"], [aria-current="page"], :hover) { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
 .eng-handoff { border-inline-start: 3px solid var(--accent); background: var(--surface); padding: 8px 10px; }
 .eng-sheet { display: grid; gap: 16px; margin-block: 16px; grid-template-columns: repeat(auto-fit,minmax(min(100%,340px),1fr)); }
 .eng-sheet > section { min-width: 0; }
