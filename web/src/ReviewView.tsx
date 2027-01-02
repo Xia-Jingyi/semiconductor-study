@@ -2,7 +2,7 @@ import { drawTest, testScopes, type TestScope, causeStats, focusGroups, mistakeC
 import { conceptFor, figureConcepts, figureForQuestion, figureHref, dueRound, getReviewItems } from './review-concepts'
 import { CausePicker, QuizCard } from './QuizCard'
 import { lazy, Suspense, useState, useEffect, useRef } from 'react'
-import { recordSelfTest, answerQuestion, chapterHref, isActiveMistake, reviewIntervals, type Progress, type loadCourse } from './course'
+import { recordSelfTest, answerQuestion, chapterHref, isActiveMistake, rateFsrsReview, reviewIntervals, type FsrsRating, type Progress, type Review, type loadCourse } from './course'
 
 type ReviewPlan = 'short' | 'long' | 'fsrs'
 
@@ -89,6 +89,7 @@ export default function ReviewView({ drillId, initialTest, initialChapter, cours
   const [focusId, setFocusId] = useState('')
   const [reviewFilter, setReviewFilter] = useState<'due' | 'all'>(initialChapter ? 'all' : 'due')
   const [hints, setHints] = useState<Record<string, true>>({})
+  const [fsrsSnapshots, setFsrsSnapshots] = useState<Record<string, { base: Review | undefined; answeredAt: number; rating: FsrsRating }>>({})
   const [reviewNow, setReviewNow] = useState(Date.now)
   useEffect(() => {
     const refresh = () => setReviewNow(Date.now())
@@ -129,6 +130,7 @@ export default function ReviewView({ drillId, initialTest, initialChapter, cours
     setRoundAnswers(new Set())
     setRetries(new Set())
     setHints({})
+    setFsrsSnapshots({})
     setFocusId('')
     setReviewFilter('all')
     setReviewNow(Date.now())
@@ -139,6 +141,7 @@ export default function ReviewView({ drillId, initialTest, initialChapter, cours
     setRetries(new Set(reviewItems.filter(i => i.due && i.answeredHere).map(i => i.q.id)))
     setRoundAnswers(new Set())
     setReviewAnswers({})
+    setFsrsSnapshots({})
     setReviewNow(Date.now())
     requestAnimationFrame(() => {
       const first = document.querySelector<HTMLDivElement>('.review-item')
@@ -197,7 +200,7 @@ export default function ReviewView({ drillId, initialTest, initialChapter, cours
             </button>
           </div>
           <p className="review-plan-note">
-            {reviewPlan==='fsrs' ? '到期答对记为 Good，答错记为 Again。提前答对和提示练习不改排期。持续安排复习，无固定毕业轮数。切换计划保留当前到期时间。' : <>答错后按 {intervals.join(' → ')} 天间隔复习，连续 {intervals.length} 次到期答对即可移出错题池。切换计划不改当前排期和连续通过次数；提前练习答对不计次数，答错重新计时；复习不影响章节分数。</>}
+            {reviewPlan==='fsrs' ? '到期答对默认记为 Good（答后可按回忆感受改选 Hard / Easy），答错记为 Again。提前答对和提示练习不改排期。持续安排复习，无固定毕业轮数。切换计划保留当前到期时间。' : <>答错后按 {intervals.join(' → ')} 天间隔复习，连续 {intervals.length} 次到期答对即可移出错题池。切换计划不改当前排期和连续通过次数；提前练习答对不计次数，答错重新计时；复习不影响章节分数。</>}
           </p>
         </div>
 
@@ -364,18 +367,44 @@ export default function ReviewView({ drillId, initialTest, initialChapter, cours
             submittingReviews.current.add(q.id)
             const afterHint = Boolean(hints[q.id])
             const now = Date.now()
-            const tries = progress.history?.[q.id]?.tries
+            const baseRecord = progress.history?.[q.id]
+            const tries = baseRecord?.tries
+            const wasDue = inPool && dueAt <= now
             try {
               const saved = await setProgress(p => p.history?.[q.id]?.tries === tries
                 ? answerQuestion(p, c, q, i, true, now, afterHint) : p)
               if (!saved) return
-              if (inPool && dueAt <= now) setRoundAnswers(ids => new Set(ids).add(q.id))
+              if (wasDue) setRoundAnswers(ids => new Set(ids).add(q.id))
               setReviewAnswers(a => ({ ...a, [q.id]: i }))
+              if (reviewPlan === 'fsrs' && wasDue && !afterHint && i === q.answerIndex) {
+                setFsrsSnapshots(s => ({ ...s, [q.id]: { base: baseRecord, answeredAt: now, rating: 'good' } }))
+              }
               if (afterHint) setHints(({ [q.id]: used, ...rest }) => rest)
             } finally {
               submittingReviews.current.delete(q.id)
             }
           }} />
+          {reviewPlan === 'fsrs' && inPool && selected === q.answerIndex && fsrsSnapshots[q.id] && (() => {
+            const snap = fsrsSnapshots[q.id]
+            const days = progress.history?.[q.id]?.memory?.days
+            const options: [FsrsRating, string][] = [['hard', '偏难 Hard'], ['good', '正常 Good'], ['easy', '轻松 Easy']]
+            return <div className="fsrs-rating-bar" role="group" aria-label="调整本题回忆难度">
+              <span>回忆难度</span>
+              <div className="fsrs-rating-buttons">
+                {options.map(([value, label]) => <button
+                  key={value}
+                  type="button"
+                  aria-pressed={snap.rating === value}
+                  onClick={async () => {
+                    if (snap.rating === value) return
+                    const saved = await setProgress(p => rateFsrsReview(p, q.id, snap.base, value, snap.answeredAt))
+                    if (saved) setFsrsSnapshots(s => ({ ...s, [q.id]: { ...snap, rating: value } }))
+                  }}
+                >{label}</button>)}
+              </div>
+              {typeof days === 'number' && <small>下次间隔 {days} 天</small>}
+            </div>
+          })()}
         </div>
       })}
       {reviewFilter === 'due' && reviewed.length > 0 && <div className="round-footer">

@@ -20,6 +20,13 @@ export default function Pathway({chapters,progress}:{chapters:(Chapter|null)[],p
   const [choice,select]=useState('')
   const current=sections.find(s=>s.id===choice)??weak??next??sections[0]
   if(!current)return null
+  const prereqIds=new Set(prerequisites[current.id]??[])
+  const nextIds=new Set(sections.filter(s=>prerequisites[s.id]?.includes(current.id)).map(s=>s.id))
+  const chapterRows=chapters.flatMap(c=>{
+    if(!c)return []
+    const items=sections.filter(s=>s.chapterNumber===c.number)
+    return items.length?[{chapter:c,items}]:[]
+  })
   const events=(progress.learningLog?.events??[]).filter(e=>e.kind!=='hint-practice' && e.time<=now)
   const days=Array.from({length:7},(_,i)=>{
     const d=new Date(now)
@@ -46,13 +53,43 @@ export default function Pathway({chapters,progress}:{chapters:(Chapter|null)[],p
       </div>
     </div>
     <details><summary>知识关系与练习进度　·　已练 {sections.filter(s=>s.tried).length} / {sections.length} 节</summary>
+      <div className="path-matrix" role="region" aria-label="11 章 72 节掌握度热力矩阵">
+        <div className="pm-legend" aria-hidden="true">
+          <span><i className="is-unstarted"/>未开始</span>
+          <span><i className="is-weak"/>薄弱</span>
+          <span><i className="is-partial"/>已练部分</span>
+          <span><i className="is-solid"/>稳固</span>
+          <span className="pm-legend-rel"><i className="rel-prereq"/>先修</span>
+          <span className="pm-legend-rel"><i className="rel-next"/>后续</span>
+        </div>
+        <div className="pm-rows">
+          {chapterRows.map(({chapter,items})=><div className="pm-row" key={chapter.id}>
+            <span className="pm-ch" title={`第 ${chapter.number} 章：${chapter.title}`}>Ch{String(chapter.number).padStart(2,'0')}</span>
+            <div className="pm-cells">
+              {items.map(s=>{
+                const code=`${s.chapterNumber}.${s.id.split('-s')[1]}`
+                const rel=s.id===current.id?' is-current':prereqIds.has(s.id)?' is-prereq':nextIds.has(s.id)?' is-next':''
+                return <button
+                  key={s.id}
+                  type="button"
+                  className={`pm-cell is-${s.status}${rel}`}
+                  aria-pressed={s.id===current.id}
+                  aria-label={`${s.title}：${metrics(s)}`}
+                  title={`${s.title}\n${metrics(s)}`}
+                  onClick={()=>select(s.id)}
+                >{code}</button>
+              })}
+            </div>
+          </div>)}
+        </div>
+      </div>
       <select aria-label="选择知识点" value={current.id} onChange={e=>select(e.target.value)}>
         {sections.map(s=><option value={s.id} key={s.id}>{s.title}</option>)}
       </select>
       <div className="path-map">
-        <div><strong>建议先学</strong>{related(sections.filter(s=>prerequisites[current.id]?.includes(s.id)))}</div>
+        <div><strong>建议先学</strong>{related(sections.filter(s=>prereqIds.has(s.id)))}</div>
         <div><strong>当前小节</strong><a href={figureHref(current.id)}>{current.title} →<small>{metrics(current)}</small></a></div>
-        <div><strong>后续应用</strong>{related(sections.filter(s=>prerequisites[s.id]?.includes(current.id)))}</div>
+        <div><strong>后续应用</strong>{related(sections.filter(s=>nextIds.has(s.id)))}</div>
       </div>
       <small>覆盖率按本节题数计算，已练表现按独立答过的题估算。已纠正的错题计满分，仍在错题池的题按连续答对次数计半分或满分，尚未纠正计 0 分。提示练习不计分。</small>
     </details>

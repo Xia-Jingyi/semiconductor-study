@@ -1,7 +1,7 @@
 import TriageGuide from './TriageGuide'
 import EngineeringCases from './EngineeringCases'
 import { optionOrder } from './engineering'
-import { lazy, useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { modules } from './bcd-course'
 import { bcdCases } from './bcd-cases'
 import BcdPractice from './BcdPractice'
@@ -11,6 +11,17 @@ import { conceptFor, figureHref } from './review-concepts'
 import './field-guide.css'
 
 const WaferMapLab = lazy(() => import('./WaferMapLab'))
+
+function BcdModeNav({ guide, chainId }: { guide?: string | null; chainId: string | null }) {
+  const isUnits = !guide && !chainId
+  const isChain = !guide && Boolean(chainId)
+  return <nav className="bcd-mode-nav" aria-label="BCD 实训模块">
+    <a href="#/bcd" aria-current={isUnits ? 'page' : undefined}>专题单元与案例</a>
+    <a href="#/bcd?chain=beol-contact-em" aria-current={isChain ? 'page' : undefined}>异常追踪链</a>
+    <a href="#/bcd?guide=wafermap" aria-current={guide === 'wafermap' ? 'page' : undefined}>晶圆图共因沙盘</a>
+    <a href="#/bcd?guide=triage" aria-current={guide === 'triage' ? 'page' : undefined}>Inline↔WAT 速查</a>
+  </nav>
+}
 
 export default function BcdCourse({wafer, chainId, caseId, openCases, guide, initialQuery}: {wafer?: string | null; initialQuery?: string; guide?: string | null; caseId: string | null; chainId: string | null; openCases: boolean}) {
   const [done, setDone] = useState(() => {
@@ -34,12 +45,19 @@ export default function BcdCourse({wafer, chainId, caseId, openCases, guide, ini
     setDone(updated)
     writeLocal('bcd-units', updated)
   }
-  if (guide === 'wafermap') return <WaferMapLab id={wafer}/>
-  if (guide === 'triage') return <TriageGuide initialQuery={initialQuery}/>
+  if (guide === 'wafermap') return <>
+    <BcdModeNav guide={guide} chainId={chainId} />
+    <Suspense fallback={<p className="field-guide panel" role="status">正在加载晶圆图与机台共因沙盘…</p>}>
+      <WaferMapLab id={wafer}/>
+    </Suspense>
+  </>
+  if (guide === 'triage') return <>
+    <BcdModeNav guide={guide} chainId={chainId} />
+    <TriageGuide initialQuery={initialQuery}/>
+  </>
   return <section className="field-guide">
+    <BcdModeNav guide={guide} chainId={chainId} />
     <h1>BCD 工艺整合</h1>
-    <p><a className="triage-link" href="#/bcd?guide=wafermap">晶圆图与机台共因沙盘（6 案）</a></p>
-    <p><a className="triage-link" href="#/bcd?guide=triage">Inline ↔ WAT 异常排查速查表 →</a></p>
     <p>从功率开关到 Split Lot 分组、DOE 交互作用与跨批验证。所有数据和筛选条件均为教学假设。单元判断已通过 {done.length} / {modules.length}，案例练习不计分。</p>
     <EngineeringCases key={`${chainId ?? ''}:${openCases}:${caseId}`} caseId={caseId} chainId={chainId} openCases={openCases}/>
     <nav className="guide-steps" aria-label="专题单元">

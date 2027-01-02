@@ -1,4 +1,4 @@
-import { createEmptyCard, fsrs, Rating, State } from 'ts-fsrs'
+import { createEmptyCard, fsrs, Rating, State, type Grade } from 'ts-fsrs'
 export type Diagram = { type: 'mermaid'; title: string; code: string }
 export type Term = { term: string; en: string; brief: string }
 export type Question = { figureSectionId?: string; figureFrame?: number; optionNotes?: string[]; kind?: string; bars?: { labels:string[]; values:number[]; unit:string }; sectionId: string; id: string; question: string; options: string[]; answerIndex: number; explanation: string }
@@ -79,8 +79,9 @@ export async function loadCourse() {
 
 export type Attempt = { answers: Record<string, number>; score: number }
 const scheduler = fsrs({enable_short_term:false, enable_fuzz:false})
-type Memory = { stability:number; difficulty:number; last:number; reps:number; lapses:number; days:number }
-type Review = { memory?:Memory; due: number; streak: number; tries: number; firstCorrect: boolean }
+export type Memory = { stability:number; difficulty:number; last:number; reps:number; lapses:number; days:number }
+export type Review = { memory?:Memory; due: number; streak: number; tries: number; firstCorrect: boolean }
+export type FsrsRating = 'hard' | 'good' | 'easy'
 type LearningEventKind = 'lesson-quiz' | 'due-review' | 'early-practice' | 'hint-practice'
 type LearningEvent = { kind: LearningEventKind; time: number; questionId: string; option: number; correct: boolean }
 type LearningLog = { version: 1; events: LearningEvent[] }
@@ -150,7 +151,13 @@ export function storageError(error: unknown) {
     : '无法写入本机学习记录，请检查浏览器存储权限。'
 }
 
-function advanceMemory(previous: Review | undefined, now: number, correct: boolean): Memory {
+const fsrsGrades: Record<FsrsRating, Grade> = {
+  hard: Rating.Hard,
+  good: Rating.Good,
+  easy: Rating.Easy,
+}
+
+function advanceMemory(previous: Review | undefined, now: number, correct: boolean, grade?: Grade): Memory {
   // Translate the clock to a bounded timeline so a rollback or a large date
   // jump cannot give FSRS negative elapsed time or overflow its Date arithmetic.
   const at = new Date(36500 * day)
@@ -171,10 +178,35 @@ function advanceMemory(previous: Review | undefined, now: number, correct: boole
       state: State.Review,
     })
   }
-  const rating = correct ? Rating.Good : Rating.Again
+  const rating = grade ?? (correct ? Rating.Good : Rating.Again)
   const next = scheduler.next(card, at, rating).card
   return { stability: next.stability, difficulty: next.difficulty, reps: next.reps,
     lapses: next.lapses, days: next.scheduled_days, last: Math.max(now, old?.last ?? 0) }
+}
+
+// Re-schedule an already-passed due FSRS review from its pre-answer state without changing tries or logs.
+export function rateFsrsReview(
+  progress: Progress,
+  questionId: string,
+  baseHistory: Review | undefined,
+  rating: FsrsRating,
+  now = Date.now(),
+): Progress {
+  if (progress.reviewPlan !== 'fsrs' || !progress.mistakes[questionId]) return progress
+  const current = progress.history?.[questionId]
+  if (!current || current.streak < 1) return progress
+  const grade = fsrsGrades[rating]
+  if (!grade) return progress
+  const stamp = Number.isFinite(now) ? Math.trunc(Math.max(0, Math.min(maxDate, now))) : Date.now()
+  const memory = advanceMemory(baseHistory, stamp, true, grade)
+  const due = Math.min(maxDate, memory.last + memory.days * day)
+  return {
+    ...progress,
+    history: {
+      ...progress.history,
+      [questionId]: { ...current, memory, due },
+    },
+  }
 }
 
 // A correct self-test answer only contributes to the in-memory round.

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { answerQuestion, chapterId, initialProgress, isActiveMistake, readProgress, resetChapterAttempt, reviewIntervals, writeProgress } from '../web/src/course.ts'
+import { answerQuestion, chapterId, initialProgress, isActiveMistake, rateFsrsReview, readProgress, resetChapterAttempt, reviewIntervals, writeProgress } from '../web/src/course.ts'
 import { focusGroups } from '../web/src/focus.ts'
 
 const day = 86400000
@@ -283,4 +283,32 @@ assert.equal(state(fastForward).due, 8.64e15)
 assert.ok(Number.isFinite(state(fastForward).memory.stability))
 const invalidClock = lesson(initialProgress, NaN, wrong)
 assert.ok(Number.isFinite(state(invalidClock).due))
-console.log('spacing plans, boundaries, switch, failure, early, hint, legacy compatibility passed')
+
+// FSRS 认知负荷评分：Hard < Good < Easy 间隔单调、幂等且零新存储字段
+let fsrsBase = lesson({ ...initialProgress, reviewPlan: 'fsrs' }, 0, wrong)
+fsrsBase = review(fsrsBase, state(fsrsBase).due)
+const preSnap = state(fsrsBase)
+const dueT = preSnap.due
+const goodPass = review(fsrsBase, dueT)
+const ratedHard = rateFsrsReview(goodPass, q.id, preSnap, 'hard', dueT)
+const ratedEasy = rateFsrsReview(goodPass, q.id, preSnap, 'easy', dueT)
+const ratedBackGood = rateFsrsReview(ratedEasy, q.id, preSnap, 'good', dueT)
+assert.ok(state(ratedHard).memory.days < state(goodPass).memory.days)
+assert.ok(state(goodPass).memory.days < state(ratedEasy).memory.days)
+assert.ok(state(ratedHard).due < state(goodPass).due)
+assert.ok(state(goodPass).due < state(ratedEasy).due)
+assert.deepEqual(state(ratedBackGood), state(goodPass))
+assert.equal(state(ratedHard).tries, state(goodPass).tries)
+assert.equal(state(ratedEasy).streak, state(goodPass).streak)
+assert.equal(ratedHard.learningLog.events.length, goodPass.learningLog.events.length)
+assert.deepEqual(Object.keys(state(ratedEasy)).sort(), Object.keys(state(goodPass)).sort())
+assert.deepEqual(Object.keys(state(ratedEasy).memory).sort(), Object.keys(state(goodPass).memory).sort())
+// 非 FSRS 计划、未在错题池或 streak=0 时 rateFsrsReview 为空操作
+const nonFsrs = { ...goodPass, reviewPlan: 'short' }
+assert.equal(rateFsrsReview(nonFsrs, q.id, preSnap, 'easy', dueT), nonFsrs)
+const noMistake = { ...goodPass, mistakes: {} }
+assert.equal(rateFsrsReview(noMistake, q.id, preSnap, 'easy', dueT), noMistake)
+const resetStreak = review(goodPass, dueT + day, wrong)
+assert.equal(rateFsrsReview(resetStreak, q.id, preSnap, 'easy', dueT + day), resetStreak)
+
+console.log('spacing plans, boundaries, switch, failure, early, hint, FSRS ratings, legacy compatibility passed')

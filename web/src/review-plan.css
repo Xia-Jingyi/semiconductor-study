@@ -314,6 +314,59 @@
   color: var(--rp-graduated);
 }
 
+.fsrs-rating-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: -6px 0 14px;
+  padding: 9px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: .84rem;
+}
+
+.fsrs-rating-bar > span {
+  color: var(--muted);
+  font-weight: 650;
+}
+
+.fsrs-rating-buttons {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fsrs-rating-buttons button {
+  min-height: 36px;
+  padding: 5px 11px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: .82rem;
+  font-weight: 650;
+  transition: border-color .14s ease, background .14s ease, color .14s ease;
+}
+
+.fsrs-rating-buttons button:hover {
+  border-color: var(--accent);
+}
+
+.fsrs-rating-buttons button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.fsrs-rating-bar small {
+  margin-left: auto;
+  color: var(--accent);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
 @media (max-width: 520px) {
   .review-plan-card,
   .review-schedule {

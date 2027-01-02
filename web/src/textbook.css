@@ -100,7 +100,7 @@
   border: 1px solid var(--edge);
   border-left: 3px solid var(--accent);
   border-radius: 10px;
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent-soft) 65%, var(--paper));
 }
 .reading.reading-full .book-body .takeaways :is(h2, h3) { font-size: .95rem; color: var(--accent); margin-bottom: 6px; }
 .reading.reading-full .book-body :is(.flowchart, .viz-card) { margin: 18px 0; border-radius: 12px; }

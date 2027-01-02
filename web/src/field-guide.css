@@ -1,5 +1,39 @@
 /* Textbook Index & BCD Field Guide (scoped to .field-guide) */
 .field-guide { width: min(100%, 960px); min-width: 0; margin-inline: auto; color: var(--ink); overflow-wrap: anywhere; }
+.bcd-mode-nav {
+  width: min(100%, 960px);
+  margin: 0 auto 14px;
+  padding: 4px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--paper);
+}
+.bcd-mode-nav a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  text-align: center;
+  text-decoration: none;
+  font-size: .85rem;
+  font-weight: 650;
+  color: var(--muted);
+  transition: background .14s ease, color .14s ease;
+}
+.bcd-mode-nav a:hover { background: var(--surface); color: var(--ink); }
+.bcd-mode-nav a[aria-current="page"] {
+  background: var(--accent);
+  color: var(--paper);
+  font-weight: 700;
+}
+@media (min-width: 680px) {
+  .bcd-mode-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 .field-guide a.back {
   display: inline-flex; align-items: center; min-height: 40px; margin-bottom: 6px;
   color: var(--accent); font-size: .88rem; font-weight: 700; text-decoration: none;
